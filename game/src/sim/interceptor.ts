@@ -4,20 +4,32 @@ import { LORE_CONFIG } from '../config/lore.config';
 import { $, U, V3 } from '../core/math';
 import { PARAMS, THRESHOLD } from '../core/params';
 import {
+  type AlmanacEntity,
   type DroneEntity,
   ERAS,
   G,
   type InverterEntity,
+  type NewspaperEntity,
   type PowerupEntity,
   unlocked,
 } from '../core/state';
 import { Store } from '../core/store';
 import { vehicle } from '../models/interceptor';
-import { aeroBoardPool, cellPool, dronePool, inverterPool, takeFree } from '../models/items';
+import {
+  aeroBoardPool,
+  almanacPool,
+  cellPool,
+  dronePool,
+  inverterPool,
+  newspaperPool,
+  takeFree,
+} from '../models/items';
 import { loco } from '../models/locomotive';
 import { pulseLight } from '../render/lights';
 import { setEraVisuals } from '../render/palette';
-import { camera, gameCam, viewport } from '../render/renderer';
+import { CAM_BASE, camera, camLook, gameCam, LOOK_BASE, viewport } from '../render/renderer';
+import { cosmos } from '../render/cosmos';
+import { backdrop, world } from '../render/world';
 import {
   burstAt,
   flares,
@@ -51,6 +63,14 @@ const _sparkOff = V3();
 const _desired = V3();
 const _ndc = V3();
 export const trainCenter = V3();
+export const NEWSPAPERS_REQUIRED = 3;
+export const currentLevel = (): number => 1 + Math.floor(G.catches / 3);
+const _eligHazards: Array<'drone' | 'almanac' | 'inverter'> = [];
+
+const activeHazardCount = (): number => G.drones.length + G.inverters.length + G.almanacs.length;
+const activeCollectibleCount = (): number => G.powerups.length + G.newspaperEntities.length;
+const maxAllowedHazards = (): number => (G.catches < 3 ? 0 : G.catches < 8 ? 1 : G.catches < 16 ? 2 : 3);
+const maxAllowedExtras = (): number => (G.catches < 4 ? 1 : G.catches < 10 ? 2 : 3);
 
 export function newWaypoint(evade: boolean): void {
   let bestScore = -Infinity;
@@ -110,7 +130,13 @@ export function orientCar(dt: number, instant: boolean): void {
 }
 
 export function spawnPowerup(): void {
-  const type: 'cell' | 'aero' = G.lives < G.maxLives && Math.random() < 0.55 ? 'cell' : 'aero';
+  if (
+    activeCollectibleCount() >= 1 ||
+    activeHazardCount() + activeCollectibleCount() >= maxAllowedExtras()
+  ) {
+    return;
+  }
+  const type: 'cell' | 'aero' = G.lives < G.maxLives && Math.random() < 0.62 ? 'cell' : 'aero';
   const mesh = takeFree(type === 'cell' ? cellPool : aeroBoardPool);
   if (!mesh) return;
   const pos = pointFromNDC(U.rand(-0.6, 0.6), U.rand(-0.3, 0.45), U.rand(15, 28), V3());
@@ -163,6 +189,26 @@ export function removeDrone(d: DroneEntity): void {
 }
 
 export function hitDrone(d: DroneEntity): void {
+  if (G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 2) {
+    const bonus = G.superBoiler.tier >= 3 ? 400 : 200;
+    G.score += bonus;
+    AudioFX.shieldBlock(panOf(d.pos));
+    addTrauma(0.14);
+    popup(d.pos, fmt(LORE_CONFIG.popups.shieldBlocked, { bonus }), '#fde047', 13, -22);
+    burstAt(d.pos, 28, {
+      speed: [3, 8],
+      life: [0.25, 0.5],
+      size: [0.22, 0.45],
+      colors: [
+        [3.6, 2.8, 0.9],
+        [3.4, 1.8, 0.6],
+      ],
+    });
+    flares.fire(d.pos, { width: 18, life: 0.35, intensity: 2.2, color: 0xfbbf24 });
+    removeDrone(d);
+    updateHUD();
+    return;
+  }
   AudioFX.hazard();
   addTrauma(0.4);
   G.interference = 2.6;
@@ -183,7 +229,7 @@ export function hitDrone(d: DroneEntity): void {
 }
 
 export function updateDrones(dt: number, ts: number): void {
-  const droneSpd = 7.5 + Math.min(6, G.catches * 0.45);
+  const droneSpd = 5.5 + Math.min(5.0, G.catches * 0.28);
   for (let i = G.drones.length - 1; i >= 0; i--) {
     const d = G.drones[i];
     d.life -= dt;
@@ -224,10 +270,32 @@ export function removeInverter(inv: InverterEntity): void {
 }
 
 export function hitInverter(inv: InverterEntity): void {
+  if (G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 2) {
+    const bonus = G.superBoiler.tier >= 3 ? 400 : 200;
+    G.score += bonus;
+    AudioFX.shieldBlock(panOf(inv.pos));
+    addTrauma(0.14);
+    popup(inv.pos, fmt(LORE_CONFIG.popups.shieldBlocked, { bonus }), '#fde047', 13, -24);
+    burstAt(inv.pos, 30, {
+      speed: [3, 8],
+      life: [0.25, 0.5],
+      size: [0.24, 0.48],
+      colors: [
+        [3.6, 2.8, 0.9],
+        [3.4, 1.8, 0.6],
+      ],
+    });
+    flares.fire(inv.pos, { width: 20, life: 0.35, intensity: 2.4, color: 0xfbbf24 });
+    removeInverter(inv);
+    updateHUD();
+    return;
+  }
   AudioFX.inversion();
-  addTrauma(0.55);
-  flash('#e879f9', 0.32);
-  G.inversion = Math.min(7.5, G.inversion + 5.5);
+  addTrauma(0.45);
+  flash('#e879f9', 0.28);
+  const lvl = currentLevel();
+  const invDur = Math.min(6.5, 1.8 + (lvl - 1) * 0.65);
+  G.inversion = G.inversion > 0 ? Math.min(7.0, G.inversion + 0.85) : invDur;
   G.lock.p = 0;
   G.lock.target = null;
 
@@ -244,7 +312,7 @@ export function hitInverter(inv: InverterEntity): void {
   G.ret.x = invX;
   G.ret.y = invY;
 
-  popup(inv.pos, LORE_CONFIG.popups.inversion, '#f0abfc', 14, -26);
+  popup(inv.pos, fmt(LORE_CONFIG.popups.inversionScaled, { sec: invDur.toFixed(1) }), '#f0abfc', 14, -26);
   burstAt(inv.pos, 48, {
     speed: [3, 10],
     life: [0.35, 0.65],
@@ -259,7 +327,7 @@ export function hitInverter(inv: InverterEntity): void {
 }
 
 export function updateInverters(dt: number, ts: number): void {
-  const invSpd = 9.2 + Math.min(6.5, G.catches * 0.5);
+  const invSpd = 6.5 + Math.min(5.5, G.catches * 0.3);
   for (let i = G.inverters.length - 1; i >= 0; i--) {
     const inv = G.inverters[i];
     inv.life -= dt;
@@ -304,14 +372,14 @@ export function spawnCar(): void {
   c.pos.copy(_d);
   c.active = true;
   c.phase = 'run';
-  c.mph = 20 + Math.min(36, prog * 2.4);
+  c.mph = 14 + Math.min(30, prog * 1.25);
   c.gear = gearFor(c.mph);
   c.shift = 0;
   c.rpm = 900 + c.mph * GEARS[c.gear];
-  c.A0 = PARAMS.powerBase + Math.min(34, prog * 1.85);
-  c.speedMult = 1 + Math.min(1.35, prog * 0.11);
-  c.evasion = Math.min(0.95, 0.15 + prog * 0.08);
-  c.agility = 1 + Math.min(1.4, prog * 0.1);
+  c.A0 = PARAMS.powerBase + Math.min(26, prog * 0.95);
+  c.speedMult = 0.84 + Math.min(1.1, prog * 0.055);
+  c.evasion = Math.min(0.82, 0.06 + prog * 0.038);
+  c.agility = 0.85 + Math.min(1.1, prog * 0.055);
   const a = Math.random() * Math.PI * 2;
   c.vel
     .set(Math.cos(a) * 0.5, U.rand(-0.12, 0.12), Math.sin(a))
@@ -342,11 +410,7 @@ export function spawnCar(): void {
   G.lock.target = null;
   G.lock.p = 0;
 
-  if (G.catches >= 2 && G.catches % 3 === 2 && G.powerups.length < 2) spawnPowerup();
-  const maxDrones = G.catches >= 4 ? Math.min(2, 1 + Math.floor((G.catches - 4) / 5)) : 0;
-  if (G.drones.length < maxDrones) spawnDrone();
-  const maxInverters = G.catches >= 2 ? (G.catches >= 8 ? 2 : 1) : 0;
-  if (G.inverters.length < maxInverters) spawnInverter();
+  if (G.catches >= 2 && G.catches % 3 === 2) spawnPowerup();
 }
 
 export function dischargeFx(step: number): void {
@@ -425,7 +489,9 @@ export function capture(): void {
   const c = car;
   const margin = THRESHOLD - c.mph;
   const risk = c.mph >= 75 ? 500 : 0;
-  const earned = Math.round((150 + Math.floor(margin * 12) + risk) * G.combo);
+  const baseEarned = Math.round((150 + Math.floor(margin * 12) + risk) * G.combo);
+  const doubleActive = G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 3;
+  const earned = doubleActive ? baseEarned * 2 : baseEarned;
   G.score += earned;
   G.catches++;
   G.combo = Math.min(8, G.combo + 1);
@@ -439,6 +505,7 @@ export function capture(): void {
   flares.fire(c.pos, { width: 30, life: 0.7, intensity: 3.5, color: 0x9fe3ff });
   pulseLight(c.pos, 0x9fe3ff, 1500);
   popup(c.pos, `+${earned}`, '#ffffff', 22, -34);
+  if (doubleActive) popup(c.pos, LORE_CONFIG.popups.boilerDouble, '#ff8c9c', 13, -76);
   if (risk) popup(c.pos, LORE_CONFIG.popups.riskBonus, '#ffd08a', 13, -56);
   G.lock.target = null;
   G.lock.p = 0;
@@ -453,7 +520,6 @@ export function capture(): void {
     G.stab = 0;
     G.jumpTimer = 0.55;
   }
-  if (G.catches % 6 === 0) G.trainTimer = 2.4;
   updateHUD();
 }
 
@@ -644,92 +710,530 @@ export function eraJump(): void {
   updateHUD();
 }
 
-export function spawnTrain(): void {
-  G.train = { x: -80, y: 5.2, z: -30, speed: 17, chuff: 0, smoke: 0, done: false, fade: 0 };
-  loco.root.visible = true;
-  loco.root.scale.setScalar(1);
-  loco.root.position.set(G.train.x, G.train.y, G.train.z);
-  loco.rail.position.set(0, G.train.y + 0.1, G.train.z);
-  showToast(
-    ERAS[0].year,
-    LORE_CONFIG.toasts.trainAnomalyTitle,
-    fmt(LORE_CONFIG.toasts.trainAnomalySub, { train: LORE_CONFIG.trainName }),
-    true
-  );
-  AudioFX.whistle();
-}
-
-export function updateTrain(dt: number, ts: number): void {
-  const T = G.train;
-  if (!T) {
-    if (G.mode !== 'INTRO') loco.railMat.opacity = U.damp(loco.railMat.opacity, 0, 3, dt);
+export function spawnNewspaper(): void {
+  if (
+    activeCollectibleCount() >= 1 ||
+    activeHazardCount() + activeCollectibleCount() >= maxAllowedExtras()
+  ) {
     return;
   }
-  T.x += T.speed * dt * ts;
-  loco.root.position.set(T.x, T.y + Math.sin(G.t * 9) * 0.03, T.z);
-  loco.update(dt * ts, T.speed);
-  trainCenter.set(T.x - 1, T.y + 2, T.z);
-  loco.railMat.opacity = U.damp(loco.railMat.opacity, T.done ? 0 : 0.55, 3, dt);
-  T.smoke -= dt;
-  if (T.smoke <= 0 && !T.done) {
-    T.smoke = 0.05;
-    smoke.spawn(
-      T.x + 3.6,
-      T.y + 4.8,
-      T.z,
-      U.rand(-1.5, -0.5),
-      U.rand(2, 3.5),
-      U.rand(-0.4, 0.4),
-      U.rand(2, 3.2),
-      U.rand(1.2, 2),
-      0.5,
-      0.55,
-      0.62,
-      0.4,
-      0.5,
-      2.6
-    );
-  }
-  T.chuff -= dt * ts;
-  if (T.chuff <= 0 && !T.done) {
-    T.chuff = 0.28;
-    AudioFX.chuff(U.clamp(T.x / 60, -0.9, 0.9));
-  }
-  if (T.done) {
-    T.fade += dt;
-    loco.root.scale.setScalar(Math.max(0.001, 1 - T.fade * 2.5));
-    if (T.fade > 0.4) {
-      loco.root.visible = false;
-      G.train = null;
-    }
-  } else if (T.x > 85) {
-    loco.root.visible = false;
-    G.train = null;
+  const mesh = takeFree(newspaperPool);
+  if (!mesh) return;
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const pos = pointFromNDC(dir < 0 ? 0.72 : -0.72, U.rand(-0.08, 0.42), U.rand(17, 27), V3());
+  pos.x = U.clamp(pos.x, -18, 18);
+  pos.y = U.clamp(pos.y, 4.2, 20);
+  const vel = V3(dir * U.rand(4.2, 6.2), U.rand(-0.4, 0.6), U.rand(-0.5, 0.5));
+  mesh.visible = true;
+  mesh.position.copy(pos);
+  mesh.scale.setScalar(1);
+  G.newspaperEntities.push({
+    type: 'newspaper',
+    pos,
+    vel,
+    mesh,
+    life: 10.5,
+    maxLife: 10.5,
+    phase: Math.random() * 6,
+    dir,
+  });
+}
+
+export function removeNewspaper(n: NewspaperEntity): void {
+  n.mesh.visible = false;
+  const idx = G.newspaperEntities.indexOf(n);
+  if (idx >= 0) {
+    const last = G.newspaperEntities.length - 1;
+    if (idx !== last) G.newspaperEntities[idx] = G.newspaperEntities[last];
+    G.newspaperEntities.pop();
   }
 }
 
-export function trainCaptured(): void {
-  const T = G.train;
-  if (!T) return;
-  T.done = true;
-  G.score += 1000;
-  G.stab = Math.min(2, G.stab + 1);
-  popup(trainCenter, LORE_CONFIG.popups.trainStabilized, '#ffd08a', 16, -40);
-  flares.fire(trainCenter, { width: 50, life: 0.9, intensity: 4, color: 0xffd9a0 });
-  burstAt(trainCenter, 80, {
-    speed: [3, 12],
-    life: [0.4, 0.8],
-    size: [0.3, 0.8],
+export function updateNewspapers(dt: number, ts: number): void {
+  for (let i = G.newspaperEntities.length - 1; i >= 0; i--) {
+    const n = G.newspaperEntities[i];
+    n.life -= dt;
+    n.phase += dt * 3.4;
+    if (n.life <= 0 || Math.abs(n.pos.x) > 25) {
+      removeNewspaper(n);
+      continue;
+    }
+    const sdt = dt * ts;
+    n.pos.x += n.vel.x * sdt;
+    n.pos.y = U.clamp(n.pos.y + (n.vel.y + Math.sin(n.phase) * 1.45) * sdt, 3.6, 22);
+    n.pos.z += n.vel.z * sdt;
+    n.mesh.position.copy(n.pos);
+    n.mesh.rotation.set(
+      Math.sin(n.phase * 1.3) * 0.45,
+      n.phase * 0.7 * n.dir,
+      Math.cos(n.phase * 1.1) * 0.38
+    );
+    const blink = n.life < 2 ? (Math.sin(n.life * 20) > 0 ? 1 : 0.4) : 1;
+    n.mesh.scale.setScalar(blink);
+  }
+}
+
+export function collectNewspaper(n: NewspaperEntity): void {
+  if (!G.newspaperEntities.includes(n)) return;
+  AudioFX.newspaper(panOf(n.pos));
+  burstAt(n.pos, 26, {
+    speed: [2, 6],
+    life: [0.3, 0.55],
+    size: [0.22, 0.46],
     colors: [
-      [3.4, 2.6, 1.2],
-      [3, 3, 3],
+      [3.4, 2.9, 1.8],
+      [3.0, 2.2, 0.9],
     ],
   });
-  pulseLight(trainCenter, 0xffd9a0, 2500);
-  AudioFX.powerup();
-  AudioFX.capture(6, panOf(trainCenter));
-  addTrauma(0.3);
+  const mult = G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 3 ? 2 : 1;
+  const bonus = 150 * G.combo * mult;
+  G.score += bonus;
+  G.newspapers++;
+  const posCopy = _wpBest.copy(n.pos);
+  removeNewspaper(n);
+
+  if (G.newspapers >= NEWSPAPERS_REQUIRED) {
+    G.newspapers = 0;
+    popup(posCopy, LORE_CONFIG.popups.newspaperReady, '#fde68a', 15, -28);
+    startTrainBonus(false);
+  } else {
+    popup(
+      posCopy,
+      fmt(LORE_CONFIG.popups.newspaperCollected, { count: G.newspapers, bonus }),
+      '#fde68a',
+      13,
+      -24
+    );
+  }
   updateHUD();
+}
+
+export function spawnAlmanac(): void {
+  const maxAlmanacs = G.catches >= 4 ? (G.catches >= 12 ? 2 : 1) : 0;
+  if (G.almanacs.length >= maxAlmanacs) return;
+  const mesh = takeFree(almanacPool);
+  if (!mesh) return;
+  const pos = car.active
+    ? car.pos.clone()
+    : pointFromNDC(U.rand(-0.6, 0.6), U.rand(0.1, 0.45), U.rand(24, 38), V3());
+  pointFromNDC(U.rand(-0.58, 0.58), U.rand(-0.22, 0.45), U.rand(14, 24), _c);
+  const spd = 7.5 + Math.min(4.5, G.catches * 0.22);
+  const vel = _c.clone().sub(pos).normalize().multiplyScalar(spd);
+  vel.y += 1.6;
+  mesh.visible = true;
+  mesh.position.copy(pos);
+  G.almanacs.push({
+    pos,
+    vel,
+    mesh,
+    life: 8.5,
+    seed: Math.random() * 10,
+    spinX: U.rand(3.2, 5.4),
+    spinY: U.rand(4.0, 6.8),
+    spinZ: U.rand(2.4, 4.6),
+  });
+  AudioFX.shift(panOf(pos));
+}
+
+export function removeAlmanac(a: AlmanacEntity): void {
+  a.mesh.visible = false;
+  const idx = G.almanacs.indexOf(a);
+  if (idx >= 0) {
+    const last = G.almanacs.length - 1;
+    if (idx !== last) G.almanacs[idx] = G.almanacs[last];
+    G.almanacs.pop();
+  }
+}
+
+export function hitAlmanac(a: AlmanacEntity): void {
+  if (G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 2) {
+    const bonus = G.superBoiler.tier >= 3 ? 400 : 200;
+    G.score += bonus;
+    AudioFX.shieldBlock(panOf(a.pos));
+    addTrauma(0.14);
+    popup(a.pos, fmt(LORE_CONFIG.popups.shieldBlocked, { bonus }), '#fde047', 13, -24);
+    burstAt(a.pos, 30, {
+      speed: [3, 8],
+      life: [0.25, 0.5],
+      size: [0.24, 0.48],
+      colors: [
+        [3.6, 2.8, 0.9],
+        [3.4, 1.8, 0.6],
+      ],
+    });
+    flares.fire(a.pos, { width: 20, life: 0.35, intensity: 2.4, color: 0xfbbf24 });
+    removeAlmanac(a);
+    updateHUD();
+    return;
+  }
+  const lvl = currentLevel();
+  const delayDur = Math.min(6.5, 2.2 + (lvl - 1) * 0.55);
+  G.paradoxDelay = G.paradoxDelay > 0 ? Math.min(7.0, G.paradoxDelay + 0.9) : delayDur;
+  G.lock.p = 0;
+  G.lock.target = null;
+
+  rifts.spawn(a.pos);
+  AudioFX.paradox(panOf(a.pos));
+  addTrauma(0.48);
+  flash('#f59e0b', 0.28);
+  popup(a.pos, fmt(LORE_CONFIG.popups.paradoxDelay, { sec: delayDur.toFixed(1) }), '#fbbf24', 14, -28);
+  burstAt(a.pos, 46, {
+    speed: [3, 10],
+    life: [0.35, 0.7],
+    size: [0.26, 0.58],
+    colors: [
+      [3.5, 2.0, 0.7],
+      [2.6, 1.1, 3.6],
+    ],
+  });
+  flares.fire(a.pos, { width: 28, life: 0.55, intensity: 3.0, color: 0xf59e0b });
+  pulseLight(a.pos, 0xf59e0b, 2000);
+  removeAlmanac(a);
+}
+
+export function spawnNextHazard(): void {
+  if (
+    activeHazardCount() >= maxAllowedHazards() ||
+    activeHazardCount() + activeCollectibleCount() >= maxAllowedExtras()
+  ) {
+    return;
+  }
+  _eligHazards.length = 0;
+  if (G.catches >= 3 && G.drones.length < (G.catches >= 12 ? 2 : 1)) _eligHazards.push('drone');
+  if (G.catches >= 4 && car.active && car.phase === 'run' && G.almanacs.length < (G.catches >= 13 ? 2 : 1)) {
+    _eligHazards.push('almanac');
+  }
+  if (G.catches >= 5 && G.inverters.length < (G.catches >= 14 ? 2 : 1)) _eligHazards.push('inverter');
+  if (_eligHazards.length === 0) return;
+
+  if (_eligHazards.length > 1 && G.lastHazard) {
+    const idx = _eligHazards.indexOf(G.lastHazard);
+    if (idx >= 0) _eligHazards.splice(idx, 1);
+  }
+  const pick = _eligHazards[Math.floor(Math.random() * _eligHazards.length)];
+  G.lastHazard = pick;
+  if (pick === 'drone') spawnDrone();
+  else if (pick === 'almanac') spawnAlmanac();
+  else spawnInverter();
+}
+
+export function updateAlmanacs(dt: number, ts: number): void {
+  const sdt = dt * ts;
+  for (let i = G.almanacs.length - 1; i >= 0; i--) {
+    const a = G.almanacs[i];
+    a.life -= dt;
+    if (a.life <= 0 || Math.abs(a.pos.x) > 26 || a.pos.y < 1.5 || a.pos.y > 26) {
+      removeAlmanac(a);
+      continue;
+    }
+    a.vel.y -= 1.85 * sdt;
+    a.pos.x += (a.vel.x + Math.sin(G.t * 2.8 + a.seed) * 1.4) * sdt;
+    a.pos.y += a.vel.y * sdt;
+    a.pos.z = U.clamp(a.pos.z + a.vel.z * sdt, gameCam.position.z - 55, gameCam.position.z - 10);
+    a.mesh.position.copy(a.pos);
+    a.mesh.rotation.x += a.spinX * sdt;
+    a.mesh.rotation.y += a.spinY * sdt;
+    a.mesh.rotation.z += a.spinZ * sdt;
+    const ring = a.mesh.userData.ring as THREE.Mesh;
+    ring.rotation.x += dt * 4.2;
+    ring.rotation.y -= dt * 3.1;
+    if (Math.random() < 0.35) {
+      glow.spawn(
+        a.pos.x + U.rand(-0.3, 0.3),
+        a.pos.y + U.rand(-0.3, 0.3),
+        a.pos.z,
+        0,
+        0.5,
+        0,
+        0.35,
+        0.25,
+        3.2,
+        1.1,
+        0.8,
+        0,
+        1
+      );
+    }
+  }
+}
+
+function onCosmicRingHit(ringPos: THREE.Vector3): void {
+  const B = G.trainBonus;
+  if (!B.active) return;
+  B.logs++;
+  const tier: 1 | 2 | 3 = B.logs >= 5 ? 3 : B.logs >= 3 ? 2 : 1;
+  const bonus = tier === 3 ? 750 : tier === 2 ? 500 : 350;
+  const col = tier === 3 ? '#ff6b8b' : tier === 2 ? '#fb923c' : '#fde047';
+  const popTpl =
+    tier === 3
+      ? LORE_CONFIG.popups.superLogRed
+      : tier === 2
+        ? LORE_CONFIG.popups.superLogOrange
+        : LORE_CONFIG.popups.superLogYellow;
+
+  G.score += bonus;
+  B.credits += bonus;
+  loco.setBoilerTier(tier);
+  cosmos.setTier(tier);
+  AudioFX.setBonusMusic(true, tier - 1);
+
+  _a.set(B.pos.x, B.pos.y + 1.8, B.pos.z);
+  popup(_a, fmt(popTpl, { n: B.logs, bonus }), col, 16, -34);
+  flares.fire(ringPos, {
+    width: 34,
+    life: 0.55,
+    intensity: 2.4,
+    color: tier === 3 ? 0xff4560 : tier === 2 ? 0xfb923c : 0xfde047,
+  });
+  burstAt(ringPos, 46, {
+    speed: [3, 10],
+    life: [0.35, 0.65],
+    size: [0.26, 0.58],
+    colors: [
+      [2.6, 2.0, 0.7],
+      [1.8, 1.1, 2.8],
+      [2.5, 2.5, 2.5],
+    ],
+  });
+  pulseLight(ringPos, tier === 3 ? 0xff4560 : 0xffb547, 1800);
+  AudioFX.superLog(B.logs, panOf(ringPos));
+  addTrauma(0.22);
+  G.fovKick = 7;
+  updateHUD();
+}
+
+export function startTrainBonus(isRandom = false): void {
+  const B = G.trainBonus;
+  car.active = false;
+  car.phase = 'idle';
+  vehicle.root.visible = false;
+  AudioFX.engine({ active: false });
+
+  for (let i = G.drones.length - 1; i >= 0; i--) removeDrone(G.drones[i]);
+  for (let i = G.inverters.length - 1; i >= 0; i--) removeInverter(G.inverters[i]);
+  for (let i = G.almanacs.length - 1; i >= 0; i--) removeAlmanac(G.almanacs[i]);
+  for (let i = G.powerups.length - 1; i >= 0; i--) removePowerup(G.powerups[i]);
+  for (let i = G.newspaperEntities.length - 1; i >= 0; i--) removeNewspaper(G.newspaperEntities[i]);
+  rifts.clear();
+  wakes.length = 0;
+
+  G.interference = 0;
+  G.inversion = 0;
+  G.paradoxDelay = 0;
+  G.retOffset.x = 0;
+  G.retOffset.y = 0;
+  G.roundDelay = 0;
+  G.lock.target = null;
+  G.lock.p = 0;
+
+  world.visible = false;
+  backdrop.visible = false;
+  cosmos.start();
+  AudioFX.setBonusMusic(true, 0);
+
+  B.active = true;
+  B.duration = 15.0;
+  B.timeLeft = 15.0;
+  B.logs = 0;
+  B.credits = 0;
+  B.pos.set(0, 11.2, 0);
+  B.bank = 0;
+  B.pitch = 0;
+  B.chuff = 0.1;
+  B.smoke = 0;
+  B.gravFx = 0;
+
+  loco.root.rotation.order = 'YZX';
+  loco.root.rotation.set(0, Math.PI / 2, 0);
+  loco.root.position.copy(B.pos);
+  loco.root.scale.setScalar(0.82);
+  loco.root.visible = true;
+  loco.setRailOpacity(0.88);
+  loco.setBoilerTier(0);
+  trainCenter.set(B.pos.x, B.pos.y + 1.8, B.pos.z);
+
+  flash('#9b5cff', 0.45);
+  addTrauma(0.32);
+  AudioFX.whistle();
+  showToast(
+    ERAS[0].year,
+    isRandom ? LORE_CONFIG.toasts.trainBonusRandomTitle : LORE_CONFIG.toasts.trainBonusStartTitle,
+    isRandom ? LORE_CONFIG.toasts.trainBonusRandomSub : LORE_CONFIG.toasts.trainBonusStartSub,
+    true
+  );
+  updateHUD();
+}
+
+export function endTrainBonus(): void {
+  const B = G.trainBonus;
+  if (!B.active) return;
+  B.active = false;
+  world.visible = true;
+  backdrop.visible = true;
+  cosmos.stop();
+  AudioFX.setBonusMusic(false);
+
+  loco.root.visible = false;
+  loco.root.rotation.order = 'XYZ';
+  loco.root.rotation.set(0, 0, 0);
+  loco.setRailOpacity(0);
+  loco.setBoilerTier(0);
+  G.lock.target = null;
+  G.lock.p = 0;
+
+  camera.position.copy(CAM_BASE);
+  camLook.copy(LOOK_BASE);
+  camera.lookAt(camLook);
+
+  if (B.logs <= 0) {
+    showToast(
+      ERAS[G.era].year,
+      LORE_CONFIG.toasts.trainBonusMissTitle,
+      LORE_CONFIG.toasts.trainBonusMissSub,
+      true
+    );
+  } else {
+    const tier: 1 | 2 | 3 = B.logs >= 5 ? 3 : B.logs >= 3 ? 2 : 1;
+    const duration = tier === 3 ? 17 : tier === 2 ? 15 : 13;
+    const perk =
+      tier === 3
+        ? LORE_CONFIG.overlayLabels.boilerPerkT3
+        : tier === 2
+          ? LORE_CONFIG.overlayLabels.boilerPerkT2
+          : LORE_CONFIG.overlayLabels.boilerPerkT1;
+
+    G.superBoiler.tier = tier;
+    G.superBoiler.duration = duration;
+    G.superBoiler.timeLeft = duration;
+
+    if (tier === 3) {
+      if (G.lives < G.maxLives) {
+        G.lives++;
+        popup(trainCenter, LORE_CONFIG.popups.boilerCellRestored, '#fde047', 15, -30);
+      } else {
+        G.score += 600;
+        popup(trainCenter, LORE_CONFIG.popups.boilerCellBonus, '#fde047', 15, -30);
+      }
+    }
+
+    AudioFX.boilerActivate(tier);
+    flash('#ffd08a', 0.45);
+    addTrauma(0.3);
+    showToast(
+      ERAS[G.era].year,
+      fmt(LORE_CONFIG.toasts.trainBonusEndTitle, { tier }),
+      fmt(LORE_CONFIG.toasts.trainBonusEndSub, {
+        logs: B.logs,
+        credits: B.credits,
+        perk,
+      })
+    );
+  }
+
+  G.roundDelay = 0.85;
+  G.newspaperTimer = U.rand(9.0, 12.0);
+  G.hazardTimer = U.rand(5.0, 7.5);
+  G.randomBonusTimer = U.rand(32, 48);
+  updateHUD();
+}
+
+export function updateTrainBonus(dt: number, rawDt: number): void {
+  const B = G.trainBonus;
+  if (!B.active) return;
+
+  B.timeLeft -= rawDt;
+  if (B.timeLeft <= 0) {
+    endTrainBonus();
+    return;
+  }
+
+  // Optional keyboard steering alongside mouse/touch
+  const keySpd = 540 * rawDt;
+  if (G.keys.left) G.pointer.x -= keySpd;
+  if (G.keys.right) G.pointer.x += keySpd;
+  if (G.keys.up) G.pointer.y -= keySpd;
+  if (G.keys.down) G.pointer.y += keySpd;
+  G.pointer.x = U.clamp(G.pointer.x, 0, viewport.W);
+  G.pointer.y = U.clamp(G.pointer.y, 0, viewport.H);
+
+  const targetX = U.clamp((G.pointer.x / viewport.W - 0.5) * 24, -11.5, 11.5);
+  const targetY = U.clamp(11.5 - (G.pointer.y / viewport.H - 0.5) * 14, 5.5, 17.5);
+
+  const prevX = B.pos.x;
+  const prevY = B.pos.y;
+  B.pos.x = U.damp(B.pos.x, targetX, 8.5, rawDt);
+  B.pos.y = U.damp(B.pos.y, targetY, 8.5, rawDt);
+
+  const invDt = 1 / Math.max(rawDt, 0.001);
+  const vx = (B.pos.x - prevX) * invDt;
+  const vy = (B.pos.y - prevY) * invDt;
+
+  B.bank = U.damp(B.bank, U.clamp(vx * 0.026, -0.42, 0.42), 10, rawDt);
+  B.pitch = U.damp(B.pitch, U.clamp(vy * 0.022, -0.28, 0.28), 10, rawDt);
+  const yaw = Math.PI / 2 - U.clamp(vx * 0.012, -0.18, 0.18);
+
+  const bobY = B.pos.y + Math.sin(G.t * 4.5) * 0.16;
+  loco.root.position.set(B.pos.x, bobY, B.pos.z);
+  loco.root.rotation.set(B.bank, yaw, B.pitch);
+  loco.root.scale.setScalar(0.82);
+  loco.setRailOpacity(0.88);
+  loco.update(dt, 32, G.t);
+  trainCenter.set(B.pos.x, bobY + 1.8, B.pos.z);
+
+  cosmos.update(dt, G.t, B.pos, onCosmicRingHit);
+
+  B.gravFx -= dt;
+  if (B.gravFx <= 0) {
+    B.gravFx = 0.04;
+    glow.spawn(
+      B.pos.x + U.rand(-1.2, 1.2),
+      bobY - 1.0,
+      B.pos.z + U.rand(-3.5, 4.5),
+      U.rand(-0.5, 0.5),
+      U.rand(-0.8, 0.4),
+      18,
+      0.45,
+      U.rand(0.22, 0.42),
+      1.1,
+      1.0,
+      2.6,
+      0,
+      1
+    );
+  }
+
+  B.smoke -= dt;
+  if (B.smoke <= 0) {
+    B.smoke = 0.045;
+    loco.root.updateMatrixWorld(false);
+    const stackIdx = Math.random() < 0.5 ? 0 : 1;
+    loco.root.localToWorld(_sparkOff.copy(loco.stackOffsets[stackIdx]));
+    const sr = B.logs >= 5 ? 0.95 : B.logs >= 3 ? 0.95 : B.logs >= 1 ? 0.92 : 0.55;
+    const sg = B.logs >= 5 ? 0.38 : B.logs >= 3 ? 0.65 : B.logs >= 1 ? 0.85 : 0.78;
+    const sb = B.logs >= 1 ? 0.24 : 0.95;
+    smoke.spawn(
+      _sparkOff.x,
+      _sparkOff.y,
+      _sparkOff.z,
+      U.rand(-1.2, 1.2),
+      U.rand(1.6, 2.8),
+      18,
+      U.rand(1.2, 2.0),
+      U.rand(0.8, 1.4),
+      sr,
+      sg,
+      sb,
+      0.25,
+      0.4,
+      2.0
+    );
+  }
+
+  B.chuff -= dt;
+  if (B.chuff <= 0) {
+    B.chuff = 0.22;
+    AudioFX.chuff(panOf(trainCenter));
+  }
 }
 
 export function clearWorldFx(): void {
@@ -740,10 +1244,24 @@ export function clearWorldFx(): void {
   lightning.clear();
   wakes.length = 0;
   G.powerups.slice().forEach(removePowerup);
+  G.newspaperEntities.slice().forEach(removeNewspaper);
+  G.almanacs.slice().forEach(removeAlmanac);
   G.drones.slice().forEach(removeDrone);
   G.inverters.slice().forEach(removeInverter);
-  G.train = null;
+  G.newspapers = 0;
+  G.paradoxDelay = 0;
+  G.trainBonus.active = false;
+  world.visible = true;
+  backdrop.visible = true;
+  cosmos.stop();
+  AudioFX.setBonusMusic(false);
+  G.superBoiler.tier = 0;
+  G.superBoiler.timeLeft = 0;
+  G.superBoiler.duration = 0;
   loco.root.visible = false;
-  loco.railMat.opacity = 0;
+  loco.root.rotation.order = 'XYZ';
+  loco.root.rotation.set(0, 0, 0);
+  loco.setRailOpacity(0);
+  loco.setBoilerTier(0);
   G.popups.length = 0;
 }

@@ -77,6 +77,11 @@ export interface GameLoreConfig {
   droneName: string;
   inverterName: string;
   trainName: string;
+  trainBadge: string;
+  newspaperName: string;
+  almanacName: string;
+  superLogName: string;
+  boilerBuffName: string;
   panelTitle: string;
   panelRows: {
     destination: string;
@@ -90,6 +95,7 @@ export interface GameLoreConfig {
     gear: string;
     rpm: string;
     jumpPrefix: string;
+    paperLabel: string;
     logbookTitle: string;
     eraChipTitle: string;
     muteTitle: string;
@@ -136,6 +142,14 @@ export interface GameLoreConfig {
     eraJumpTitle: string;
     trainAnomalyTitle: string;
     trainAnomalySub: string;
+    trainBonusStartTitle: string;
+    trainBonusStartSub: string;
+    trainBonusEndTitle: string;
+    trainBonusEndSub: string;
+    trainBonusMissTitle: string;
+    trainBonusMissSub: string;
+    trainBonusRandomTitle: string;
+    trainBonusRandomSub: string;
   };
   popups: {
     escape88: string;
@@ -146,8 +160,19 @@ export interface GameLoreConfig {
     fuelBonus: string;
     interference: string;
     inversion: string;
+    inversionScaled: string;
+    paradoxDelay: string;
     riftAbsorbedFuel: string;
     riftAbsorbedScore: string;
+    newspaperCollected: string;
+    newspaperReady: string;
+    superLogYellow: string;
+    superLogOrange: string;
+    superLogRed: string;
+    shieldBlocked: string;
+    boilerDouble: string;
+    boilerCellRestored: string;
+    boilerCellBonus: string;
   };
   overlayLabels: {
     absorbRift: string;
@@ -156,12 +181,28 @@ export interface GameLoreConfig {
     trainTag: string;
     avoidDrone: string;
     avoidInverter: string;
+    avoidAlmanac: string;
     interference: string;
     inversionTag: string;
+    paradoxTag: string;
     inversionHud: string;
+    paradoxHud: string;
     slowMoHud: string;
     distanceUnit: string;
     gearPrefix: string;
+    newspaperTag: string;
+    ghostTrainTag: string;
+    bonusBannerTitle: string;
+    bonusFlightHint: string;
+    cosmicRingTag: string;
+    bonusLogsLabel: string;
+    bonusCreditsLabel: string;
+    boilerHudT1: string;
+    boilerHudT2: string;
+    boilerHudT3: string;
+    boilerPerkT1: string;
+    boilerPerkT2: string;
+    boilerPerkT3: string;
   };
   guiLabels: {
     title: string;
@@ -230,6 +271,11 @@ export const LORE_CONFIG: GameLoreConfig = {
   droneName: 'Drones Centinela',
   inverterName: 'Inversión Temporal',
   trainName: 'Locomotora Cronal V-19',
+  trainBadge: 'V-19',
+  newspaperName: 'Edición Cronal',
+  almanacName: 'Almanaque Deportivo',
+  superLogName: 'Super Leño',
+  boilerBuffName: 'Super Caldera',
   panelTitle: 'Coordenadas Temporales',
   panelRows: {
     destination: 'Destino',
@@ -243,6 +289,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     gear: 'Marcha',
     rpm: 'RPM',
     jumpPrefix: 'Salto a {year}',
+    paperLabel: 'Ediciones',
     logbookTitle: 'Bitácora temporal',
     eraChipTitle: 'Coordenadas Temporales y bitácora',
     muteTitle: 'Audio [M]',
@@ -296,7 +343,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     },
     {
       title: 'Equipo y amenazas',
-      body: 'Aero-Tabla Neón (cámara lenta) y Celdas Isotópicas (+1). Los Drones Centinela agitan la mira y la Inversión Temporal invierte los ejes.',
+      body: 'Aero-Tabla, Celdas y 3 periódicos (o anomalía aleatoria) activan el Vuelo Cósmico: pilota el tren por los anillos temporales. Evita Drones, Inversores y Almanaques.',
       color: '#ffd08a',
     },
   ],
@@ -306,6 +353,14 @@ export const LORE_CONFIG: GameLoreConfig = {
     eraJumpTitle: '{place} · {title}',
     trainAnomalyTitle: 'Anomalía temporal',
     trainAnomalySub: '{train} cruzando · fíjala para +1000',
+    trainBonusStartTitle: 'Nivel Bonus · Cosmos Temporal',
+    trainBonusStartSub: 'Pilota la locomotora y atraviesa los anillos temporales del cosmos',
+    trainBonusEndTitle: 'Super Caldera Nv.{tier} activa',
+    trainBonusEndSub: '{logs} Super Leños · +{credits} pts · {perk}',
+    trainBonusMissTitle: 'Salto cósmico finalizado',
+    trainBonusMissSub: 'No atravesaste anillos temporales esta vez',
+    trainBonusRandomTitle: '¡Portal Cósmico Aleatorio!',
+    trainBonusRandomSub: 'Pilota la locomotora por los anillos del cosmos para cargar Super Leños',
   },
   popups: {
     escape88: '88 MPH · SALTO TEMPORAL',
@@ -316,8 +371,19 @@ export const LORE_CONFIG: GameLoreConfig = {
     fuelBonus: 'CELDA ISOTÓPICA · +450',
     interference: 'DRON CENTINELA · MIRA INESTABLE',
     inversion: 'INVERSIÓN TEMPORAL · MIRA INVERTIDA',
+    inversionScaled: 'INVERSIÓN TEMPORAL · {sec}s',
+    paradoxDelay: 'ALMANAQUE · GRIETA PARADOJAL · DELAY {sec}s',
     riftAbsorbedFuel: 'GRIETA ABSORBIDA · +1 CELDA',
     riftAbsorbedScore: 'CRONO-CARGA · +{bonus}',
+    newspaperCollected: 'PERIÓDICO {count}/3 · +{bonus}',
+    newspaperReady: '3/3 PERIÓDICOS · ¡MODO TREN!',
+    superLogYellow: 'SUPER LEÑO #{n} · AMARILLO · +{bonus}',
+    superLogOrange: 'SUPER LEÑO #{n} · NARANJA · +{bonus}',
+    superLogRed: 'SUPER LEÑO #{n} · ROJO · +{bonus}',
+    shieldBlocked: 'ESCUDO CALDERA · +{bonus}',
+    boilerDouble: 'CALDERA ×2',
+    boilerCellRestored: 'SUPER CALDERA · +1 CELDA',
+    boilerCellBonus: 'SUPER CALDERA · +600',
   },
   overlayLabels: {
     absorbRift: 'ABSORBER GRIETA',
@@ -326,12 +392,28 @@ export const LORE_CONFIG: GameLoreConfig = {
     trainTag: 'LOCOMOTORA CRONAL V-19 · +1000',
     avoidDrone: 'EVITAR DRON',
     avoidInverter: 'INVERSIÓN TEMPORAL',
+    avoidAlmanac: 'EVITAR ALMANAQUE',
     interference: 'INTERFERENCIA',
     inversionTag: 'MIRA INVERTIDA',
+    paradoxTag: 'DELAY TEMPORAL',
     inversionHud: 'INVERSIÓN TEMPORAL · CONTROLES INVERTIDOS · {sec} s',
+    paradoxHud: 'GRIETA PARADOJAL · DELAY DE MIRA · {sec} s',
     slowMoHud: 'DILATACIÓN TEMPORAL · {sec} s',
     distanceUnit: 'm',
     gearPrefix: 'G',
+    newspaperTag: 'PERIÓDICO {count}/3',
+    ghostTrainTag: 'SUPER LEÑO #{next} · FIJAR',
+    bonusBannerTitle: 'VUELO CÓSMICO · ANILLOS TEMPORALES',
+    bonusFlightHint: 'Mueve el cursor o flechas para pilotar el tren por los anillos',
+    cosmicRingTag: 'ANILLO #{next}',
+    bonusLogsLabel: 'SUPER LEÑOS',
+    bonusCreditsLabel: 'CRÉDITOS',
+    boilerHudT1: 'SUPER CALDERA NV.1 · FIJACIÓN TURBO · {sec} s',
+    boilerHudT2: 'SUPER CALDERA NV.2 · TURBO + ESCUDO · {sec} s',
+    boilerHudT3: 'SUPER CALDERA NV.3 · TURBO + ESCUDO + ×2 · {sec} s',
+    boilerPerkT1: 'Fijación Turbo',
+    boilerPerkT2: 'Fijación Turbo + Escudo',
+    boilerPerkT3: 'Turbo + Escudo + Puntos ×2 + Celda',
   },
   guiLabels: {
     title: 'Calibrador · 88 MPH',
@@ -379,29 +461,29 @@ export const LORE_CONFIG: GameLoreConfig = {
       id: '1885',
       year: '1885',
       dateLabel: 'SEP 02 1885 · 08:00',
-      place: 'Cañón del Viaducto',
-      title: 'Frontera Árida',
-      event: 'Atardecer rojizo en el desierto del Oeste y puente ferroviario de madera',
+      place: 'Hill Valley 1885',
+      title: 'Frontera del Viejo Oeste',
+      event: 'Desierto rojo de Monument Valley, calle principal de madera y juzgado en construcción',
       landmarkType: 'canyon_viaduct',
       palette: {
-        skyTop: 0x1c0b07,
-        skyBot: 0x8a3a1e,
-        fog: 0x452216,
-        fogDensity: 0.0102,
-        window: 0xffb060,
-        lamp: 0xffc070,
-        ambient: 0x7a4e38,
-        moon: 0.65,
+        skyTop: 0x5d7a9e,
+        skyBot: 0xd98a5b,
+        fog: 0xb67452,
+        fogDensity: 0.0036,
+        window: 0xffb85c,
+        lamp: 0xffaa4c,
+        ambient: 0xd6a682,
+        moon: 1.55,
         rain: 0.0,
-        stars: 0.12,
-        wet: 0.18,
-        grade: [1.1, 0.96, 0.8],
+        stars: 0.0,
+        wet: 0.0,
+        grade: [1.06, 0.99, 0.91],
       },
       backdrop: {
-        far: '#381910',
-        near: '#180a06',
-        lit: '#ffc478',
-        haze: 'rgba(155, 72, 36, 0.52)',
+        far: '#8d5342',
+        near: '#6c3a2b',
+        lit: '#ffd594',
+        haze: 'rgba(205, 134, 92, 0.42)',
         accent: '#f59e0b',
       },
     },
@@ -468,30 +550,30 @@ export const LORE_CONFIG: GameLoreConfig = {
     {
       id: '1985_plaza',
       year: '1985',
-      dateLabel: 'OCT 26 1985 · 01:21',
-      place: 'Explanada Comercial Nocturna',
-      title: 'Vapor de Sodio y Neón',
-      event: 'Asfalto mojado reflejando farolas de vapor de sodio y letrero comercial luminoso',
+      dateLabel: 'OCT 25 1985 · 08:25',
+      place: 'Hill Valley 1985',
+      title: 'Plaza del Reloj · 1985',
+      event: 'Avenida comercial de 1985, autos ochentosos, parque cívico y Torre del Reloj detenida a las 10:04',
       landmarkType: 'commercial_plaza',
       palette: {
-        skyTop: 0x040710,
-        skyBot: 0x162238,
-        fog: 0x0c1424,
-        fogDensity: 0.0115,
-        window: 0xfde68a,
-        lamp: 0xffb347,
-        ambient: 0x364866,
-        moon: 0.8,
-        rain: 0.72,
-        stars: 0.2,
-        wet: 0.95,
-        grade: [1.02, 0.99, 0.96],
+        skyTop: 0x5c90c9,
+        skyBot: 0xd6e5f2,
+        fog: 0xc2d4e3,
+        fogDensity: 0.0028,
+        window: 0xfff0cc,
+        lamp: 0xffe4b5,
+        ambient: 0xb8cde0,
+        moon: 1.7,
+        rain: 0.0,
+        stars: 0.0,
+        wet: 0.0,
+        grade: [1.02, 1.0, 0.96],
       },
       backdrop: {
-        far: '#142034',
-        near: '#070b14',
-        lit: '#fed7aa',
-        haze: 'rgba(40, 62, 95, 0.5)',
+        far: '#7d92a0',
+        near: '#566b5c',
+        lit: '#e8eff5',
+        haze: 'rgba(194, 212, 227, 0.45)',
         accent: '#38bdf8',
       },
     },
@@ -558,8 +640,8 @@ export const LORE_CONFIG: GameLoreConfig = {
   ],
   introActs: [
     {
-      badge: 'ACTO I · 1985 · EXPLANADA COMERCIAL NOCTURNA',
-      caption: 'Despegue en sustentación sobre el asfalto húmedo iluminado por vapor de sodio',
+      badge: 'ACTO I · 1985 · HILL VALLEY',
+      caption: 'Despegue en sustentación sobre la avenida comercial de Hill Valley rumbo a la Plaza del Reloj',
       eraIndex: 3,
     },
     {

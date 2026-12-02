@@ -1,6 +1,9 @@
 import * as THREE from 'three';
+import { type EraConfig } from '../config/lore.config';
 import { U } from '../core/math';
 import { BASE_ERA } from '../core/state';
+import { createHillValley1985Landscape } from './landscapes/hillValley1985';
+import { createWestern1885Landscape, type EraLandscape } from './landscapes/western1885';
 import { renderer, scene } from './renderer';
 import { BACKDROPS, TEX } from './textures';
 
@@ -91,8 +94,10 @@ backdrop.position.set(0, 128, -480);
 backdrop.renderOrder = -8;
 scene.add(backdrop);
 
-const world = new THREE.Group();
+export const world = new THREE.Group();
 scene.add(world);
+const cityLandscape = new THREE.Group();
+world.add(cityLandscape);
 const dummy = new THREE.Object3D();
 
 // Wet asphalt with specular puddles
@@ -108,13 +113,13 @@ const road = new THREE.Mesh(new THREE.PlaneGeometry(30, 700), roadMat);
 road.rotation.x = -Math.PI / 2;
 road.position.set(0, 0, -300);
 road.receiveShadow = true;
-world.add(road);
+cityLandscape.add(road);
 
 const groundMat = new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.92, metalness: 0 });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(0, -0.03, -400);
-world.add(ground);
+cityLandscape.add(ground);
 
 const curbMat = new THREE.MeshStandardMaterial({
   color: 0x3a3d44,
@@ -126,7 +131,7 @@ const curbMat = new THREE.MeshStandardMaterial({
   const walk = new THREE.Mesh(new THREE.BoxGeometry(8, 0.24, 700), curbMat);
   walk.position.set(s * 19, 0.12, -300);
   walk.receiveShadow = true;
-  world.add(walk);
+  cityLandscape.add(walk);
 });
 
 const lineMatW = new THREE.MeshStandardMaterial({ color: 0xd8dde4, roughness: 0.55, metalness: 0 });
@@ -145,13 +150,13 @@ const lineMatY = new THREE.MeshStandardMaterial({ color: 0xd9a520, roughness: 0.
   }
   dashes.count = k;
   dashes.receiveShadow = true;
-  world.add(dashes);
+  cityLandscape.add(dashes);
   [-0.2, 0.2].forEach((x) => {
     const l = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 700), lineMatY);
     l.rotation.x = -Math.PI / 2;
     l.position.set(x, 0.012, -300);
     l.receiveShadow = true;
-    world.add(l);
+    cityLandscape.add(l);
   });
 }
 
@@ -209,7 +214,7 @@ export const reflMat = new THREE.MeshBasicMaterial({
     refl.setMatrixAt(i, dummy.matrix);
   });
   poles.castShadow = false;
-  world.add(poles, arms, heads, bulbs, pools, refl);
+  cityLandscape.add(poles, arms, heads, bulbs, pools, refl);
 }
 
 // Instanced buildings with world-space window UVs
@@ -298,7 +303,37 @@ export const aviationMat = new THREE.MeshBasicMaterial({
   });
   av.count = tall.length;
   dummy.scale.set(1, 1, 1);
-  world.add(bm, av);
+  cityLandscape.add(bm, av);
+}
+
+// Era-specific 3D landscapes (1885 Old West, 1985 Hill Valley, + modular slots for future eras)
+const western1885 = createWestern1885Landscape();
+western1885.group.visible = false;
+world.add(western1885.group);
+
+const hillValley1985 = createHillValley1985Landscape();
+hillValley1985.group.visible = false;
+world.add(hillValley1985.group);
+
+const eraLandscapes: Partial<Record<EraConfig['landmarkType'], EraLandscape>> = {
+  canyon_viaduct: western1885,
+  commercial_plaza: hillValley1985,
+};
+
+let activeLandscape: EraLandscape | null = null;
+
+export function setActiveLandscape(landmarkType: EraConfig['landmarkType']): void {
+  const matched = eraLandscapes[landmarkType] ?? null;
+  for (const landscape of Object.values(eraLandscapes)) {
+    if (landscape) landscape.group.visible = landscape === matched;
+  }
+  cityLandscape.visible = !matched;
+  activeLandscape = matched;
+}
+
+export function updateActiveLandscape(dt: number, t: number): void {
+  if (!world.visible) return;
+  activeLandscape?.update?.(dt, t);
 }
 
 // PMREM environment map regenerated per era

@@ -1,14 +1,16 @@
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG, type EraConfig } from '../config/lore.config';
-import { $, U } from '../core/math';
+import { $, U, V3 } from '../core/math';
 import { PARAMS, THRESHOLD } from '../core/params';
 import { ERAS, G, MODE, unlocked } from '../core/state';
+import { cosmos } from '../render/cosmos';
 import { fxc, viewport } from '../render/renderer';
 import { rifts } from '../render/vfx';
 import { S1, toScreen } from '../sim/camera';
 import { car } from '../sim/drivetrain';
-import { trainCenter } from '../sim/interceptor';
 import { fmt, setStyle, setText } from './hudStore';
+
+const _ringHudPos = V3();
 
 const fmtEra = (e: EraConfig): string => e.dateLabel;
 
@@ -30,6 +32,8 @@ export function updateHUD(): void {
   setText('jumpLabel', fmt(LORE_CONFIG.hudLabels.jumpPrefix, { year: next.year }));
   const segs = $('jumpSegs').children;
   for (let i = 0; i < 3; i++) segs[i].classList.toggle('on', i < G.stab);
+  const paperSegs = $('paperSegs').children;
+  for (let i = 0; i < 3; i++) paperSegs[i].classList.toggle('on', i < G.newspapers);
   const mph = car.active ? Math.min(THRESHOLD, Math.floor(car.mph)) : 0;
   setText('mph', String(mph).padStart(2, '0'));
   setStyle('mph', 'color', mph >= 80 ? '#ff5d73' : mph >= 65 ? '#ffb547' : '#5fd4ff');
@@ -186,13 +190,79 @@ export function drawOverlay(): void {
         10
       );
     }
-    if (G.train && !G.train.done) {
-      toScreen(trainCenter, 6, S1);
-      if (S1.on) {
-        const half = Math.max(30, S1.r) * (L.target === 'train' ? 1 - L.p * 0.25 : 1);
-        brackets(S1.x, S1.y, half, '#ffd08a', 0.9);
-        label(S1.x - half, S1.y - half - 8, LORE_CONFIG.overlayLabels.trainTag, '#ffd08a', 10);
+    for (const np of G.newspaperEntities) {
+      toScreen(np.pos, 1.0, S1);
+      if (!S1.on) continue;
+      const half = Math.max(18, S1.r * 1.35) * (L.target === np ? 1 - L.p * 0.28 : 1);
+      brackets(S1.x, S1.y, half, '#fde68a', 0.92);
+      label(
+        S1.x + half + 6,
+        S1.y - half + 10,
+        fmt(LORE_CONFIG.overlayLabels.newspaperTag, { count: Math.min(3, G.newspapers + 1) }),
+        '#fde68a',
+        10
+      );
+    }
+    if (G.trainBonus.active) {
+      const B = G.trainBonus;
+      const tierCol = B.logs >= 5 ? '#ff6b8b' : B.logs >= 3 ? '#fb923c' : B.logs >= 1 ? '#fde047' : '#c48bff';
+      fxc.strokeStyle = 'rgba(155, 92, 255, 0.36)';
+      fxc.lineWidth = 10;
+      fxc.strokeRect(0, 0, W, H);
+
+      const cw = Math.min(330, W - 32);
+      const cx = (W - cw) * 0.5;
+      const cy = 66;
+      fxc.fillStyle = 'rgba(10, 12, 24, 0.78)';
+      fxc.strokeStyle = 'rgba(196, 139, 255, 0.48)';
+      fxc.lineWidth = 1.4;
+      fxc.beginPath();
+      fxc.roundRect(cx, cy, cw, 56, 14);
+      fxc.fill();
+      fxc.stroke();
+
+      label(cx + 14, cy + 20, LORE_CONFIG.overlayLabels.bonusBannerTitle, '#e5d0ff', 11, 'left');
+      label(cx + cw - 14, cy + 20, `${Math.max(0, B.timeLeft).toFixed(1)} s`, '#7fe0ff', 12, 'right');
+      label(
+        cx + 14,
+        cy + 39,
+        `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs}`,
+        tierCol,
+        11,
+        'left'
+      );
+      label(
+        cx + cw - 14,
+        cy + 39,
+        `${LORE_CONFIG.overlayLabels.bonusCreditsLabel}: +${B.credits}`,
+        '#ffd08a',
+        11,
+        'right'
+      );
+
+      const bx = cx + 14;
+      const bw = cw - 28;
+      fxc.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      fxc.fillRect(bx, cy + 46, bw, 4);
+      fxc.fillStyle = tierCol;
+      fxc.fillRect(bx, cy + 46, bw * U.clamp(B.timeLeft / B.duration, 0, 1), 4);
+
+      if (cosmos.getNextRing(_ringHudPos)) {
+        toScreen(_ringHudPos, 4.4, S1);
+        if (S1.on) {
+          const half = Math.max(18, Math.min(54, S1.r));
+          brackets(S1.x, S1.y, half, '#7fe0ff', 0.68);
+          label(
+            S1.x,
+            S1.y - half - 8,
+            fmt(LORE_CONFIG.overlayLabels.cosmicRingTag, { next: B.logs + 1 }),
+            '#7fe0ff',
+            10,
+            'center'
+          );
+        }
       }
+      label(W / 2, H - 72, LORE_CONFIG.overlayLabels.bonusFlightHint, '#cbd5e1', 11, 'center');
     }
     for (const d of G.drones) {
       toScreen(d.pos, 1.1, S1);
@@ -222,6 +292,19 @@ export function drawOverlay(): void {
       fxc.stroke();
       fxc.restore();
       label(S1.x, S1.y + rad + 16, LORE_CONFIG.overlayLabels.avoidInverter, '#f0abfc', 9, 'center');
+    }
+    for (const alm of G.almanacs) {
+      toScreen(alm.pos, 1.05, S1);
+      if (!S1.on) continue;
+      const rad = Math.max(14, S1.r) + 6;
+      fxc.save();
+      fxc.translate(S1.x, S1.y);
+      fxc.rotate(-G.t * 2.2 + alm.seed);
+      fxc.strokeStyle = 'rgba(251,191,36,0.9)';
+      fxc.lineWidth = 1.6;
+      fxc.strokeRect(-rad * 0.85, -rad * 0.85, rad * 1.7, rad * 1.7);
+      fxc.restore();
+      label(S1.x, S1.y + rad + 16, LORE_CONFIG.overlayLabels.avoidAlmanac, '#fcd34d', 9, 'center');
     }
     if (car.active && car.phase === 'run') {
       toScreen(car.pos, 2.6, S1);
@@ -275,12 +358,54 @@ export function drawOverlay(): void {
       fxc.restore();
     }
 
-    const r = G.ret;
-    const inter = G.interference > 0;
-    const invActive = G.inversion > 0;
-    const rc = invActive ? '#e879f9' : inter ? '#ff5d73' : L.target ? '#ffffff' : '#7fe0ff';
+    if (!G.trainBonus.active) {
+      const r = G.ret;
+      const inter = G.interference > 0;
+      const invActive = G.inversion > 0;
+      const paradoxActive = G.paradoxDelay > 0;
+      const boilerActive = G.superBoiler.timeLeft > 0 && G.superBoiler.tier > 0;
+
+    if (paradoxActive) {
+      fxc.save();
+      fxc.globalAlpha = 0.48;
+      fxc.strokeStyle = '#fbbf24';
+      fxc.lineWidth = 1.4;
+      fxc.setLineDash([4, 5]);
+      fxc.beginPath();
+      fxc.moveTo(G.retGhost.x, G.retGhost.y);
+      fxc.lineTo(r.x, r.y);
+      fxc.stroke();
+      fxc.setLineDash([]);
+      fxc.beginPath();
+      fxc.arc(G.retGhost.x, G.retGhost.y, 11, 0, Math.PI * 2);
+      fxc.stroke();
+      fxc.restore();
+    }
+    const boilerCol =
+      G.superBoiler.tier >= 3 ? '#ff6b8b' : G.superBoiler.tier === 2 ? '#fb923c' : '#fde047';
+    const rc = invActive
+      ? '#e879f9'
+      : inter
+        ? '#ff5d73'
+        : L.target
+          ? '#ffffff'
+          : boilerActive
+            ? boilerCol
+            : '#7fe0ff';
     fxc.save();
     fxc.translate(r.x, r.y);
+    if (boilerActive && G.superBoiler.tier >= 2) {
+      fxc.save();
+      fxc.rotate(-G.t * 1.6);
+      fxc.strokeStyle = boilerCol;
+      fxc.globalAlpha = 0.65;
+      fxc.lineWidth = 1.6;
+      fxc.setLineDash([7, 5]);
+      fxc.beginPath();
+      fxc.arc(0, 0, 29, 0, Math.PI * 2);
+      fxc.stroke();
+      fxc.restore();
+    }
     fxc.rotate(invActive ? -G.t * 2.4 : G.t * 0.6);
     fxc.strokeStyle = rc;
     fxc.lineWidth = invActive ? 2 : 1.5;
@@ -311,13 +436,15 @@ export function drawOverlay(): void {
       fxc.arc(r.x, r.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * L.p);
       fxc.stroke();
     }
+    let retLblY = r.y + 44;
     if (inter) {
       for (let i = 0; i < 6; i++) {
         const y = Math.random() * H;
         fxc.fillStyle = `rgba(255,${Math.random() < 0.5 ? 93 : 255},115,${0.04 + Math.random() * 0.06})`;
         fxc.fillRect(0, y, W, 1 + Math.random() * 3);
       }
-      label(r.x, r.y + 44, LORE_CONFIG.overlayLabels.interference, '#ff8c9c', 10, 'center');
+      label(r.x, retLblY, LORE_CONFIG.overlayLabels.interference, '#ff8c9c', 10, 'center');
+      retLblY += 14;
     }
     if (invActive) {
       for (let i = 0; i < 5; i++) {
@@ -328,28 +455,79 @@ export function drawOverlay(): void {
       fxc.strokeStyle = `rgba(232,121,249,${0.28 + Math.sin(G.t * 14) * 0.14})`;
       fxc.lineWidth = 10;
       fxc.strokeRect(0, 0, W, H);
-      label(r.x, r.y + (inter ? 58 : 44), LORE_CONFIG.overlayLabels.inversionTag, '#f0abfc', 10, 'center');
-      label(
-        W / 2,
-        H - (G.slowMo > 0 ? 92 : 70),
-        fmt(LORE_CONFIG.overlayLabels.inversionHud, { sec: G.inversion.toFixed(1) }),
-        '#f0abfc',
-        11,
-        'center'
-      );
+      label(r.x, retLblY, LORE_CONFIG.overlayLabels.inversionTag, '#f0abfc', 10, 'center');
+      retLblY += 14;
     }
+    if (paradoxActive) {
+      fxc.strokeStyle = `rgba(251,191,36,${0.22 + Math.sin(G.t * 11) * 0.12})`;
+      fxc.lineWidth = 8;
+      fxc.strokeRect(0, 0, W, H);
+      label(r.x, retLblY, LORE_CONFIG.overlayLabels.paradoxTag, '#fcd34d', 10, 'center');
+    }
+
+    let statusY = H - 70;
     if (G.slowMo > 0) {
       fxc.strokeStyle = 'rgba(127,224,255,0.28)';
       fxc.lineWidth = 8;
       fxc.strokeRect(0, 0, W, H);
       label(
         W / 2,
-        H - 70,
+        statusY,
         fmt(LORE_CONFIG.overlayLabels.slowMoHud, { sec: G.slowMo.toFixed(1) }),
         '#9fe3ff',
         11,
         'center'
       );
+      statusY -= 22;
+    }
+    if (invActive) {
+      label(
+        W / 2,
+        statusY,
+        fmt(LORE_CONFIG.overlayLabels.inversionHud, { sec: G.inversion.toFixed(1) }),
+        '#f0abfc',
+        11,
+        'center'
+      );
+      statusY -= 22;
+    }
+    if (paradoxActive) {
+      label(
+        W / 2,
+        statusY,
+        fmt(LORE_CONFIG.overlayLabels.paradoxHud, { sec: G.paradoxDelay.toFixed(1) }),
+        '#fcd34d',
+        11,
+        'center'
+      );
+      statusY -= 22;
+    }
+    if (boilerActive) {
+      const bTpl =
+        G.superBoiler.tier >= 3
+          ? LORE_CONFIG.overlayLabels.boilerHudT3
+          : G.superBoiler.tier === 2
+            ? LORE_CONFIG.overlayLabels.boilerHudT2
+            : LORE_CONFIG.overlayLabels.boilerHudT1;
+      label(
+        W / 2,
+        statusY,
+        fmt(bTpl, { sec: G.superBoiler.timeLeft.toFixed(1) }),
+        boilerCol,
+        11,
+        'center'
+      );
+      const bw = 220;
+      fxc.fillStyle = 'rgba(255,255,255,0.12)';
+      fxc.fillRect(W / 2 - bw / 2, statusY + 6, bw, 3);
+      fxc.fillStyle = boilerCol;
+      fxc.fillRect(
+        W / 2 - bw / 2,
+        statusY + 6,
+        bw * U.clamp(G.superBoiler.timeLeft / Math.max(1, G.superBoiler.duration), 0, 1),
+        3
+      );
+    }
     }
   }
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
-import { $ } from '../core/math';
+import { $, U } from '../core/math';
 import { ERAS, G, MODE, setMode } from '../core/state';
 import { Store } from '../core/store';
 import { vehicle } from '../models/interceptor';
@@ -16,11 +16,15 @@ import {
   eraJump,
   removePowerup,
   spawnCar,
-  spawnTrain,
+  spawnNewspaper,
+  spawnNextHazard,
+  startTrainBonus,
+  updateAlmanacs,
   updateCar,
   updateDrones,
   updateInverters,
-  updateTrain,
+  updateNewspapers,
+  updateTrainBonus,
 } from './interceptor';
 import { updateLock } from './lock';
 
@@ -37,16 +41,25 @@ export function startGame(eraIdx = G.homeEra): void {
     slowMo: 0,
     interference: 0,
     inversion: 0,
+    paradoxDelay: 0,
     hitStop: 0,
     trauma: 0,
     riftCharge: 0,
     roundDelay: 0.7,
     endTimer: 0,
-    trainTimer: -1,
+    newspaperTimer: 6.5,
+    hazardTimer: 5.0,
+    lastHazard: '',
+    randomBonusTimer: U.rand(26, 40),
+    newspapers: 0,
     jumpTimer: -1,
     firstCatch: false,
     fovKick: 0,
   });
+  G.trainBonus.active = false;
+  G.superBoiler.tier = 0;
+  G.superBoiler.timeLeft = 0;
+  G.superBoiler.duration = 0;
   G.lock.target = null;
   G.lock.p = 0;
   G.homeEra = eraIdx;
@@ -79,6 +92,7 @@ export function startGame(eraIdx = G.homeEra): void {
 export function endGame(): void {
   setMode(MODE.OVER, canvas);
   AudioFX.engine({ active: false });
+  AudioFX.setBonusMusic(false);
   AudioFX.gameOver();
   if (G.score > G.best) {
     G.best = G.score;
@@ -91,10 +105,17 @@ export function pauseGame(): void {
   if (G.mode !== MODE.PLAYING) return;
   setMode(MODE.PAUSED, canvas);
   AudioFX.engine({ active: false });
+  AudioFX.setBonusMusic(false);
 }
 
 export function resumeGame(): void {
-  if (G.mode === MODE.PAUSED) setMode(MODE.PLAYING, canvas);
+  if (G.mode === MODE.PAUSED) {
+    setMode(MODE.PLAYING, canvas);
+    if (G.trainBonus.active) {
+      const intensity = G.trainBonus.logs >= 5 ? 2 : G.trainBonus.logs >= 3 ? 1 : 0;
+      AudioFX.setBonusMusic(true, intensity);
+    }
+  }
 }
 
 export function updatePlaying(rawDt: number): number {
@@ -113,6 +134,18 @@ export function updatePlaying(rawDt: number): number {
       G.retOffset.y = 0;
     }
   }
+  if (G.paradoxDelay > 0) G.paradoxDelay = Math.max(0, G.paradoxDelay - rawDt);
+
+  if (G.superBoiler.timeLeft > 0) {
+    G.superBoiler.timeLeft = Math.max(0, G.superBoiler.timeLeft - rawDt);
+    if (G.superBoiler.timeLeft === 0) G.superBoiler.tier = 0;
+  }
+
+  if (G.trainBonus.active) {
+    updateTrainBonus(dt, rawDt);
+    AudioFX.engine({ active: false });
+    return dt;
+  }
 
   if (G.roundDelay > 0) {
     G.roundDelay -= dt;
@@ -129,15 +162,36 @@ export function updatePlaying(rawDt: number): number {
     G.jumpTimer -= rawDt;
     if (G.jumpTimer <= 0) eraJump();
   }
-  if (G.trainTimer > 0) {
-    G.trainTimer -= rawDt;
-    if (G.trainTimer <= 0 && !G.train) spawnTrain();
+  if (G.lives > 0 && G.newspaperEntities.length === 0) {
+    G.newspaperTimer -= dt;
+    if (G.newspaperTimer <= 0) {
+      spawnNewspaper();
+      G.newspaperTimer = U.rand(8.5, 12.5);
+    }
+  }
+  if (G.catches >= 3 && G.lives > 0) {
+    G.hazardTimer -= dt;
+    if (G.hazardTimer <= 0) {
+      spawnNextHazard();
+      G.hazardTimer = Math.max(3.8, U.rand(6.2, 9.2) - G.catches * 0.14);
+    }
+  }
+  if (G.catches >= 2 && G.lives > 0 && G.superBoiler.timeLeft <= 0 && !G.trainBonus.active) {
+    G.randomBonusTimer -= dt;
+    if (G.randomBonusTimer <= 0) {
+      if (Math.random() < 0.55) {
+        startTrainBonus(true);
+        return dt;
+      }
+      G.randomBonusTimer = U.rand(14, 22);
+    }
   }
 
   updateCar(dt, ts);
   updateDrones(dt, ts);
   updateInverters(dt, ts);
-  updateTrain(dt, ts);
+  updateAlmanacs(dt, ts);
+  updateNewspapers(dt, ts);
   for (let i = G.powerups.length - 1; i >= 0; i--) {
     const p = G.powerups[i];
     p.life -= dt;

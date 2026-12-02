@@ -31,6 +31,10 @@ export function bindInput(beginFromBoot: () => void): void {
   });
 
   window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') G.keys.left = true;
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') G.keys.right = true;
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') G.keys.up = true;
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') G.keys.down = true;
     if (e.code === 'F3') {
       e.preventDefault();
       G.debug = !G.debug;
@@ -60,10 +64,20 @@ export function bindInput(beginFromBoot: () => void): void {
     }
   });
 
+  window.addEventListener('keyup', (e: KeyboardEvent) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') G.keys.left = false;
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') G.keys.right = false;
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') G.keys.up = false;
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') G.keys.down = false;
+  });
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pauseGame();
   });
-  window.addEventListener('blur', () => pauseGame());
+  window.addEventListener('blur', () => {
+    G.keys.left = G.keys.right = G.keys.up = G.keys.down = false;
+    pauseGame();
+  });
 
   $('eraBtn').addEventListener('click', () => {
     G.drawerOpen = !G.drawerOpen;

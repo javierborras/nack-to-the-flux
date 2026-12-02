@@ -27,7 +27,7 @@ import {
   updateWakes,
   wakes,
 } from '../render/vfx';
-import { sky } from '../render/world';
+import { sky, starsMat, updateActiveLandscape } from '../render/world';
 import { _a, _b, updatePlayCamera } from '../sim/camera';
 import { car } from '../sim/drivetrain';
 import { updatePlaying } from '../sim/gameCycle';
@@ -39,6 +39,12 @@ let fpsS = 60;
 const perf = { t: 0, frames: 0 };
 const _stormFrom = V3();
 const _stormTo = V3();
+const DELAY_CAP = 32;
+const delayX = new Float32Array(DELAY_CAP);
+const delayY = new Float32Array(DELAY_CAP);
+let delayHead = 0;
+let delayInit = false;
+let delayAcc = 0;
 
 function step(dt: number): void {
   G.t += dt;
@@ -107,6 +113,13 @@ function step(dt: number): void {
   rifts.update(fxDt, G.t);
   updateWakes(fxDt);
   updatePalette(dt);
+  updateActiveLandscape(fxDt, G.t);
+
+  const cosmic = G.mode === MODE.PLAYING && G.trainBonus.active;
+  if (cosmic) {
+    starsMat.opacity = 0.95;
+    if (scene.fog instanceof THREE.FogExp2) scene.fog.density = 0.0022;
+  }
 
   // Interceptor headlights illuminating rain
   rainLight.on = vehicle.root.visible;
@@ -115,8 +128,8 @@ function step(dt: number): void {
     _b.set(0, -0.12, 1).applyQuaternion(vehicle.root.quaternion).normalize();
     Object.assign(rainLight, { x: _a.x, y: _a.y, z: _a.z, fx: _b.x, fy: _b.y, fz: _b.z, k: 1 });
   }
-  updateRain(dt, PAL.cur.rain * PARAMS.rainDensity, PAL.cur.lamp);
-  AudioFX.ambience(PAL.cur.rain * PARAMS.rainDensity, 0.6);
+  updateRain(dt, cosmic ? 0 : PAL.cur.rain * PARAMS.rainDensity, PAL.cur.lamp);
+  AudioFX.ambience(cosmic ? 0 : PAL.cur.rain * PARAMS.rainDensity, cosmic ? 0.12 : 0.6);
 
   for (let i = G.popups.length - 1; i >= 0; i--) {
     G.popups[i].life -= dt;
@@ -142,10 +155,34 @@ function step(dt: number): void {
   G.retOffset.y = U.clamp(G.retOffset.y, -my, viewport.H - my);
   const tx = mx + G.retOffset.x;
   const ty = my + G.retOffset.y;
+  G.retGhost.x = tx;
+  G.retGhost.y = ty;
 
-  const k = 1 - Math.exp(-22 * dt);
-  G.ret.x += (tx - G.ret.x) * k;
-  G.ret.y += (ty - G.ret.y) * k;
+  if (!delayInit || G.mode !== MODE.PLAYING) {
+    for (let i = 0; i < DELAY_CAP; i++) {
+      delayX[i] = tx;
+      delayY[i] = ty;
+    }
+    delayHead = 0;
+    delayAcc = 0;
+    delayInit = true;
+  } else {
+    delayAcc += dt;
+    while (delayAcc >= 1 / 60) {
+      delayAcc -= 1 / 60;
+      delayHead = (delayHead + 1) % DELAY_CAP;
+      delayX[delayHead] = tx;
+      delayY[delayHead] = ty;
+    }
+  }
+
+  const paradoxActive = G.mode === MODE.PLAYING && G.paradoxDelay > 0;
+  const lagIdx = (delayHead - 14 + DELAY_CAP) % DELAY_CAP;
+  const targetX = paradoxActive ? delayX[lagIdx] : tx;
+  const targetY = paradoxActive ? delayY[lagIdx] : ty;
+  const k = 1 - Math.exp(-(paradoxActive ? 8.5 : 22) * dt);
+  G.ret.x += (targetX - G.ret.x) * k;
+  G.ret.y += (targetY - G.ret.y) * k;
   if (G.interference > 0) {
     const a = 34 * Math.min(1, G.interference);
     G.ret.x += noise1(G.t * 7) * a * dt * 9;

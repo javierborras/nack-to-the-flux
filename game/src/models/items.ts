@@ -146,9 +146,103 @@ export const cellPool: THREE.Group[] = [createCell(), createCell()];
 export const dronePool: THREE.Group[] = [createDrone(), createDrone(), createDrone()];
 export const inverterPool: THREE.Group[] = [createTemporalInverter(), createTemporalInverter()];
 
-[...aeroBoardPool, ...cellPool, ...dronePool, ...inverterPool].forEach((m) => {
-  m.visible = false;
-  scene.add(m);
-});
+/** Flying Newspaper: V-folded vintage front page with subtle warm glow so it stands out in flight. */
+export function createNewspaper(): THREE.Group {
+  const g = new THREE.Group();
+  const pageMat = new THREE.MeshStandardMaterial({
+    map: TEX.newspaper,
+    roughness: 0.72,
+    metalness: 0.04,
+    emissive: 0xffe0a8,
+    emissiveIntensity: 0.45,
+    side: THREE.DoubleSide,
+  });
+  const pageGeo = new THREE.PlaneGeometry(0.95, 1.25);
+
+  const left = new THREE.Mesh(pageGeo, pageMat);
+  left.position.x = -0.44;
+  left.rotation.y = 0.28;
+
+  const right = new THREE.Mesh(pageGeo, pageMat);
+  right.position.x = 0.44;
+  right.rotation.y = -0.28;
+
+  const halo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: TEX.soft,
+      color: new THREE.Color(0xfde68a).multiplyScalar(1.8),
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+      toneMapped: false,
+    })
+  );
+  halo.scale.setScalar(2.4);
+  halo.position.z = -0.15;
+
+  g.add(left, right, halo);
+  return g;
+}
+
+export const newspaperPool: THREE.Group[] = [createNewspaper(), createNewspaper()];
+
+/** Sports Almanac: tumbling paperback with retro cover & HDR warning halo. */
+export function createAlmanac(): THREE.Group {
+  const g = new THREE.Group();
+  const coverMat = new THREE.MeshStandardMaterial({
+    map: TEX.almanac,
+    roughness: 0.55,
+    metalness: 0.08,
+    emissive: 0x3b120c,
+    emissiveIntensity: 0.35,
+  });
+  const pagesMat = new THREE.MeshStandardMaterial({
+    color: 0xf3ebd8,
+    roughness: 0.85,
+    metalness: 0.02,
+  });
+  const spineMat = new THREE.MeshStandardMaterial({
+    color: 0x991b1b,
+    roughness: 0.6,
+    metalness: 0.1,
+  });
+  const book = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.32, 0.16), [
+    pagesMat,
+    spineMat,
+    pagesMat,
+    pagesMat,
+    coverMat,
+    coverMat,
+  ]);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.98, 0.04, 8, 28),
+    emissive(0xff5d73, 2.7)
+  );
+  const glow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: TEX.soft,
+      color: new THREE.Color(0xff5d73).multiplyScalar(2.6),
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      toneMapped: false,
+    })
+  );
+  glow.scale.setScalar(2.3);
+  g.add(book, ring, glow);
+  g.userData = { book, ring, glow };
+  return g;
+}
+
+export const almanacPool: THREE.Group[] = [createAlmanac(), createAlmanac()];
+
+[...aeroBoardPool, ...cellPool, ...dronePool, ...inverterPool, ...newspaperPool, ...almanacPool].forEach(
+  (m) => {
+    m.visible = false;
+    scene.add(m);
+  }
+);
 
 export const takeFree = (pool: THREE.Group[]): THREE.Group | undefined => pool.find((m) => !m.visible);

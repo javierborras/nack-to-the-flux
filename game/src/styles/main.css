@@ -89,11 +89,13 @@ body.cine #lbTop, body.cine #lbBot { transform: none; }
 .icon-btn { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; }
 .icon-btn svg { width: 18px; height: 18px; stroke: #dbe4ee; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-#jumpMeter { position: fixed; left: 50%; bottom: calc(18px + var(--safe-b)); transform: translateX(-50%); z-index: 20; border-radius: 999px; padding: 7px 14px; display: flex; align-items: center; gap: 10px; pointer-events: none; transition: opacity .45s; }
-#jumpMeter.dim { opacity: 0; }
+#bottomMeters { position: fixed; left: 50%; bottom: calc(18px + var(--safe-b)); transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+#jumpMeter, #paperMeter { border-radius: 999px; padding: 7px 14px; display: flex; align-items: center; gap: 10px; transition: opacity .45s; white-space: nowrap; }
+#jumpMeter.dim, #paperMeter.dim { opacity: 0; }
 .segs { display: flex; gap: 4px; }
 .segs i { width: 26px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .12); transition: .3s; }
 .segs i.on { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.segs.paper i.on { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
 
 #hint { position: fixed; left: 16px; bottom: calc(18px + var(--safe-b)); z-index: 20; border-radius: 14px; padding: 9px 13px; font-size: 12px; color: #cbd5e1; max-width: 300px; pointer-events: none; transition: opacity .6s; }
 #hint.dim { opacity: 0; }

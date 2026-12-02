@@ -11,15 +11,18 @@ import { _a, popup, S1, toScreen } from './camera';
 import { car } from './drivetrain';
 import {
   capture,
+  collectNewspaper,
   collectPowerup,
+  hitAlmanac,
   hitDrone,
   hitInverter,
-  trainCenter,
-  trainCaptured,
 } from './interceptor';
 
 export function updateLock(dt: number): void {
+  if (G.trainBonus.active) return;
   const r = G.ret;
+  let over: LockTarget = null;
+
   for (const d of G.drones) {
     toScreen(d.pos, 1.1, S1);
     if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < S1.r + 8) {
@@ -34,20 +37,31 @@ export function updateLock(dt: number): void {
       break;
     }
   }
-  let over: LockTarget = null;
+  for (const alm of G.almanacs) {
+    toScreen(alm.pos, 1.05, S1);
+    if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < S1.r + 10) {
+      hitAlmanac(alm);
+      break;
+    }
+  }
   if (car.active && car.phase === 'run') {
     toScreen(car.pos, 2.6, S1);
     if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < Math.max(S1.r, 18) + 14) over = 'car';
-  }
-  if (!over && G.train && !G.train.done) {
-    toScreen(trainCenter, 6, S1);
-    if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < S1.r + 12) over = 'train';
   }
   if (!over) {
     for (const p of G.powerups) {
       toScreen(p.pos, 0.9, S1);
       if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < Math.max(S1.r, 14) + 14) {
         over = p;
+        break;
+      }
+    }
+  }
+  if (!over) {
+    for (const np of G.newspaperEntities) {
+      toScreen(np.pos, 1.0, S1);
+      if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < Math.max(S1.r, 16) + 14) {
+        over = np;
         break;
       }
     }
@@ -100,17 +114,29 @@ export function updateLock(dt: number): void {
   }
 
   const L = G.lock;
-  if (L.target && typeof L.target === 'object' && !G.powerups.includes(L.target)) {
+  if (
+    L.target &&
+    typeof L.target === 'object' &&
+    (L.target.type === 'newspaper'
+      ? !G.newspaperEntities.includes(L.target)
+      : !G.powerups.includes(L.target))
+  ) {
     L.target = null;
     L.p = 0;
   }
   if (over) {
-    const lt = over === 'car' ? PARAMS.lockTime : over === 'train' ? 0.8 : 0.2;
+    const lt =
+      over === 'car'
+        ? PARAMS.lockTime
+        : typeof over === 'object' && over.type === 'newspaper'
+          ? 0.22
+          : 0.2;
     if (L.target !== over) {
       L.target = over;
       L.p *= 0.25;
     }
-    L.p += (dt / lt) * (G.interference > 0 ? 0.45 : 1);
+    const boilerMult = G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 1 ? 1.85 : 1;
+    L.p += (dt / lt) * (G.interference > 0 ? 0.45 : 1) * boilerMult;
     L.tick -= dt;
     if (L.tick <= 0) {
       L.tick = 0.07;
@@ -122,8 +148,8 @@ export function updateLock(dt: number): void {
       L.target = null;
       AudioFX.locked();
       if (t === 'car') capture();
-      else if (t === 'train') trainCaptured();
-      else if (t) collectPowerup(t);
+      else if (t && typeof t === 'object' && t.type === 'newspaper') collectNewspaper(t);
+      else if (t && typeof t === 'object') collectPowerup(t);
     }
   } else {
     L.p -= dt * 2.4;

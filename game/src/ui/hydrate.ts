@@ -22,6 +22,7 @@ export function hydrateUI(): void {
   $('muteBtn').title = LORE_CONFIG.hudLabels.muteTitle;
 
   $('hint').textContent = LORE_CONFIG.hudLabels.hint;
+  $('paperLabel').textContent = LORE_CONFIG.hudLabels.paperLabel;
   $('skipBtnLabel').textContent = LORE_CONFIG.hudLabels.skipIntro;
   $('skipBtnKey').textContent = LORE_CONFIG.hudLabels.skipKey;
 

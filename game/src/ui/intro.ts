@@ -53,7 +53,8 @@ export function startIntro(): void {
 
 export function endIntro(): void {
   loco.root.visible = false;
-  loco.railMat.opacity = 0;
+  loco.setRailOpacity(0);
+  loco.setBoilerTier(0);
   flash('#e0f2fe', 0.7);
   setEraVisuals(G.homeEra, true);
   G.era = G.homeEra;
@@ -109,19 +110,20 @@ export function updateIntro(dt: number): void {
   if (ai === 2) {
     once('trainAct3', () => {
       loco.root.visible = true;
-      loco.root.scale.setScalar(1);
+      loco.root.rotation.set(0, 0, 0);
+      loco.root.scale.setScalar(0.88);
+      loco.setBoilerTier(0);
       AudioFX.whistle();
     });
-    const locoX = U.lerp(-24, 24, p);
-    const locoY = 7.6 + Math.sin(p * Math.PI) * 1.4;
-    const locoZ = -48;
+    const locoX = U.lerp(-13, 13, p);
+    const locoY = 12.4 + Math.sin(p * Math.PI) * 1.5;
+    const locoZ = -46;
     loco.root.position.set(locoX, locoY, locoZ);
-    loco.rail.position.set(0, locoY + 0.1, locoZ);
-    loco.railMat.opacity = 0.48 * Math.sin(p * Math.PI);
-    loco.update(dt, 18);
+    loco.setRailOpacity(0.85 * Math.sin(p * Math.PI));
+    loco.update(dt, 18, G.t);
   } else {
     loco.root.visible = false;
-    loco.railMat.opacity = 0;
+    loco.setRailOpacity(0);
   }
 
   let fov = 48;

@@ -13,9 +13,13 @@ import {
   rebuildEnv,
   reflMat,
   roadMat,
+  setActiveLandscape,
   skyU,
   starsMat,
 } from './world';
+
+const _sunCol = new THREE.Color(0xffdfba);
+const _moonCol = new THREE.Color(0xb8cfff);
 
 const PAL_KEYS = ['skyTop', 'skyBot', 'fog', 'window', 'lamp', 'ambient'] as const;
 
@@ -59,6 +63,7 @@ export function setSkyFlash(v: number): void {
 
 export function setEraVisuals(idx: number, instant: boolean): void {
   const p = ERAS[idx].palette;
+  setActiveLandscape(ERAS[idx].landmarkType);
   const t = PAL.tgt;
   PAL_KEYS.forEach((k) => t[k].set(p[k]));
   t.fogDensity = p.fogDensity;
@@ -79,6 +84,7 @@ export function setEraVisuals(idx: number, instant: boolean): void {
       wet: t.wet,
     });
     PAL.cur.grade.copy(t.grade);
+    moon.color.copy(t.stars < 0.05 ? _sunCol : _moonCol);
     rebuildEnv(t);
     envTimer = -1;
   } else {
@@ -121,6 +127,7 @@ export function updatePalette(dt: number): void {
   hemi.color.copy(c.ambient);
   hemi.groundColor.copy(c.fog).multiplyScalar(0.4);
   hemi.intensity = 0.75 + skyFlash * 2.5;
+  moon.color.lerp(c.stars < 0.05 ? _sunCol : _moonCol, k);
   moon.intensity = c.moon + skyFlash * 4;
   starsMat.opacity = c.stars;
   backdropMat.color.setScalar(0.85 + skyFlash * 0.6);

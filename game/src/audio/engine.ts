@@ -53,6 +53,23 @@ export const AudioFX = (() => {
   let muted = Store.get<boolean>('muted', false);
   let E: EngineNodes | null = null;
   let A: AmbienceNodes | null = null;
+  let bonusTimer: number | null = null;
+  let bonusNextTime = 0;
+  let bonusStep = 0;
+  let bonusIntensity = 0;
+
+  // 4-bar 80s space-adventure synthwave loop (Dm -> Bb -> F -> C)
+  const CHORD_BASS = [73.42, 58.27, 87.31, 65.41] as const; // D2, Bb1, F2, C2
+  const CHORD_ARP = [
+    [293.66, 349.23, 440.0, 587.33],
+    [233.08, 293.66, 349.23, 466.16],
+    [349.23, 440.0, 523.25, 698.46],
+    [261.63, 329.63, 392.0, 523.25],
+  ] as const;
+  const HERO_LEAD = [
+    587.33, 0, 659.25, 698.46, 880.0, 0, 698.46, 659.25,
+    587.33, 0, 523.25, 466.16, 523.25, 0, 587.33, 0,
+  ] as const;
 
   const ui = (): void => {
     const icon = $('muteIcon');
@@ -300,10 +317,128 @@ export const AudioFX = (() => {
     s.stop(t + dur + 0.05);
   }
 
+  function scheduleNote(
+    freq: number,
+    dur: number,
+    type: OscillatorType,
+    vol: number,
+    at: number,
+    wet = 0.25,
+    lpFreq = 0
+  ): void {
+    if (!ctx || muted) return;
+    const o = osc(type, freq);
+    const g = gain(0.0001);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    if (lpFreq > 0) {
+      const f = filt('lowpass', lpFreq, 1.8);
+      o.connect(f).connect(g);
+    } else {
+      o.connect(g);
+    }
+    g.connect(comp!);
+    if (wet > 0) {
+      const w = gain(wet);
+      g.connect(w);
+      w.connect(send!);
+    }
+    o.start(at);
+    o.stop(at + dur + 0.03);
+  }
+
+  function scheduleDrum(kind: 'kick' | 'snare' | 'hat', at: number): void {
+    if (!ctx || muted) return;
+    if (kind === 'kick') {
+      const o = osc('sine', 135);
+      o.frequency.setValueAtTime(135, at);
+      o.frequency.exponentialRampToValueAtTime(42, at + 0.11);
+      const g = gain(0.0001);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.24, at + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
+      o.connect(g).connect(comp!);
+      o.start(at);
+      o.stop(at + 0.16);
+      return;
+    }
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf;
+    const isHat = kind === 'hat';
+    const f = filt(isHat ? 'highpass' : 'bandpass', isHat ? 6200 : 1850, isHat ? 0.9 : 1.1);
+    const dur = isHat ? 0.05 : 0.13;
+    const vol = isHat ? 0.045 : 0.11;
+    const g = gain(0.0001);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    s.connect(f).connect(g).connect(comp!);
+    if (!isHat) {
+      const w = gain(0.25);
+      g.connect(w);
+      w.connect(send!);
+    }
+    s.start(at, Math.random());
+    s.stop(at + dur + 0.03);
+  }
+
+  function tickBonusMusic(): void {
+    if (!ctx || bonusTimer === null) return;
+    const secPer16th = 60 / 136 / 4;
+    while (bonusNextTime < ctx.currentTime + 0.1) {
+      const bar = Math.floor(bonusStep / 16) % 4;
+      const s16 = bonusStep & 15;
+      const at = bonusNextTime;
+      if (!muted) {
+        // Driving 80s octave synth bass
+        const bassF = CHORD_BASS[bar] * (s16 % 2 === 1 ? 2 : 1);
+        scheduleNote(bassF, secPer16th * 0.85, 'sawtooth', 0.095, at, 0.08, 620);
+
+        // Cosmic 16th-note arpeggio
+        const arpF = CHORD_ARP[bar][s16 % 4];
+        scheduleNote(arpF, secPer16th * 0.78, 'triangle', 0.052, at, 0.34);
+
+        // Synthwave drums
+        if (s16 % 4 === 0) scheduleDrum('kick', at);
+        if (s16 === 4 || s16 === 12) scheduleDrum('snare', at);
+        if (s16 % 2 === 1) scheduleDrum('hat', at);
+
+        // Adaptive lead & harmonic shimmer as Super Leños increase
+        if (bonusIntensity >= 1) {
+          const leadF = HERO_LEAD[s16];
+          if (leadF > 0) scheduleNote(leadF, secPer16th * 1.7, 'sawtooth', 0.046, at, 0.38, 2200);
+        }
+        if (bonusIntensity >= 2 && s16 % 4 === 2) {
+          scheduleNote(arpF * 1.5, secPer16th * 1.4, 'sine', 0.042, at, 0.45);
+        }
+      }
+      bonusNextTime += secPer16th;
+      bonusStep = (bonusStep + 1) & 63;
+    }
+  }
+
+  function setBonusMusic(active: boolean, intensity = 0): void {
+    bonusIntensity = intensity;
+    if (active) {
+      if (!ctx) init();
+      if (!ctx) return;
+      if (bonusTimer === null) {
+        bonusNextTime = ctx.currentTime + 0.05;
+        bonusStep = 0;
+        bonusTimer = window.setInterval(tickBonusMusic, 25);
+      }
+    } else if (bonusTimer !== null) {
+      window.clearInterval(bonusTimer);
+      bonusTimer = null;
+    }
+  }
+
   return {
     init,
     engine,
     ambience,
+    setBonusMusic,
     refreshIcon: ui,
     get ready(): boolean {
       return !!ctx && ctx.state === 'running';
@@ -374,6 +509,38 @@ export const AudioFX = (() => {
       tone(466, 460, 1.4, 'triangle', 0.04, 0, 0.7, -0.6);
     },
     chuff: (p: number): void => burst(0.16, 0.08, 1600, 300, 'bandpass', 0, 0.3, 1.2, p),
+    newspaper: (p = 0): void => {
+      burst(0.12, 0.12, 2400, 900, 'bandpass', 0, 0.2, 1.4, p);
+      tone(587, 880, 0.14, 'triangle', 0.09, 0, 0.35, p);
+      tone(880, 1175, 0.18, 'sine', 0.08, 0.07, 0.45, p);
+    },
+    trainWarp: (p = 0): void => {
+      tone(520, 140, 0.28, 'sine', 0.11, 0, 0.5, p);
+      tone(190, 740, 0.32, 'triangle', 0.09, 0.04, 0.5, p);
+      burst(0.24, 0.14, 1800, 4200, 'bandpass', 0, 0.45, 2.0, p);
+    },
+    superLog: (count: number, p = 0): void => {
+      const root = 392 * Math.pow(2, Math.min(count, 6) / 12);
+      tone(root, root * 1.12, 0.24, 'triangle', 0.13, 0, 0.4, p);
+      tone(root * 1.5, null, 0.32, 'sine', 0.1, 0.05, 0.5, p);
+      burst(0.18, 0.16, 900, 2600, 'bandpass', 0, 0.3, 1.4, p);
+    },
+    boilerActivate: (tier: number): void => {
+      const base = 330 + tier * 55;
+      tone(base, null, 0.24, 'sawtooth', 0.08, 0, 0.45);
+      tone(base * 1.25, null, 0.28, 'triangle', 0.09, 0.07, 0.45);
+      tone(base * 1.5, null, 0.45, 'sine', 0.11, 0.14, 0.55);
+      burst(0.32, 0.16, 400, 2200, 'bandpass', 0, 0.4, 1.2);
+    },
+    shieldBlock: (p = 0): void => {
+      tone(980, 1520, 0.14, 'triangle', 0.11, 0, 0.35, p);
+      burst(0.14, 0.14, 3200, 1100, 'bandpass', 0, 0.3, 2.2, p);
+    },
+    paradox: (p = 0): void => {
+      tone(340, 88, 0.55, 'sawtooth', 0.14, 0, 0.45, p);
+      tone(740, 220, 0.48, 'triangle', 0.11, 0.04, 0.5, p);
+      burst(0.4, 0.18, 2200, 320, 'bandpass', 0, 0.45, 2.0, p);
+    },
     gameOver: (): void => {
       tone(300, 140, 0.5, 'sawtooth', 0.13, 0, 0.4);
       tone(220, 90, 0.7, 'sawtooth', 0.13, 0.25, 0.5);
