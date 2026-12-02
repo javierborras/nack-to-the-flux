@@ -1,0 +1,348 @@
+import * as THREE from 'three';
+import { U } from '../core/math';
+import { BASE_ERA } from '../core/state';
+import { renderer, scene } from './renderer';
+import { BACKDROPS, TEX } from './textures';
+
+export interface EnvPaletteColors {
+  skyTop: THREE.Color;
+  skyBot: THREE.Color;
+  fog: THREE.Color;
+  lamp: THREE.Color;
+}
+
+const SKY_VS = /* glsl */ `
+  varying vec3 vDir;
+  void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const SKY_FS = /* glsl */ `
+  uniform vec3 uTop; uniform vec3 uBot; uniform vec3 uGlow; uniform vec3 uFog; uniform float uFlash;
+  varying vec3 vDir;
+  void main() {
+    float h = vDir.y;
+    float t = smoothstep(-0.04, 0.55, h);
+    vec3 c = mix(uBot, uTop, pow(t, 0.7));
+    c += uGlow * exp(-abs(h) * 9.0) * 0.6;
+    c = mix(uFog, c, smoothstep(-0.03, 0.10, h));
+    c += vec3(0.55, 0.65, 1.0) * uFlash * (0.4 + t);
+    gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+
+export const skyU = {
+  uTop: { value: new THREE.Color() },
+  uBot: { value: new THREE.Color() },
+  uGlow: { value: new THREE.Color() },
+  uFog: { value: new THREE.Color() },
+  uFlash: { value: 0 },
+};
+
+export const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(600, 32, 16),
+  new THREE.ShaderMaterial({
+    uniforms: skyU,
+    vertexShader: SKY_VS,
+    fragmentShader: SKY_FS,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+  })
+);
+sky.renderOrder = -10;
+scene.add(sky);
+
+export const starsMat = new THREE.PointsMaterial({
+  color: 0xe6ecff,
+  size: 1.6,
+  sizeAttenuation: false,
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  fog: false,
+});
+
+{
+  const n = 700;
+  const p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const th = Math.random() * Math.PI * 2;
+    const ph = U.rand(0.12, 1.45);
+    p[i * 3] = Math.cos(th) * Math.cos(ph) * 560;
+    p[i * 3 + 1] = Math.sin(ph) * 560;
+    p[i * 3 + 2] = Math.sin(th) * Math.cos(ph) * 560;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const stars = new THREE.Points(g, starsMat);
+  stars.renderOrder = -9;
+  sky.add(stars);
+}
+
+export const backdropMat = new THREE.MeshBasicMaterial({
+  map: BACKDROPS[BASE_ERA],
+  transparent: true,
+  depthWrite: false,
+  fog: false,
+});
+
+export const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1100, 275), backdropMat);
+backdrop.position.set(0, 128, -480);
+backdrop.renderOrder = -8;
+scene.add(backdrop);
+
+const world = new THREE.Group();
+scene.add(world);
+const dummy = new THREE.Object3D();
+
+// Wet asphalt with specular puddles
+export const roadMat = new THREE.MeshStandardMaterial({
+  color: 0x9aa0aa,
+  map: TEX.asphalt,
+  roughnessMap: TEX.puddles,
+  roughness: 0.8,
+  metalness: 0.05,
+  envMapIntensity: 1.4,
+});
+const road = new THREE.Mesh(new THREE.PlaneGeometry(30, 700), roadMat);
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, 0, -300);
+road.receiveShadow = true;
+world.add(road);
+
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.92, metalness: 0 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(0, -0.03, -400);
+world.add(ground);
+
+const curbMat = new THREE.MeshStandardMaterial({
+  color: 0x3a3d44,
+  roughness: 0.8,
+  metalness: 0.05,
+  envMapIntensity: 0.6,
+});
+[-1, 1].forEach((s) => {
+  const walk = new THREE.Mesh(new THREE.BoxGeometry(8, 0.24, 700), curbMat);
+  walk.position.set(s * 19, 0.12, -300);
+  walk.receiveShadow = true;
+  world.add(walk);
+});
+
+const lineMatW = new THREE.MeshStandardMaterial({ color: 0xd8dde4, roughness: 0.55, metalness: 0 });
+const lineMatY = new THREE.MeshStandardMaterial({ color: 0xd9a520, roughness: 0.55, metalness: 0 });
+{
+  const dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 3.2), lineMatW, 160);
+  let k = 0;
+  for (let z = 40; z > -640 && k < 160; z -= 9) {
+    [-5, 5].forEach((x) => {
+      if (k >= 160) return;
+      dummy.position.set(x, 0.012, z);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.updateMatrix();
+      dashes.setMatrixAt(k++, dummy.matrix);
+    });
+  }
+  dashes.count = k;
+  dashes.receiveShadow = true;
+  world.add(dashes);
+  [-0.2, 0.2].forEach((x) => {
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 700), lineMatY);
+    l.rotation.x = -Math.PI / 2;
+    l.position.set(x, 0.012, -300);
+    l.receiveShadow = true;
+    world.add(l);
+  });
+}
+
+// Instanced streetlamps + light pools + elongated wet reflections
+const lampPosts: Array<{ x: number; z: number; s: number }> = [];
+for (let z = 30; z > -600; z -= 28) {
+  [-1, 1].forEach((s) => lampPosts.push({ x: s * 15.6, z, s }));
+}
+export const poleMat = new THREE.MeshStandardMaterial({ color: 0x1b1f27, metalness: 0.8, roughness: 0.35 });
+export const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+export const poolMat = new THREE.MeshBasicMaterial({
+  map: TEX.pool,
+  transparent: true,
+  opacity: 0.2,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+});
+export const reflMat = new THREE.MeshBasicMaterial({
+  map: TEX.reflect,
+  transparent: true,
+  opacity: 0.35,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+});
+
+{
+  const n = lampPosts.length;
+  const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.15, 9.5, 8), poleMat, n);
+  const arms = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 0.1, 0.1), poleMat, n);
+  const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.18, 0.42), poleMat, n);
+  const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.72, 0.05, 0.3), bulbMat, n);
+  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(10, 10), poolMat, n);
+  const refl = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.8, 17), reflMat, n);
+  lampPosts.forEach((L, i) => {
+    const hx = L.x - L.s * 2.2;
+    dummy.rotation.set(0, 0, 0);
+    dummy.position.set(L.x, 4.75, L.z);
+    dummy.updateMatrix();
+    poles.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(L.x - L.s * 1.15, 9.42, L.z);
+    dummy.updateMatrix();
+    arms.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(hx, 9.36, L.z);
+    dummy.updateMatrix();
+    heads.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(hx, 9.25, L.z);
+    dummy.updateMatrix();
+    bulbs.setMatrixAt(i, dummy.matrix);
+    dummy.rotation.set(-Math.PI / 2, 0, 0);
+    dummy.position.set(hx, 0.03, L.z);
+    dummy.updateMatrix();
+    pools.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(hx, 0.035, L.z + 8.5);
+    dummy.updateMatrix();
+    refl.setMatrixAt(i, dummy.matrix);
+  });
+  poles.castShadow = false;
+  world.add(poles, arms, heads, bulbs, pools, refl);
+}
+
+// Instanced buildings with world-space window UVs
+export const buildingMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 0.55,
+  metalness: 0.45,
+  emissive: 0xbfe1ff,
+  emissiveMap: TEX.windows,
+  emissiveIntensity: 1.5,
+  envMapIntensity: 0.7,
+});
+buildingMat.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vBW;\nvarying vec3 vBN;')
+    .replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+        vec4 bw = vec4(transformed, 1.0);
+        vec3 bn = objectNormal;
+        #ifdef USE_INSTANCING
+          bw = instanceMatrix * bw;
+          bn = mat3(instanceMatrix) * bn;
+        #endif
+        bw = modelMatrix * bw;
+        vBW = bw.xyz;
+        vBN = normalize(mat3(modelMatrix) * bn);`
+    );
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vBW;\nvarying vec3 vBN;')
+    .replace(
+      '#include <emissivemap_fragment>',
+      `
+        vec3 an = abs(vBN);
+        vec2 wuv = an.x > 0.5 ? vBW.zy : vBW.xy;
+        vec4 emissiveColor = texture2D(emissiveMap, wuv * vec2(1.0 / 16.0, 1.0 / 14.0));
+        float sideMask = step(an.y, 0.5);
+        float lobby = smoothstep(2.5, 4.0, vBW.y);
+        totalEmissiveRadiance *= emissiveColor.rgb * sideMask * lobby;`
+    );
+};
+
+export const aviationMat = new THREE.MeshBasicMaterial({
+  color: new THREE.Color(0xff3b3b).multiplyScalar(4),
+  toneMapped: false,
+});
+
+{
+  const list: Array<{ x: number; z: number; w: number; d: number; h: number }> = [];
+  [-1, 1].forEach((s) => {
+    [0, 1].forEach((rowI) => {
+      let z = 40;
+      while (z > -620) {
+        const w = U.rand(10, 22);
+        const d = U.rand(10, 20);
+        let h = U.rand(12, 50) + rowI * 15;
+        if (Math.random() < 0.12) h = U.rand(70, 115);
+        const x = s * (25 + rowI * 30 + w / 2 + U.rand(0, 4));
+        list.push({ x, z: z - d / 2, w, d, h });
+        z -= d + U.rand(2, 7);
+      }
+    });
+  });
+  const bm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), buildingMat, list.length);
+  const tall = list.filter((b) => b.h > 48);
+  const av = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.35, 8, 8),
+    aviationMat,
+    Math.max(1, tall.length)
+  );
+  const col = new THREE.Color();
+  list.forEach((b, i) => {
+    dummy.rotation.set(0, 0, 0);
+    dummy.position.set(b.x, b.h / 2, b.z);
+    dummy.scale.set(b.w, b.h, b.d);
+    dummy.updateMatrix();
+    bm.setMatrixAt(i, dummy.matrix);
+    col.setHSL(U.rand(0.58, 0.64), U.rand(0.08, 0.2), U.rand(0.07, 0.14));
+    bm.setColorAt(i, col);
+  });
+  tall.forEach((b, i) => {
+    dummy.scale.set(1, 1, 1);
+    dummy.position.set(b.x, b.h + 0.6, b.z);
+    dummy.updateMatrix();
+    av.setMatrixAt(i, dummy.matrix);
+  });
+  av.count = tall.length;
+  dummy.scale.set(1, 1, 1);
+  world.add(bm, av);
+}
+
+// PMREM environment map regenerated per era
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+const envU = {
+  uTop: { value: new THREE.Color() },
+  uBot: { value: new THREE.Color() },
+  uGlow: { value: new THREE.Color() },
+  uFog: { value: new THREE.Color() },
+  uFlash: { value: 0 },
+};
+envScene.add(
+  new THREE.Mesh(
+    new THREE.SphereGeometry(50, 32, 16),
+    new THREE.ShaderMaterial({ uniforms: envU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide })
+  )
+);
+const envStripMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+for (let i = 0; i < 8; i++) {
+  const a = (i / 8) * Math.PI * 2;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(U.rand(6, 14), U.rand(0.6, 1.6)), envStripMat);
+  m.position.set(Math.cos(a) * 30, U.rand(6, 18), Math.sin(a) * 30);
+  m.lookAt(0, 8, 0);
+  envScene.add(m);
+}
+const envTop = new THREE.Mesh(
+  new THREE.PlaneGeometry(26, 6),
+  new THREE.MeshBasicMaterial({ color: 0x9fb8d8, side: THREE.DoubleSide })
+);
+envTop.position.set(0, 40, 0);
+envTop.rotation.x = Math.PI / 2;
+envScene.add(envTop);
+
+let envRT: THREE.WebGLRenderTarget | null = null;
+
+export function rebuildEnv(pal: EnvPaletteColors): void {
+  envU.uTop.value.copy(pal.skyTop).multiplyScalar(2.2);
+  envU.uBot.value.copy(pal.skyBot).multiplyScalar(1.6);
+  envU.uGlow.value.copy(pal.lamp).multiplyScalar(0.35);
+  envU.uFog.value.copy(pal.fog).multiplyScalar(1.4);
+  envStripMat.color.copy(pal.lamp).multiplyScalar(2.4);
+  const next = pmrem.fromScene(envScene, 0.035);
+  scene.environment = next.texture;
+  if (envRT) envRT.dispose();
+  envRT = next;
+}

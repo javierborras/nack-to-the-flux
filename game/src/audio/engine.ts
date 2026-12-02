@@ -1,0 +1,383 @@
+import { $, U } from '../core/math';
+import { THRESHOLD } from '../core/params';
+import { Store } from '../core/store';
+
+const ICON_SOUND =
+  '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>';
+const ICON_MUTE =
+  '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>';
+
+interface EngineNodes {
+  pan: StereoPannerNode | GainNode;
+  out: GainNode;
+  lp: BiquadFilterNode;
+  o1: OscillatorNode;
+  o2: OscillatorNode;
+  o3: OscillatorNode;
+  gi: GainNode;
+  wh: OscillatorNode;
+  whG: GainNode;
+  lfo: OscillatorNode;
+  lfoG: GainNode;
+  wbp: BiquadFilterNode;
+  wG: GainNode;
+}
+
+interface AmbienceNodes {
+  rG: GainNode;
+  hG: GainNode;
+}
+
+export interface EngineTelemetryInput {
+  active: boolean;
+  rpm?: number;
+  load?: number;
+  mph?: number;
+  pan?: number;
+  ts?: number;
+  vol?: number;
+}
+
+/**
+ * Procedural Web Audio DSP Graph:
+ * Real RPM-driven V6 synthesis, tremolo flux hum, wind rush,
+ * ambient rain/city hum, synthetic impulse reverb, and stereo panning.
+ */
+export const AudioFX = (() => {
+  let ctx: AudioContext | null = null;
+  let comp: DynamicsCompressorNode | null = null;
+  let master: GainNode | null = null;
+  let verb: ConvolverNode | null = null;
+  let send: GainNode | null = null;
+  let noiseBuf: AudioBuffer | null = null;
+  let muted = Store.get<boolean>('muted', false);
+  let E: EngineNodes | null = null;
+  let A: AmbienceNodes | null = null;
+
+  const ui = (): void => {
+    const icon = $('muteIcon');
+    if (icon) icon.innerHTML = muted ? ICON_MUTE : ICON_SOUND;
+  };
+  ui();
+
+  const osc = (type: OscillatorType, f: number): OscillatorNode => {
+    const o = ctx!.createOscillator();
+    o.type = type;
+    o.frequency.value = f;
+    return o;
+  };
+  const gain = (v: number): GainNode => {
+    const g = ctx!.createGain();
+    g.gain.value = v;
+    return g;
+  };
+  const filt = (type: BiquadFilterType, f: number, q = 0.7): BiquadFilterNode => {
+    const b = ctx!.createBiquadFilter();
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    return b;
+  };
+  const T = (): number => ctx!.currentTime;
+  const setT = (p: AudioParam, v: number, tc = 0.06): AudioParam => p.setTargetAtTime(v, T(), tc);
+
+  function makeNoise(sec: number): AudioBuffer {
+    const b = ctx!.createBuffer(1, Math.floor(ctx!.sampleRate * sec), ctx!.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+
+  function makeImpulse(sec: number, decay: number): AudioBuffer {
+    const len = Math.floor(ctx!.sampleRate * sec);
+    const b = ctx!.createBuffer(2, len, ctx!.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return b;
+  }
+
+  function loopNoise(): AudioBufferSourceNode {
+    const s = ctx!.createBufferSource();
+    s.buffer = noiseBuf;
+    s.loop = true;
+    return s;
+  }
+
+  function panner(): StereoPannerNode | GainNode {
+    return typeof ctx!.createStereoPanner === 'function' ? ctx!.createStereoPanner() : gain(1);
+  }
+
+  function buildEngine(): void {
+    const pan = panner();
+    const out = gain(0.0001);
+    const lp = filt('lowpass', 400, 1.4);
+    const o1 = osc('sawtooth', 60);
+    const o2 = osc('square', 30);
+    const o3 = osc('sawtooth', 120.6);
+    o1.connect(gain(0.5)).connect(lp);
+    o2.connect(gain(0.2)).connect(lp);
+    o3.connect(gain(0.14)).connect(lp);
+    const intake = loopNoise();
+    const gi = gain(0);
+    intake.connect(filt('bandpass', 900, 1.8)).connect(gi).connect(lp);
+    lp.connect(out);
+    out.connect(pan);
+    pan.connect(comp!);
+    const es = gain(0.12);
+    out.connect(es);
+    es.connect(send!);
+
+    const wh = osc('sine', 300);
+    const whG = gain(0.0001);
+    const trem = gain(1);
+    const lfo = osc('sine', 4);
+    const lfoG = gain(0);
+    lfo.connect(lfoG);
+    lfoG.connect(trem.gain);
+    wh.connect(whG).connect(trem).connect(pan);
+
+    const wn = loopNoise();
+    const wbp = filt('bandpass', 700, 0.6);
+    const wG = gain(0.0001);
+    wn.connect(wbp).connect(wG).connect(comp!);
+
+    [o1, o2, o3, intake, wh, lfo, wn].forEach((n) => n.start());
+    E = { pan, out, lp, o1, o2, o3, gi, wh, whG, lfo, lfoG, wbp, wG };
+  }
+
+  function buildAmbience(): void {
+    const r = loopNoise();
+    const rG = gain(0.0001);
+    r.connect(filt('highpass', 1400, 0.5)).connect(filt('lowpass', 7500, 0.5)).connect(rG).connect(comp!);
+    const h = loopNoise();
+    const hG = gain(0.0001);
+    h.connect(filt('lowpass', 150, 0.8)).connect(hG).connect(comp!);
+    r.start();
+    h.start();
+    A = { rG, hG };
+  }
+
+  function init(): void {
+    if (!ctx) {
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 20;
+      comp.ratio.value = 5;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.2;
+      master = gain(muted ? 0 : 0.9);
+      comp.connect(master);
+      master.connect(ctx.destination);
+      verb = ctx.createConvolver();
+      verb.buffer = makeImpulse(2.8, 2.4);
+      send = gain(1);
+      send.connect(verb);
+      verb.connect(comp);
+      noiseBuf = makeNoise(2);
+      buildEngine();
+      buildAmbience();
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  }
+
+  function engine(s: EngineTelemetryInput): void {
+    if (!ctx || !E) return;
+    if (!s.active) {
+      setT(E.out.gain, 0.0001, 0.12);
+      setT(E.whG.gain, 0.0001, 0.12);
+      setT(E.wG.gain, 0.0001, 0.2);
+      setT(E.gi.gain, 0, 0.12);
+      return;
+    }
+    const mph = s.mph ?? 0;
+    const rpm = s.rpm ?? 900;
+    const load = s.load ?? 0;
+    const ratio = U.clamp(mph / THRESHOLD, 0, 1.1);
+    const ps = 0.72 + 0.28 * (s.ts ?? 1);
+    const f = (rpm / 20) * ps;
+    setT(E.o1.frequency, f, 0.03);
+    setT(E.o2.frequency, f * 0.5, 0.03);
+    setT(E.o3.frequency, f * 2.01, 0.03);
+    setT(E.lp.frequency, 260 + load * 1500 + rpm * 0.18, 0.05);
+    setT(E.gi.gain, 0.15 + load * 0.35, 0.05);
+    setT(E.out.gain, (0.03 + load * 0.045 + ratio * 0.02) * (s.vol ?? 1), 0.05);
+    setT(E.wh.frequency, (260 + Math.pow(ratio, 1.5) * 1350) * ps, 0.05);
+    setT(E.whG.gain, (0.005 + Math.pow(ratio, 2.2) * 0.05) * (s.vol ?? 1), 0.06);
+    setT(E.lfo.frequency, 3 + Math.pow(ratio, 3) * 22, 0.1);
+    setT(E.lfoG.gain, 0.2 + ratio * 0.5, 0.1);
+    setT(E.wbp.frequency, 500 + ratio * 1600, 0.1);
+    setT(E.wG.gain, Math.pow(ratio, 2) * 0.07 * (s.vol ?? 1), 0.1);
+    if ('pan' in E.pan) setT(E.pan.pan, U.clamp(s.pan || 0, -0.85, 0.85), 0.05);
+  }
+
+  function ambience(rain: number, hum: number): void {
+    if (!ctx || !A) return;
+    setT(A.rG.gain, 0.0001 + rain * 0.055, 0.5);
+    setT(A.hG.gain, 0.0001 + hum * 0.05, 0.5);
+  }
+
+  function tone(
+    f0: number,
+    f1: number | null,
+    dur: number,
+    type: OscillatorType = 'sine',
+    vol = 0.15,
+    delay = 0,
+    wet = 0.2,
+    panv = 0
+  ): void {
+    if (!ctx || muted) return;
+    const t = T() + delay;
+    const o = osc(type, f0);
+    const g = gain(0.0001);
+    o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node: AudioNode = g;
+    if (panv && typeof ctx.createStereoPanner === 'function') {
+      const p = ctx.createStereoPanner();
+      p.pan.value = U.clamp(panv, -1, 1);
+      g.connect(p);
+      node = p;
+    }
+    o.connect(g);
+    node.connect(comp!);
+    if (wet > 0) {
+      const w = gain(wet);
+      node.connect(w);
+      w.connect(send!);
+    }
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
+  function burst(
+    dur: number,
+    vol: number,
+    f0: number,
+    f1: number,
+    type: BiquadFilterType = 'lowpass',
+    delay = 0,
+    wet = 0.3,
+    q = 0.8,
+    panv = 0
+  ): void {
+    if (!ctx || muted) return;
+    const t = T() + delay;
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf;
+    const f = filt(type, f0, q);
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    const g = gain(0.0001);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node: AudioNode = g;
+    if (panv && typeof ctx.createStereoPanner === 'function') {
+      const p = ctx.createStereoPanner();
+      p.pan.value = U.clamp(panv, -1, 1);
+      g.connect(p);
+      node = p;
+    }
+    s.connect(f).connect(g);
+    node.connect(comp!);
+    if (wet > 0) {
+      const w = gain(wet);
+      node.connect(w);
+      w.connect(send!);
+    }
+    s.start(t, Math.random());
+    s.stop(t + dur + 0.05);
+  }
+
+  return {
+    init,
+    engine,
+    ambience,
+    refreshIcon: ui,
+    get ready(): boolean {
+      return !!ctx && ctx.state === 'running';
+    },
+    toggleMute(): void {
+      muted = !muted;
+      Store.set('muted', muted);
+      ui();
+      if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.9, T(), 0.04);
+    },
+    spawn: (p: number): void => {
+      tone(180, 520, 0.35, 'sawtooth', 0.05, 0, 0.4, p);
+      burst(0.45, 0.12, 6000, 700, 'highpass', 0, 0.5, 0.8, p);
+    },
+    lockTick: (pr: number): void => tone(820 + pr * 900, null, 0.035, 'square', 0.018, 0, 0),
+    locked: (): void => tone(1500, 1900, 0.08, 'square', 0.03, 0, 0.1),
+    capture: (combo: number, p: number): void => {
+      const b = 330 * Math.pow(2, Math.min(combo, 8) / 12);
+      tone(b, b, 0.55, 'triangle', 0.13, 0, 0.45, p);
+      tone(b * 1.26, null, 0.55, 'sine', 0.09, 0.04, 0.45, p);
+      tone(b * 1.5, null, 0.7, 'sine', 0.09, 0.08, 0.55, p);
+      burst(0.12, 0.22, 3000, 400, 'bandpass', 0, 0.2, 1.5, p);
+      tone(92, 44, 0.28, 'sine', 0.24, 0, 0);
+    },
+    shift: (p: number): void => burst(0.07, 0.07, 2600, 900, 'bandpass', 0, 0, 2, p),
+    crackle: (p: number): void => burst(0.06, 0.06, 6000, 2500, 'highpass', 0, 0.3, 0.8, p),
+    escape: (p: number): void => {
+      burst(1.6, 0.55, 4200, 60, 'lowpass', 0, 0.6, 0.8, p);
+      tone(120, 28, 1.3, 'sawtooth', 0.26, 0, 0.3);
+      tone(2400, 180, 0.7, 'sine', 0.1, 0, 0.5, p);
+      tone(55, 30, 1.5, 'sine', 0.34, 0.02, 0);
+    },
+    discharge: (step: number, p = 0): void => {
+      tone(500 + step * 160, 1400 + step * 200, 0.22, 'sawtooth', 0.09, 0, 0.4, p);
+      burst(0.3, 0.22, 7000, 1500, 'highpass', 0, 0.5, 0.8, p);
+    },
+    flyby: (): void => {
+      burst(1.0, 0.38, 600, 3200, 'bandpass', 0, 0.4, 1.2, -0.4);
+      burst(1.0, 0.34, 2600, 200, 'bandpass', 0.55, 0.5, 1.2, 0.4);
+      tone(240, 60, 1.2, 'sawtooth', 0.16, 0.3, 0.3);
+    },
+    thunder: (d = 0.5): void => {
+      burst(0.25, 0.4 * (1 - d * 0.5), 5000, 800, 'lowpass', d * 0.5, 0.4);
+      burst(2.8, 0.42, 700, 40, 'lowpass', 0.1 + d * 0.9, 0.7);
+    },
+    powerup: (): void => {
+      tone(660, 990, 0.18, 'sine', 0.11, 0, 0.4);
+      tone(990, 1320, 0.25, 'triangle', 0.09, 0.09, 0.5);
+    },
+    hazard: (): void => {
+      tone(180, 70, 0.4, 'sawtooth', 0.15, 0, 0.2);
+      burst(0.35, 0.2, 1200, 200, 'bandpass', 0, 0.2, 3);
+    },
+    inversion: (): void => {
+      tone(960, 180, 0.48, 'sawtooth', 0.14, 0, 0.35);
+      tone(210, 860, 0.42, 'triangle', 0.11, 0.04, 0.4);
+      burst(0.32, 0.18, 400, 3200, 'bandpass', 0, 0.3, 2.5);
+    },
+    absorb: (): void => tone(700 + Math.random() * 300, 1200, 0.09, 'sine', 0.03, 0, 0.3),
+    eraJump: (): void => {
+      burst(1.2, 0.38, 200, 8000, 'bandpass', 0, 0.6, 1.5);
+      tone(80, 640, 1.0, 'sawtooth', 0.11, 0, 0.5);
+      tone(1200, 300, 1.2, 'sine', 0.07, 0.5, 0.6);
+    },
+    whistle: (): void => {
+      tone(311, 300, 1.4, 'sawtooth', 0.05, 0, 0.7, -0.6);
+      tone(370, 362, 1.4, 'sawtooth', 0.045, 0, 0.7, -0.6);
+      tone(466, 460, 1.4, 'triangle', 0.04, 0, 0.7, -0.6);
+    },
+    chuff: (p: number): void => burst(0.16, 0.08, 1600, 300, 'bandpass', 0, 0.3, 1.2, p),
+    gameOver: (): void => {
+      tone(300, 140, 0.5, 'sawtooth', 0.13, 0, 0.4);
+      tone(220, 90, 0.7, 'sawtooth', 0.13, 0.25, 0.5);
+    },
+    ui: (): void => tone(1200, null, 0.04, 'sine', 0.035, 0, 0),
+  };
+})();

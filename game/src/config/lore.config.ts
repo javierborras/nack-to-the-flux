@@ -1,0 +1,581 @@
+/**
+ * Theme & Lore Configuration
+ * Centralizes 100% of visible strings, license plates, grille badges,
+ * entity labels, era definitions, and 4-act intro cues.
+ */
+
+export interface EraPaletteConfig {
+  skyTop: number;
+  skyBot: number;
+  fog: number;
+  fogDensity: number;
+  window: number;
+  lamp: number;
+  ambient: number;
+  moon: number;
+  rain: number;
+  stars: number;
+  wet: number;
+  grade: [number, number, number];
+}
+
+export interface EraBackdropColors {
+  far: string;
+  near: string;
+  lit: string;
+  haze: string;
+  accent: string;
+}
+
+export interface EraConfig {
+  id: string;
+  year: string;
+  dateLabel: string;
+  place: string;
+  title: string;
+  event: string;
+  landmarkType:
+    | 'canyon_viaduct'
+    | 'suburban_night'
+    | 'civic_storm'
+    | 'commercial_plaza'
+    | 'elevated_neon'
+    | 'horizon_stable';
+  palette: EraPaletteConfig;
+  backdrop: EraBackdropColors;
+}
+
+export interface IntroActConfig {
+  badge: string;
+  caption: string;
+  eraIndex: number;
+}
+
+export interface MenuTipConfig {
+  title: string;
+  body: string;
+  color: string;
+}
+
+export interface GameLoreConfig {
+  appTitle: string;
+  subtitleBadge: string;
+  gameOverBadge: string;
+  heroTitleMain: string;
+  heroTitleAccent: string;
+  gameOverTitleMain: string;
+  gameOverTitleAccent: string;
+  heroDescriptionHtml: string;
+  gameOverDescription: string;
+  vehicleName: string;
+  grilleBadge: string;
+  plateState: string;
+  plateText: string;
+  fuelName: string;
+  fuelHudLabel: string;
+  slowMoName: string;
+  droneName: string;
+  inverterName: string;
+  trainName: string;
+  panelTitle: string;
+  panelRows: {
+    destination: string;
+    present: string;
+    lastDeparture: string;
+  };
+  hudLabels: {
+    score: string;
+    combo: string;
+    speedUnit: string;
+    gear: string;
+    rpm: string;
+    jumpPrefix: string;
+    logbookTitle: string;
+    eraChipTitle: string;
+    muteTitle: string;
+    hint: string;
+    skipIntro: string;
+    skipKey: string;
+    startCta: string;
+    retryCta: string;
+    replayIntroCta: string;
+    replayIntroTitle: string;
+    eraBoxTitle: string;
+    lockedLabel: string;
+    eraBtnTitleUnlocked: string;
+    eraBtnTitleLocked: string;
+    keysHelp: string;
+    statScore: string;
+    statCatches: string;
+    statCombo: string;
+    statBest: string;
+  };
+  pauseModal: {
+    badge: string;
+    titleMain: string;
+    titleAccent: string;
+    subBefore: string;
+    keyEsc: string;
+    subMiddle: string;
+    keyP: string;
+    subAfter: string;
+    resumeCta: string;
+    restartCta: string;
+    introCta: string;
+  };
+  bootScreen: {
+    loadingMsg: string;
+    readyMsg: string;
+    startBtn: string;
+    webglFailMsg: string;
+  };
+  menuTips: [MenuTipConfig, MenuTipConfig, MenuTipConfig];
+  toasts: {
+    chaseStartedTitle: string;
+    chaseStartedSub: string;
+    eraJumpTitle: string;
+    trainAnomalyTitle: string;
+    trainAnomalySub: string;
+  };
+  popups: {
+    escape88: string;
+    riskBonus: string;
+    trainStabilized: string;
+    slowMoActive: string;
+    fuelAdded: string;
+    fuelBonus: string;
+    interference: string;
+    inversion: string;
+    riftAbsorbedFuel: string;
+    riftAbsorbedScore: string;
+  };
+  overlayLabels: {
+    absorbRift: string;
+    cellTag: string;
+    slowMoTag: string;
+    trainTag: string;
+    avoidDrone: string;
+    avoidInverter: string;
+    interference: string;
+    inversionTag: string;
+    inversionHud: string;
+    slowMoHud: string;
+    distanceUnit: string;
+    gearPrefix: string;
+  };
+  guiLabels: {
+    title: string;
+    graphicsFolder: string;
+    quality: string;
+    qualityOptions: {
+      alta: string;
+      media: string;
+      baja: string;
+    };
+    adaptive: string;
+    bloom: string;
+    exposure: string;
+    grain: string;
+    rainDensity: string;
+    gameplayFolder: string;
+    powerBase: string;
+    lockTime: string;
+    agility: string;
+    riftRate: string;
+    shake: string;
+    showHitboxes: string;
+  };
+  debugLabels: {
+    header: string;
+    fps: string;
+    dt: string;
+    dpr: string;
+    mode: string;
+    quality: string;
+    trauma: string;
+    draw: string;
+    tris: string;
+    particles: string;
+    smoke: string;
+    wakes: string;
+    vehicle: string;
+    lock: string;
+    none: string;
+  };
+  storagePrefix: string;
+  baseEraId: string;
+  eras: EraConfig[];
+  introActs: [IntroActConfig, IntroActConfig, IntroActConfig, IntroActConfig];
+}
+
+export const LORE_CONFIG: GameLoreConfig = {
+  appTitle: '88 MPH: Flux Chase — Edición Retro-Industrial',
+  subtitleBadge: 'Interceptor cronal · prototipo FX-88',
+  gameOverBadge: 'Continuo inestable',
+  heroTitleMain: '88 MPH',
+  heroTitleAccent: 'Flux Chase',
+  gameOverTitleMain: 'Salto',
+  gameOverTitleAccent: 'perdido',
+  heroDescriptionHtml:
+    'Un interceptor cronal experimental se ha desbocado. Fíjalo con la mira antes de que alcance las <b>88 MPH</b> y rompa el continuo espacio-tiempo.',
+  gameOverDescription:
+    'Las Celdas Isotópicas se agotaron y el interceptor se perdió en otra línea temporal.',
+  vehicleName: 'Interceptor Cronal',
+  grilleBadge: 'FX-88',
+  plateState: 'SECTOR CRONAL',
+  plateText: 'FLUX-88',
+  fuelName: 'Celdas Isotópicas',
+  fuelHudLabel: 'Celdas Isotópicas y carga de grieta',
+  slowMoName: 'Aero-Tabla Neón',
+  droneName: 'Drones Centinela',
+  inverterName: 'Inversión Temporal',
+  trainName: 'Locomotora Cronal V-19',
+  panelTitle: 'Coordenadas Temporales',
+  panelRows: {
+    destination: 'Destino',
+    present: 'Presente',
+    lastDeparture: 'Última Partida',
+  },
+  hudLabels: {
+    score: 'Puntos',
+    combo: 'Racha',
+    speedUnit: 'MPH',
+    gear: 'Marcha',
+    rpm: 'RPM',
+    jumpPrefix: 'Salto a {year}',
+    logbookTitle: 'Bitácora temporal',
+    eraChipTitle: 'Coordenadas Temporales y bitácora',
+    muteTitle: 'Audio [M]',
+    hint: 'Mantén la mira sobre el interceptor hasta cerrar el anillo de fijación — antes de que alcance las 88 MPH.',
+    skipIntro: 'Saltar intro',
+    skipKey: 'ESPACIO',
+    startCta: 'Iniciar persecución',
+    retryCta: 'Reintentar',
+    replayIntroCta: '↻ Intro',
+    replayIntroTitle: 'Ver la secuencia de 4 actos',
+    eraBoxTitle: 'Bitácora · toca una época desbloqueada para iniciar allí',
+    lockedLabel: 'Bloqueado',
+    eraBtnTitleUnlocked: 'Iniciar en {year} · {title}',
+    eraBtnTitleLocked: 'Desbloquéala estabilizando saltos temporales',
+    keysHelp: '[ESPACIO] Iniciar · [ESC] Pausa · [M] Audio · [F3] Telemetría',
+    statScore: 'Puntos',
+    statCatches: 'Capturas',
+    statCombo: 'Racha máx.',
+    statBest: 'Récord',
+  },
+  pauseModal: {
+    badge: 'Continuo detenido',
+    titleMain: 'En',
+    titleAccent: 'pausa',
+    subBefore: 'Presiona',
+    keyEsc: 'ESC',
+    subMiddle: 'o',
+    keyP: 'P',
+    subAfter: 'para reanudar.',
+    resumeCta: 'Reanudar',
+    restartCta: 'Reiniciar persecución',
+    introCta: 'Ver secuencia de intro',
+  },
+  bootScreen: {
+    loadingMsg: 'Inicializando motor 3D…',
+    readyMsg: 'Motor listo · auriculares recomendados',
+    startBtn: '▶ Iniciar · activar sonido',
+    webglFailMsg:
+      'Tu navegador no pudo crear un contexto WebGL. Activa la aceleración por hardware e intenta de nuevo.',
+  },
+  menuTips: [
+    {
+      title: 'Fijar objetivo',
+      body: 'Mantén la mira sobre el interceptor hasta cerrar el anillo. Si llega a 88 MPH, salta y pierdes una celda.',
+      color: '#9fe3ff',
+    },
+    {
+      title: 'Grieta residual',
+      body: 'Tras cada salto queda una grieta violeta: mantén la mira encima para absorber su energía.',
+      color: '#d9b8ff',
+    },
+    {
+      title: 'Equipo y amenazas',
+      body: 'Aero-Tabla Neón (cámara lenta) y Celdas Isotópicas (+1). Los Drones Centinela agitan la mira y la Inversión Temporal invierte los ejes.',
+      color: '#ffd08a',
+    },
+  ],
+  toasts: {
+    chaseStartedTitle: '{place} · {title}',
+    chaseStartedSub: 'Persecución iniciada · fija el interceptor antes de 88 MPH',
+    eraJumpTitle: '{place} · {title}',
+    trainAnomalyTitle: 'Anomalía temporal',
+    trainAnomalySub: '{train} cruzando · fíjala para +1000',
+  },
+  popups: {
+    escape88: '88 MPH · SALTO TEMPORAL',
+    riskBonus: 'BONO RIESGO 88 · +500',
+    trainStabilized: '+1000 · LOCOMOTORA CRONAL ESTABILIZADA',
+    slowMoActive: 'AERO-TABLA NEÓN · DILATACIÓN TEMPORAL',
+    fuelAdded: '+1 CELDA ISOTÓPICA',
+    fuelBonus: 'CELDA ISOTÓPICA · +450',
+    interference: 'DRON CENTINELA · MIRA INESTABLE',
+    inversion: 'INVERSIÓN TEMPORAL · MIRA INVERTIDA',
+    riftAbsorbedFuel: 'GRIETA ABSORBIDA · +1 CELDA',
+    riftAbsorbedScore: 'CRONO-CARGA · +{bonus}',
+  },
+  overlayLabels: {
+    absorbRift: 'ABSORBER GRIETA',
+    cellTag: 'CELDA +1',
+    slowMoTag: 'AERO-TABLA',
+    trainTag: 'LOCOMOTORA CRONAL V-19 · +1000',
+    avoidDrone: 'EVITAR DRON',
+    avoidInverter: 'INVERSIÓN TEMPORAL',
+    interference: 'INTERFERENCIA',
+    inversionTag: 'MIRA INVERTIDA',
+    inversionHud: 'INVERSIÓN TEMPORAL · CONTROLES INVERTIDOS · {sec} s',
+    slowMoHud: 'DILATACIÓN TEMPORAL · {sec} s',
+    distanceUnit: 'm',
+    gearPrefix: 'G',
+  },
+  guiLabels: {
+    title: 'Calibrador · 88 MPH',
+    graphicsFolder: 'Gráficos',
+    quality: 'Calidad',
+    qualityOptions: {
+      alta: 'Alta',
+      media: 'Media',
+      baja: 'Baja',
+    },
+    adaptive: 'Resolución adaptativa',
+    bloom: 'Bloom',
+    exposure: 'Exposición',
+    grain: 'Grano de película',
+    rainDensity: 'Densidad de lluvia',
+    gameplayFolder: 'Jugabilidad',
+    powerBase: 'Potencia base (mph/s)',
+    lockTime: 'Tiempo de fijación (s)',
+    agility: 'Agilidad del objetivo',
+    riftRate: 'Absorción de grieta',
+    shake: 'Vibración de cámara',
+    showHitboxes: 'Ver hitboxes',
+  },
+  debugLabels: {
+    header: 'F3 · TELEMETRÍA DEL MOTOR',
+    fps: 'FPS',
+    dt: 'dt',
+    dpr: 'DPR',
+    mode: 'MODO',
+    quality: 'CALIDAD',
+    trauma: 'TRAUMA',
+    draw: 'DRAW',
+    tris: 'TRIS',
+    particles: 'PARTÍCULAS',
+    smoke: 'HUMO',
+    wakes: 'ESTELAS',
+    vehicle: 'INTERCEPTOR',
+    lock: 'FIJACIÓN',
+    none: '—',
+  },
+  storagePrefix: 'fluxchase.v3.',
+  baseEraId: '2026_horizon',
+  eras: [
+    {
+      id: '1885',
+      year: '1885',
+      dateLabel: 'SEP 02 1885 · 08:00',
+      place: 'Cañón del Viaducto',
+      title: 'Frontera Árida',
+      event: 'Atardecer rojizo en el desierto del Oeste y puente ferroviario de madera',
+      landmarkType: 'canyon_viaduct',
+      palette: {
+        skyTop: 0x1c0b07,
+        skyBot: 0x8a3a1e,
+        fog: 0x452216,
+        fogDensity: 0.0102,
+        window: 0xffb060,
+        lamp: 0xffc070,
+        ambient: 0x7a4e38,
+        moon: 0.65,
+        rain: 0.0,
+        stars: 0.12,
+        wet: 0.18,
+        grade: [1.1, 0.96, 0.8],
+      },
+      backdrop: {
+        far: '#381910',
+        near: '#180a06',
+        lit: '#ffc478',
+        haze: 'rgba(155, 72, 36, 0.52)',
+        accent: '#f59e0b',
+      },
+    },
+    {
+      id: '1955_night',
+      year: '1955',
+      dateLabel: 'NOV 05 1955 · 06:15',
+      place: 'Noche Suburbana Clásica',
+      title: 'Avenida de Mediados de Siglo',
+      event: 'Cielo nocturno azul profundo de mediados de siglo XX con neones cálidos',
+      landmarkType: 'suburban_night',
+      palette: {
+        skyTop: 0x050a1c,
+        skyBot: 0x1a2c54,
+        fog: 0x0f1a36,
+        fogDensity: 0.011,
+        window: 0xffd28e,
+        lamp: 0xffe0a8,
+        ambient: 0x3b4d74,
+        moon: 0.85,
+        rain: 0.15,
+        stars: 0.35,
+        wet: 0.4,
+        grade: [1.0, 0.99, 0.96],
+      },
+      backdrop: {
+        far: '#13203d',
+        near: '#080e1c',
+        lit: '#ffd99e',
+        haze: 'rgba(42, 68, 120, 0.48)',
+        accent: '#fbbf24',
+      },
+    },
+    {
+      id: '1955_storm',
+      year: '1955',
+      dateLabel: 'NOV 12 1955 · 22:04',
+      place: 'Tormenta en la Plaza Cívica',
+      title: 'Tormenta Eléctrica',
+      event: 'Lluvia intensa nocturna y relámpagos sobre fachada neoclásica con reloj iluminado',
+      landmarkType: 'civic_storm',
+      palette: {
+        skyTop: 0x040712,
+        skyBot: 0x1d2642,
+        fog: 0x12182b,
+        fogDensity: 0.0128,
+        window: 0xffe2a8,
+        lamp: 0xffe6b8,
+        ambient: 0x3d4868,
+        moon: 0.6,
+        rain: 1.0,
+        stars: 0.05,
+        wet: 1.0,
+        grade: [0.96, 0.98, 1.06],
+      },
+      backdrop: {
+        far: '#161f36',
+        near: '#090d18',
+        lit: '#fef08a',
+        haze: 'rgba(55, 70, 110, 0.55)',
+        accent: '#38bdf8',
+      },
+    },
+    {
+      id: '1985_plaza',
+      year: '1985',
+      dateLabel: 'OCT 26 1985 · 01:21',
+      place: 'Explanada Comercial Nocturna',
+      title: 'Vapor de Sodio y Neón',
+      event: 'Asfalto mojado reflejando farolas de vapor de sodio y letrero comercial luminoso',
+      landmarkType: 'commercial_plaza',
+      palette: {
+        skyTop: 0x040710,
+        skyBot: 0x162238,
+        fog: 0x0c1424,
+        fogDensity: 0.0115,
+        window: 0xfde68a,
+        lamp: 0xffb347,
+        ambient: 0x364866,
+        moon: 0.8,
+        rain: 0.72,
+        stars: 0.2,
+        wet: 0.95,
+        grade: [1.02, 0.99, 0.96],
+      },
+      backdrop: {
+        far: '#142034',
+        near: '#070b14',
+        lit: '#fed7aa',
+        haze: 'rgba(40, 62, 95, 0.5)',
+        accent: '#38bdf8',
+      },
+    },
+    {
+      id: '2015_neon',
+      year: '2015',
+      dateLabel: 'OCT 21 2015 · 16:29',
+      place: 'Autopista Elevada Neón',
+      title: 'Metrópolis Neón',
+      event: 'Metrópolis nocturna cian y magenta con carriles de tráfico aéreo',
+      landmarkType: 'elevated_neon',
+      palette: {
+        skyTop: 0x060314,
+        skyBot: 0x2c124a,
+        fog: 0x190c30,
+        fogDensity: 0.0122,
+        window: 0x67e8f9,
+        lamp: 0xf472b6,
+        ambient: 0x4c2d73,
+        moon: 0.7,
+        rain: 0.85,
+        stars: 0.12,
+        wet: 1.0,
+        grade: [1.02, 0.95, 1.08],
+      },
+      backdrop: {
+        far: '#22103b',
+        near: '#0c0518',
+        lit: '#f472b6',
+        haze: 'rgba(110, 35, 145, 0.48)',
+        accent: '#22d3ee',
+      },
+    },
+    {
+      id: '2026_horizon',
+      year: '2026',
+      dateLabel: 'DIC 01 2026 · 19:00',
+      place: 'Horizonte Estabilizado',
+      title: 'Línea Base Presente',
+      event: 'Cielo limpio presente con gradación atmosférica equilibrada',
+      landmarkType: 'horizon_stable',
+      palette: {
+        skyTop: 0x040914,
+        skyBot: 0x182b47,
+        fog: 0x0e1a2e,
+        fogDensity: 0.0095,
+        window: 0xcbe4ff,
+        lamp: 0xfff1d6,
+        ambient: 0x425878,
+        moon: 0.95,
+        rain: 0.25,
+        stars: 0.42,
+        wet: 0.6,
+        grade: [0.99, 1.0, 1.03],
+      },
+      backdrop: {
+        far: '#16263f',
+        near: '#080f1c',
+        lit: '#dbeafe',
+        haze: 'rgba(42, 76, 120, 0.44)',
+        accent: '#38bdf8',
+      },
+    },
+  ],
+  introActs: [
+    {
+      badge: 'ACTO I · 1985 · EXPLANADA COMERCIAL NOCTURNA',
+      caption: 'Despegue en sustentación sobre el asfalto húmedo iluminado por vapor de sodio',
+      eraIndex: 3,
+    },
+    {
+      badge: 'ACTO II · 1955 · TORMENTA EN LA PLAZA CÍVICA',
+      caption: 'Un rayo atmosférico impacta el núcleo dorsal sobre la fachada neoclásica del reloj',
+      eraIndex: 2,
+    },
+    {
+      badge: 'ACTO III · 1885 · CAÑÓN DEL VIADUCTO',
+      caption: 'Vuelo de calibración junto a la Locomotora Cronal V-19 sobre el puente del cañón',
+      eraIndex: 0,
+    },
+    {
+      badge: 'ACTO IV · UMBRAL DE 88 MPH',
+      caption: 'Tres descargas de plasma, pasada rasante final y ruptura del continuo',
+      eraIndex: 3,
+    },
+  ],
+};

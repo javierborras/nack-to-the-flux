@@ -1,0 +1,377 @@
+import { AudioFX } from '../audio/engine';
+import { LORE_CONFIG, type EraConfig } from '../config/lore.config';
+import { $, U } from '../core/math';
+import { PARAMS, THRESHOLD } from '../core/params';
+import { ERAS, G, MODE, unlocked } from '../core/state';
+import { fxc, viewport } from '../render/renderer';
+import { rifts } from '../render/vfx';
+import { S1, toScreen } from '../sim/camera';
+import { car } from '../sim/drivetrain';
+import { trainCenter } from '../sim/interceptor';
+import { fmt, setStyle, setText } from './hudStore';
+
+const fmtEra = (e: EraConfig): string => e.dateLabel;
+
+let onSelectEra: ((idx: number) => void) | null = null;
+export function setOnEraSelect(cb: (idx: number) => void): void {
+  onSelectEra = cb;
+}
+
+export function updateHUD(): void {
+  setText('score', String(G.score).padStart(6, '0'));
+  setText('combo', `×${G.combo}`);
+  const e = ERAS[G.era];
+  const next = ERAS[(G.era + 1) % ERAS.length];
+  const prev = ERAS[G.prevEra];
+  setText('eraYear', e.year);
+  setText('navDest', fmtEra(next));
+  setText('navOrig', fmtEra(e));
+  setText('navLast', fmtEra(prev));
+  setText('jumpLabel', fmt(LORE_CONFIG.hudLabels.jumpPrefix, { year: next.year }));
+  const segs = $('jumpSegs').children;
+  for (let i = 0; i < 3; i++) segs[i].classList.toggle('on', i < G.stab);
+  const mph = car.active ? Math.min(THRESHOLD, Math.floor(car.mph)) : 0;
+  setText('mph', String(mph).padStart(2, '0'));
+  setStyle('mph', 'color', mph >= 80 ? '#ff5d73' : mph >= 65 ? '#ffb547' : '#5fd4ff');
+  setStyle('mphBar', 'width', `${(mph / THRESHOLD) * 100}%`);
+  setText('gear', car.active ? (car.shift > 0 ? '·' : String(car.gear)) : 'N');
+  const rpm = car.active ? Math.round(car.rpm / 50) * 50 : 0;
+  setText('rpm', String(rpm));
+  setStyle('rpmBar', 'width', `${U.clamp(rpm / 7000, 0, 1) * 100}%`);
+  const rods = $('cells').children;
+  for (let i = 0; i < rods.length; i++) rods[i].classList.toggle('off', i >= G.lives);
+  setStyle('riftBar', 'width', `${Math.round(G.riftCharge * 100)}%`);
+}
+
+export function renderLogbook(): void {
+  const count = ERAS.filter((e) => unlocked.has(e.id)).length;
+  setText('logCount', `${count}/${ERAS.length}`);
+  setText('menuLogCount', `${count} / ${ERAS.length}`);
+  const lg = $('logGrid');
+  lg.innerHTML = '';
+  const eg = $('eraGrid');
+  eg.innerHTML = '';
+  ERAS.forEach((e, i) => {
+    const on = unlocked.has(e.id);
+    const d = document.createElement('div');
+    d.className = `log-cell${on ? ' on' : ''}${G.mode !== MODE.TITLE && i === G.era ? ' cur' : ''}`;
+    d.textContent = e.year;
+    d.title = on ? `${e.place} · ${e.event}` : LORE_CONFIG.hudLabels.lockedLabel;
+    lg.appendChild(d);
+
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `era-btn${on ? ' on' : ''}${i === G.homeEra ? ' sel' : ''}`;
+    b.disabled = !on;
+    b.innerHTML = `<div class="y">${e.year}</div><div class="p">${on ? e.place : LORE_CONFIG.hudLabels.lockedLabel}</div>`;
+    b.title = on
+      ? fmt(LORE_CONFIG.hudLabels.eraBtnTitleUnlocked, { year: e.year, title: e.title })
+      : LORE_CONFIG.hudLabels.eraBtnTitleLocked;
+    if (on) {
+      b.addEventListener('click', () => {
+        AudioFX.init();
+        AudioFX.ui();
+        if (onSelectEra) onSelectEra(i);
+      });
+    }
+    eg.appendChild(b);
+  });
+}
+
+export function renderMenu(kind: 'title' | 'over'): void {
+  const over = kind === 'over';
+  $('menuBadge').className = over ? 'badge red' : 'badge';
+  $('menuBadge').textContent = over ? LORE_CONFIG.gameOverBadge : LORE_CONFIG.subtitleBadge;
+  $('menuTitle').innerHTML = over
+    ? `${LORE_CONFIG.gameOverTitleMain} <span class="red">${LORE_CONFIG.gameOverTitleAccent}</span>`
+    : `${LORE_CONFIG.heroTitleMain} <span>${LORE_CONFIG.heroTitleAccent}</span>`;
+  $('menuSub').innerHTML = over
+    ? LORE_CONFIG.gameOverDescription
+    : LORE_CONFIG.heroDescriptionHtml;
+  $('menuTips').classList.toggle('hidden', over);
+  $('menuStats').classList.toggle('hidden', !over);
+  if (over) {
+    setText('stScore', G.score.toLocaleString('es'));
+    setText('stCatches', String(G.catches));
+    setText('stCombo', `×${G.maxCombo}`);
+    setText('stBest', G.best.toLocaleString('es'));
+  }
+  const cta = over ? LORE_CONFIG.hudLabels.retryCta : LORE_CONFIG.hudLabels.startCta;
+  $('startBtn').textContent = `${cta} · ${ERAS[G.homeEra].year}`;
+  renderLogbook();
+}
+
+let toastTimer = 0;
+export function showToast(year: string, title: string, sub: string, warn = false): void {
+  $('toastYear').textContent = year;
+  $('toastTitle').textContent = title;
+  $('toastSub').textContent = sub;
+  $('toast').classList.toggle('warn', warn);
+  $('toast').classList.add('show');
+  toastTimer = 3.4;
+}
+
+export function tickToast(dt: number): void {
+  if (toastTimer > 0) {
+    toastTimer -= dt;
+    if (toastTimer <= 0) $('toast').classList.remove('show');
+  }
+}
+
+const BRACKET_CORNERS: ReadonlyArray<[number, number]> = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+];
+
+function brackets(x: number, y: number, half: number, color: string, alpha = 1): void {
+  const l = Math.max(7, half * 0.38);
+  fxc.strokeStyle = color;
+  fxc.globalAlpha = alpha;
+  fxc.lineWidth = 1.6;
+  fxc.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const sx = BRACKET_CORNERS[i][0];
+    const sy = BRACKET_CORNERS[i][1];
+    fxc.moveTo(x + sx * half, y + sy * (half - l));
+    fxc.lineTo(x + sx * half, y + sy * half);
+    fxc.lineTo(x + sx * (half - l), y + sy * half);
+  }
+  fxc.stroke();
+  fxc.globalAlpha = 1;
+}
+
+function label(
+  x: number,
+  y: number,
+  text: string,
+  color: string,
+  size = 11,
+  align: CanvasTextAlign = 'left'
+): void {
+  fxc.font = `600 ${size}px "JetBrains Mono", monospace`;
+  fxc.textAlign = align;
+  fxc.fillStyle = color;
+  fxc.shadowColor = 'rgba(0,0,0,0.85)';
+  fxc.shadowBlur = 6;
+  fxc.fillText(text, x, y);
+  fxc.shadowBlur = 0;
+}
+
+export function drawOverlay(): void {
+  const { W, H } = viewport;
+  fxc.clearRect(0, 0, W, H);
+  const playing = G.mode === MODE.PLAYING || G.mode === MODE.PAUSED;
+  if (playing) {
+    const L = G.lock;
+    for (const rf of rifts.list) {
+      if (!rf.alive) continue;
+      toScreen(rf.p, 3.2, S1);
+      if (S1.on) {
+        label(S1.x, S1.y + S1.r + 18, LORE_CONFIG.overlayLabels.absorbRift, '#d8b4fe', 10, 'center');
+      }
+    }
+    for (const p of G.powerups) {
+      toScreen(p.pos, 0.9, S1);
+      if (!S1.on) continue;
+      const col = p.type === 'cell' ? '#ffd08a' : '#f472b6';
+      const half = Math.max(14, S1.r * 1.3) * (L.target === p ? 1 - L.p * 0.3 : 1);
+      brackets(S1.x, S1.y, half, col, 0.85);
+      label(
+        S1.x + half + 6,
+        S1.y - half + 9,
+        p.type === 'cell' ? LORE_CONFIG.overlayLabels.cellTag : LORE_CONFIG.overlayLabels.slowMoTag,
+        col,
+        10
+      );
+    }
+    if (G.train && !G.train.done) {
+      toScreen(trainCenter, 6, S1);
+      if (S1.on) {
+        const half = Math.max(30, S1.r) * (L.target === 'train' ? 1 - L.p * 0.25 : 1);
+        brackets(S1.x, S1.y, half, '#ffd08a', 0.9);
+        label(S1.x - half, S1.y - half - 8, LORE_CONFIG.overlayLabels.trainTag, '#ffd08a', 10);
+      }
+    }
+    for (const d of G.drones) {
+      toScreen(d.pos, 1.1, S1);
+      if (!S1.on) continue;
+      fxc.strokeStyle = 'rgba(255,93,115,0.7)';
+      fxc.lineWidth = 1.2;
+      fxc.beginPath();
+      fxc.arc(S1.x, S1.y, Math.max(12, S1.r) + 6, 0, Math.PI * 2);
+      fxc.stroke();
+      label(S1.x, S1.y + Math.max(12, S1.r) + 20, LORE_CONFIG.overlayLabels.avoidDrone, '#ff8c9c', 9, 'center');
+    }
+    for (const inv of G.inverters) {
+      toScreen(inv.pos, 1.15, S1);
+      if (!S1.on) continue;
+      const rad = Math.max(14, S1.r) + 7 + Math.sin(G.t * 10 + inv.seed) * 2;
+      fxc.save();
+      fxc.translate(S1.x, S1.y);
+      fxc.rotate(G.t * 1.8 + inv.seed);
+      fxc.strokeStyle = 'rgba(232,121,249,0.88)';
+      fxc.lineWidth = 1.6;
+      fxc.beginPath();
+      fxc.moveTo(0, -rad);
+      fxc.lineTo(rad, 0);
+      fxc.lineTo(0, rad);
+      fxc.lineTo(-rad, 0);
+      fxc.closePath();
+      fxc.stroke();
+      fxc.restore();
+      label(S1.x, S1.y + rad + 16, LORE_CONFIG.overlayLabels.avoidInverter, '#f0abfc', 9, 'center');
+    }
+    if (car.active && car.phase === 'run') {
+      toScreen(car.pos, 2.6, S1);
+      if (S1.on) {
+        const mph = Math.min(THRESHOLD, Math.floor(car.mph));
+        const col = mph >= 84 ? '#ff5d73' : mph >= 75 ? '#ffb547' : '#7fe0ff';
+        const locking = L.target === 'car';
+        const half = Math.max(22, S1.r * 1.05) * (locking ? 1 - L.p * 0.28 : 1);
+        const jitter = mph >= 84 ? (Math.random() - 0.5) * 2 : 0;
+        brackets(S1.x + jitter, S1.y + jitter, half, col, 0.95);
+        label(S1.x + half + 8, S1.y - half + 10, `${mph} ${LORE_CONFIG.hudLabels.speedUnit}`, col, 12);
+        label(
+          S1.x + half + 8,
+          S1.y - half + 25,
+          `${Math.round(S1.d)} ${LORE_CONFIG.overlayLabels.distanceUnit} · ${LORE_CONFIG.overlayLabels.gearPrefix}${car.gear}`,
+          'rgba(220,230,240,0.75)',
+          10
+        );
+        if (locking) {
+          fxc.strokeStyle = col;
+          fxc.lineWidth = 2.5;
+          fxc.beginPath();
+          fxc.arc(S1.x, S1.y, half * 1.25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * L.p);
+          fxc.stroke();
+        }
+        if (PARAMS.showHitboxes) {
+          fxc.strokeStyle = 'rgba(74,222,128,0.8)';
+          fxc.lineWidth = 1;
+          fxc.beginPath();
+          fxc.arc(S1.x, S1.y, Math.max(S1.r, 18) + 14, 0, Math.PI * 2);
+          fxc.stroke();
+        }
+      }
+    }
+
+    if (G.retJumpFx.t > 0) {
+      const jf = G.retJumpFx.t / 0.38;
+      fxc.save();
+      fxc.globalAlpha = jf * 0.85;
+      fxc.strokeStyle = G.retJumpFx.color;
+      fxc.lineWidth = 1.5;
+      fxc.setLineDash([6, 6]);
+      fxc.beginPath();
+      fxc.moveTo(G.retJumpFx.fromX, G.retJumpFx.fromY);
+      fxc.lineTo(G.retJumpFx.toX, G.retJumpFx.toY);
+      fxc.stroke();
+      fxc.setLineDash([]);
+      fxc.beginPath();
+      fxc.arc(G.retJumpFx.toX, G.retJumpFx.toY, 16 + (1 - jf) * 32, 0, Math.PI * 2);
+      fxc.stroke();
+      fxc.restore();
+    }
+
+    const r = G.ret;
+    const inter = G.interference > 0;
+    const invActive = G.inversion > 0;
+    const rc = invActive ? '#e879f9' : inter ? '#ff5d73' : L.target ? '#ffffff' : '#7fe0ff';
+    fxc.save();
+    fxc.translate(r.x, r.y);
+    fxc.rotate(invActive ? -G.t * 2.4 : G.t * 0.6);
+    fxc.strokeStyle = rc;
+    fxc.lineWidth = invActive ? 2 : 1.5;
+    fxc.beginPath();
+    fxc.arc(0, 0, 15, 0, Math.PI * 2);
+    fxc.stroke();
+    for (let i = 0; i < 4; i++) {
+      fxc.rotate(Math.PI / 2);
+      fxc.beginPath();
+      fxc.moveTo(20, 0);
+      fxc.lineTo(28, 0);
+      if (invActive) {
+        fxc.moveTo(22, -4);
+        fxc.lineTo(17, 0);
+        fxc.lineTo(22, 4);
+      }
+      fxc.stroke();
+    }
+    fxc.restore();
+    fxc.fillStyle = rc;
+    fxc.beginPath();
+    fxc.arc(r.x, r.y, 2, 0, Math.PI * 2);
+    fxc.fill();
+    if (L.target && L.p > 0) {
+      fxc.strokeStyle = '#ffffff';
+      fxc.lineWidth = 3;
+      fxc.beginPath();
+      fxc.arc(r.x, r.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * L.p);
+      fxc.stroke();
+    }
+    if (inter) {
+      for (let i = 0; i < 6; i++) {
+        const y = Math.random() * H;
+        fxc.fillStyle = `rgba(255,${Math.random() < 0.5 ? 93 : 255},115,${0.04 + Math.random() * 0.06})`;
+        fxc.fillRect(0, y, W, 1 + Math.random() * 3);
+      }
+      label(r.x, r.y + 44, LORE_CONFIG.overlayLabels.interference, '#ff8c9c', 10, 'center');
+    }
+    if (invActive) {
+      for (let i = 0; i < 5; i++) {
+        const y = Math.random() * H;
+        fxc.fillStyle = `rgba(232,121,249,${0.05 + Math.random() * 0.07})`;
+        fxc.fillRect(0, y, W, 1 + Math.random() * 2);
+      }
+      fxc.strokeStyle = `rgba(232,121,249,${0.28 + Math.sin(G.t * 14) * 0.14})`;
+      fxc.lineWidth = 10;
+      fxc.strokeRect(0, 0, W, H);
+      label(r.x, r.y + (inter ? 58 : 44), LORE_CONFIG.overlayLabels.inversionTag, '#f0abfc', 10, 'center');
+      label(
+        W / 2,
+        H - (G.slowMo > 0 ? 92 : 70),
+        fmt(LORE_CONFIG.overlayLabels.inversionHud, { sec: G.inversion.toFixed(1) }),
+        '#f0abfc',
+        11,
+        'center'
+      );
+    }
+    if (G.slowMo > 0) {
+      fxc.strokeStyle = 'rgba(127,224,255,0.28)';
+      fxc.lineWidth = 8;
+      fxc.strokeRect(0, 0, W, H);
+      label(
+        W / 2,
+        H - 70,
+        fmt(LORE_CONFIG.overlayLabels.slowMoHud, { sec: G.slowMo.toFixed(1) }),
+        '#9fe3ff',
+        11,
+        'center'
+      );
+    }
+  }
+
+  for (const p of G.popups) {
+    toScreen(p.pos, 1, S1);
+    if (!S1.on) continue;
+    const f = p.life / p.max;
+    fxc.globalAlpha = Math.min(1, f * 1.6);
+    fxc.font = `700 ${p.size}px Inter, sans-serif`;
+    fxc.textAlign = 'center';
+    fxc.fillStyle = p.color;
+    fxc.shadowColor = 'rgba(0,0,0,0.85)';
+    fxc.shadowBlur = 8;
+    fxc.fillText(p.text, S1.x, S1.y + p.dy - (1 - f) * 46);
+    fxc.shadowBlur = 0;
+    fxc.globalAlpha = 1;
+  }
+
+  if (G.flashA > 0) {
+    fxc.globalAlpha = G.flashA;
+    fxc.fillStyle = G.flashCol;
+    fxc.fillRect(0, 0, W, H);
+    fxc.globalAlpha = 1;
+  }
+}

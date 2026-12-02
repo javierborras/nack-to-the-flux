@@ -1,0 +1,36 @@
+import { reducedMotion } from './math';
+import { Store } from './store';
+
+export type QualityPreset = 'alta' | 'media' | 'baja';
+
+export interface LiveParams {
+  quality: QualityPreset;
+  adaptive: boolean;
+  bloom: number;
+  grain: number;
+  rainDensity: number;
+  exposure: number;
+  powerBase: number;
+  lockTime: number;
+  agility: number;
+  riftRate: number;
+  shake: number;
+  showHitboxes: boolean;
+}
+
+export const PARAMS: LiveParams = {
+  quality: Store.get<QualityPreset>('quality', 'alta'),
+  adaptive: true,
+  bloom: 0.85,
+  grain: 0.03,
+  rainDensity: 1.0,
+  exposure: 1.05,
+  powerBase: 19,
+  lockTime: 0.4,
+  agility: 1.0,
+  riftRate: 1.0,
+  shake: reducedMotion ? 0.25 : 1.0,
+  showHitboxes: false,
+};
+
+export const THRESHOLD = 88;

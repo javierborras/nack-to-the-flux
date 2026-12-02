@@ -1,0 +1,183 @@
+import * as THREE from 'three';
+import { LORE_CONFIG, type EraConfig } from '../config/lore.config';
+import { $ } from './math';
+import { Store } from './store';
+
+export const MODE = {
+  BOOT: 'BOOT',
+  INTRO: 'INTRO',
+  TITLE: 'TITLE',
+  PLAYING: 'PLAYING',
+  PAUSED: 'PAUSED',
+  OVER: 'OVER',
+} as const;
+
+export type GameMode = (typeof MODE)[keyof typeof MODE];
+
+export const ERAS: readonly EraConfig[] = LORE_CONFIG.eras;
+
+const resolvedBase = ERAS.findIndex((e) => e.id === LORE_CONFIG.baseEraId);
+export const BASE_ERA = resolvedBase >= 0 ? resolvedBase : ERAS.length - 1;
+
+export const unlocked = new Set<string>(Store.get<string[]>('unlocked', [ERAS[BASE_ERA].id]));
+unlocked.add(ERAS[BASE_ERA].id);
+
+export type LockTarget = 'car' | 'train' | PowerupEntity | null;
+
+export interface PowerupEntity {
+  type: 'cell' | 'aero';
+  pos: THREE.Vector3;
+  mesh: THREE.Group;
+  life: number;
+  phase: number;
+}
+
+export interface DroneEntity {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  mesh: THREE.Group;
+  life: number;
+  seed: number;
+}
+
+export interface InverterEntity {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  mesh: THREE.Group;
+  life: number;
+  seed: number;
+}
+
+export interface TrainState {
+  x: number;
+  y: number;
+  z: number;
+  speed: number;
+  chuff: number;
+  smoke: number;
+  done: boolean;
+  fade: number;
+}
+
+export interface PopupEntity {
+  pos: THREE.Vector3;
+  text: string;
+  color: string;
+  size: number;
+  life: number;
+  max: number;
+  dy: number;
+}
+
+export interface GameState {
+  mode: GameMode;
+  t: number;
+  score: number;
+  best: number;
+  lives: number;
+  maxLives: number;
+  catches: number;
+  combo: number;
+  maxCombo: number;
+  stab: number;
+  era: number;
+  prevEra: number;
+  homeEra: number;
+  slowMo: number;
+  interference: number;
+  inversion: number;
+  hitStop: number;
+  trauma: number;
+  flashA: number;
+  flashCol: string;
+  riftCharge: number;
+  roundDelay: number;
+  endTimer: number;
+  trainTimer: number;
+  jumpTimer: number;
+  stormT: number;
+  firstCatch: boolean;
+  pointer: { x: number; y: number };
+  ret: { x: number; y: number };
+  retOffset: { x: number; y: number };
+  retJumpFx: { fromX: number; fromY: number; toX: number; toY: number; t: number; color: string };
+  lock: { target: LockTarget; p: number; tick: number };
+  popups: PopupEntity[];
+  powerups: PowerupEntity[];
+  drones: DroneEntity[];
+  inverters: InverterEntity[];
+  train: TrainState | null;
+  absorbSfx: number;
+  intro: { t: number; act: number; camAct: number; fired: Record<string, boolean>; charge: number };
+  fovKick: number;
+  debug: boolean;
+  toastT: number;
+  drawerOpen: boolean;
+  bootReady: boolean;
+}
+
+const initialHome = Store.get<number>('homeEra', BASE_ERA);
+const validHome =
+  Number.isInteger(initialHome) && ERAS[initialHome] && unlocked.has(ERAS[initialHome].id)
+    ? initialHome
+    : BASE_ERA;
+
+export const G: GameState = {
+  mode: MODE.BOOT,
+  t: 0,
+  score: 0,
+  best: Store.get<number>('best', 0),
+  lives: 3,
+  maxLives: 3,
+  catches: 0,
+  combo: 1,
+  maxCombo: 1,
+  stab: 0,
+  era: validHome,
+  prevEra: validHome,
+  homeEra: validHome,
+  slowMo: 0,
+  interference: 0,
+  inversion: 0,
+  hitStop: 0,
+  trauma: 0,
+  flashA: 0,
+  flashCol: '#ffffff',
+  riftCharge: 0,
+  roundDelay: 0,
+  endTimer: 0,
+  trainTimer: -1,
+  jumpTimer: -1,
+  stormT: 6,
+  firstCatch: false,
+  pointer: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+  ret: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+  retOffset: { x: 0, y: 0 },
+  retJumpFx: { fromX: 0, fromY: 0, toX: 0, toY: 0, t: 0, color: '#7fe0ff' },
+  lock: { target: null, p: 0, tick: 0 },
+  popups: [],
+  powerups: [],
+  drones: [],
+  inverters: [],
+  train: null,
+  absorbSfx: 0,
+  intro: { t: 0, act: -1, camAct: -1, fired: {}, charge: 0 },
+  fovKick: 0,
+  debug: false,
+  toastT: 0,
+  drawerOpen: false,
+  bootReady: false,
+};
+
+/** Centralized FSM transition handler. */
+export function setMode(m: GameMode, canvasEl: HTMLCanvasElement): void {
+  G.mode = m;
+  document.body.classList.toggle('cine', m === MODE.INTRO);
+  $('intro').classList.toggle('hidden', m !== MODE.INTRO);
+  $('hud').classList.toggle('dim', !(m === MODE.PLAYING || m === MODE.PAUSED));
+  $('jumpMeter').classList.toggle('dim', !(m === MODE.PLAYING || m === MODE.PAUSED));
+  $('menu').classList.toggle('hidden', !(m === MODE.TITLE || m === MODE.OVER));
+  $('pause').classList.toggle('hidden', m !== MODE.PAUSED);
+  canvasEl.style.cursor = m === MODE.PLAYING ? 'none' : 'default';
+  if (m !== MODE.PLAYING && m !== MODE.PAUSED) $('hint').classList.add('dim');
+}

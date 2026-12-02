@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#03050a" />
+  <title>88 MPH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <canvas id="gl"></canvas>
+  <canvas id="hudfx"></canvas>
+  <div id="lbTop" class="lb"></div>
+  <div id="lbBot" class="lb"></div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="dim">
+    <div class="hud-left">
+      <div class="glass row">
+        <div class="stat"><span id="lblScore" class="lbl"></span><span id="score" class="val mono">000000</span></div>
+        <div class="sep hide-sm"></div>
+        <div class="stat hide-sm"><span id="lblCombo" class="lbl"></span><span id="combo" class="val mono accent">×1</span></div>
+        <div class="sep"></div>
+        <button id="eraBtn" class="chip" type="button">
+          <span class="dot"></span><span id="eraYear" class="mono">2026</span><span id="eraArrow" style="font-size:10px;color:#8a96a8">▾</span>
+        </button>
+      </div>
+      <div id="drawer" class="glass drawer">
+        <div id="panelTitle" class="drawer-title"></div>
+        <div class="nav-row"><span id="lblNavDest" class="lbl c-dest"></span><span id="navDest" class="mono c-dest">—</span></div>
+        <div class="nav-row"><span id="lblNavOrig" class="lbl c-orig"></span><span id="navOrig" class="mono c-orig">—</span></div>
+        <div class="nav-row"><span id="lblNavLast" class="lbl c-last"></span><span id="navLast" class="mono c-last">—</span></div>
+        <div class="sub-head"><span id="lblLogbook" class="lbl"></span><span id="logCount" class="mono accent" style="font-size:11px">1/6</span></div>
+        <div id="logGrid" class="log-grid"></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="glass tele">
+        <div class="speed"><span id="mph" class="mono">00</span><span id="lblSpeedUnit" class="unit"></span></div>
+        <div class="tele-col">
+          <div class="tele-top"><span id="lblGear" class="lbl"></span><span id="gear" class="mono">N</span><span id="lblRpm" class="lbl hide-sm"></span><span id="rpm" class="mono hide-sm">0</span></div>
+          <div class="bar"><div id="mphBar"></div></div>
+          <div class="bar thin"><div id="rpmBar"></div></div>
+        </div>
+      </div>
+      <div id="cellsBox" class="glass cells">
+        <div id="cells" class="rods"><i></i><i></i><i></i></div>
+        <div class="bar thin"><div id="riftBar"></div></div>
+      </div>
+      <button id="muteBtn" class="glass icon-btn" type="button"><svg id="muteIcon" viewBox="0 0 24 24"></svg></button>
+    </div>
+  </div>
+
+  <div id="jumpMeter" class="glass dim">
+    <span class="lbl" id="jumpLabel"></span>
+    <div class="segs" id="jumpSegs"><i></i><i></i><i></i></div>
+  </div>
+
+  <div id="hint" class="glass dim"></div>
+
+  <div id="toast" class="glass">
+    <div id="toastYear"></div>
+    <div><div id="toastTitle">—</div><div id="toastSub">—</div></div>
+  </div>
+
+  <!-- ================= Intro caption ================= -->
+  <div id="intro" class="hidden">
+    <div id="introCap" class="glass">
+      <div id="introBadge"></div>
+      <div id="introText">—</div>
+    </div>
+    <button id="skipBtn" class="glass" type="button"><span id="skipBtnLabel"></span> <kbd id="skipBtnKey"></kbd></button>
+  </div>
+
+  <!-- ================= Menu (title / game over) ================= -->
+  <div id="menu" class="modal hidden">
+    <div class="card">
+      <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="emG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bff0ff" /><stop offset="1" stop-color="#2aa6e0" /></linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="28" fill="none" stroke="url(#emG)" stroke-width="2.5" stroke-dasharray="132 44" transform="rotate(-60 32 32)" />
+        <circle cx="32" cy="32" r="20" fill="none" stroke="rgba(95,212,255,.35)" stroke-width="1.2" />
+        <path d="M14 38 L40 26 L52 28 L46 34 L22 41 Z" fill="url(#emG)" />
+        <path d="M8 41 L20 39 M6 45 L18 43" stroke="#ffb547" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <div id="menuBadge" class="badge"></div>
+      <h1 id="menuTitle"></h1>
+      <p id="menuSub" class="sub"></p>
+
+      <div id="menuTips" class="tips">
+        <div class="tip"><b id="tip0Title"></b><span id="tip0Body"></span></div>
+        <div class="tip"><b id="tip1Title"></b><span id="tip1Body"></span></div>
+        <div class="tip"><b id="tip2Title"></b><span id="tip2Body"></span></div>
+      </div>
+
+      <div id="menuStats" class="stats hidden">
+        <div><div id="lblStatScore" class="lbl"></div><div id="stScore" class="v">0</div></div>
+        <div><div id="lblStatCatches" class="lbl"></div><div id="stCatches" class="v" style="color:#9fe3ff">0</div></div>
+        <div><div id="lblStatCombo" class="lbl"></div><div id="stCombo" class="v">×1</div></div>
+        <div><div id="lblStatBest" class="lbl"></div><div id="stBest" class="v" style="color:#ffd08a">0</div></div>
+      </div>
+
+      <div class="era-box">
+        <div class="sub-head"><span id="lblEraBoxTitle" class="lbl"></span><span id="menuLogCount" class="mono accent" style="font-size:11px">1 / 6</span></div>
+        <div id="eraGrid" class="era-grid"></div>
+      </div>
+
+      <div class="actions">
+        <button id="startBtn" class="cta" type="button"></button>
+        <button id="introBtn" class="ghost" type="button"></button>
+      </div>
+      <div id="keysHelp" class="keys"></div>
+    </div>
+  </div>
+
+  <!-- ================= Pause ================= -->
+  <div id="pause" class="modal hidden">
+    <div class="card" style="max-width:380px">
+      <div id="pauseBadge" class="badge"></div>
+      <h1 id="pauseTitle" style="font-size:28px"></h1>
+      <p id="pauseSub" class="sub"></p>
+      <div class="col">
+        <button id="resumeBtn" class="cta" type="button"></button>
+        <button id="restartBtn" class="ghost" type="button"></button>
+        <button id="pauseIntroBtn" class="ghost" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dbg" class="glass hidden"></div>
+
+  <div id="boot">
+    <div class="boot-inner">
+      <div id="bootLogo" class="boot-logo"></div>
+      <div id="bootMsg">...</div>
+      <button id="bootBtn" class="cta hidden" type="button"></button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
