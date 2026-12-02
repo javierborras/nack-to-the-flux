@@ -24,6 +24,7 @@ Inspect `package.json` first and load **only** the modules required by the proje
   - `gamedev-2d-engine` for Canvas 2D, PixiJS, or Phaser 3.
   - `gamedev-3d-engine` for Three.js or React Three Fiber (`@react-three/fiber`).
   - `gamedev-audio-feel` for procedural Web Audio DSP, SFX, hit-stop, and trauma shake.
+  - `gamedev-asset-forge` for transforming uploaded photos, sketches, or mockups (characters, items, landscapes, UI) into game-ready assets.
   - `gamedev-qa-release` for static performance audits and `itch.io` / static web packaging.
 
 ## 2. Universal Hard Invariants
