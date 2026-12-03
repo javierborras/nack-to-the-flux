@@ -6,7 +6,7 @@ import { ERAS, G, MODE, setMode } from '../core/state';
 import { Store } from '../core/store';
 import { vehicle } from '../models/interceptor';
 import { setEraVisuals } from '../render/palette';
-import { CAM_BASE, camera, camLook, canvas, LOOK_BASE } from '../render/renderer';
+import { CAM_BASE, camera, camLook, canvas, LOOK_BASE, viewport } from '../render/renderer';
 import { renderMenu, showToast, updateHUD } from '../ui/hud';
 import { fmt } from '../ui/hudStore';
 import { panOf } from './camera';
@@ -73,8 +73,15 @@ export function startGame(eraIdx = G.homeEra): void {
   camera.position.copy(CAM_BASE);
   camLook.copy(LOOK_BASE);
   camera.lookAt(camLook);
+  if (G.inputMode === 'touch') {
+    G.pointer.x = viewport.W / 2;
+    G.pointer.y = viewport.H / 2;
+  }
+  G.touchActive = false;
   G.ret.x = G.pointer.x;
   G.ret.y = G.pointer.y;
+  G.retPrev.x = G.ret.x;
+  G.retPrev.y = G.ret.y;
   G.retOffset.x = 0;
   G.retOffset.y = 0;
   G.retJumpFx.t = 0;
@@ -103,6 +110,7 @@ export function endGame(): void {
 
 export function pauseGame(): void {
   if (G.mode !== MODE.PLAYING) return;
+  G.touchActive = false;
   setMode(MODE.PAUSED, canvas);
   AudioFX.engine({ active: false });
   AudioFX.setBonusMusic(false);
@@ -130,6 +138,10 @@ export function updatePlaying(rawDt: number): number {
   if (G.inversion > 0) {
     G.inversion = Math.max(0, G.inversion - rawDt);
     if (G.inversion === 0) {
+      if (G.inputMode === 'touch') {
+        G.pointer.x = U.clamp(viewport.W - G.pointer.x, 0, viewport.W);
+        G.pointer.y = U.clamp(viewport.H - G.pointer.y, 0, viewport.H);
+      }
       G.retOffset.x = 0;
       G.retOffset.y = 0;
     }

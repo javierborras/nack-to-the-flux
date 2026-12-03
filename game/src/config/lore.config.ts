@@ -100,6 +100,7 @@ export interface GameLoreConfig {
     eraChipTitle: string;
     muteTitle: string;
     hint: string;
+    hintTouch: string;
     skipIntro: string;
     skipKey: string;
     startCta: string;
@@ -194,6 +195,8 @@ export interface GameLoreConfig {
     ghostTrainTag: string;
     bonusBannerTitle: string;
     bonusFlightHint: string;
+    bonusFlightHintTouch: string;
+    touchStandby: string;
     cosmicRingTag: string;
     bonusLogsLabel: string;
     bonusCreditsLabel: string;
@@ -224,6 +227,7 @@ export interface GameLoreConfig {
     agility: string;
     riftRate: string;
     shake: string;
+    touchSensitivity: string;
     showHitboxes: string;
   };
   debugLabels: {
@@ -294,6 +298,8 @@ export const LORE_CONFIG: GameLoreConfig = {
     eraChipTitle: 'Coordenadas Temporales y bitácora',
     muteTitle: 'Audio [M]',
     hint: 'Mantén la mira sobre el interceptor hasta cerrar el anillo de fijación — antes de que alcance las 88 MPH.',
+    hintTouch:
+      'Desliza el dedo como un trackpad para mover la mira y mantenlo apoyado sobre el interceptor antes de 88 MPH.',
     skipIntro: 'Saltar intro',
     skipKey: 'ESPACIO',
     startCta: 'Iniciar persecución',
@@ -405,6 +411,8 @@ export const LORE_CONFIG: GameLoreConfig = {
     ghostTrainTag: 'SUPER LEÑO #{next} · FIJAR',
     bonusBannerTitle: 'VUELO CÓSMICO · ANILLOS TEMPORALES',
     bonusFlightHint: 'Mueve el cursor o flechas para pilotar el tren por los anillos',
+    bonusFlightHintTouch: 'Desliza en pantalla como un trackpad para pilotar el tren por los anillos',
+    touchStandby: 'DESLIZA PARA APUNTAR',
     cosmicRingTag: 'ANILLO #{next}',
     bonusLogsLabel: 'SUPER LEÑOS',
     bonusCreditsLabel: 'CRÉDITOS',
@@ -435,6 +443,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     agility: 'Agilidad del objetivo',
     riftRate: 'Absorción de grieta',
     shake: 'Vibración de cámara',
+    touchSensitivity: 'Sensibilidad táctil',
     showHitboxes: 'Ver hitboxes',
   },
   debugLabels: {

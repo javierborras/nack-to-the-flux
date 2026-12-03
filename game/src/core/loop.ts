@@ -146,10 +146,12 @@ function step(dt: number): void {
 
   const edge = 10;
   const slide = 1150 * dt;
-  if (mx <= edge && G.retOffset.x > 0) G.retOffset.x = Math.max(0, G.retOffset.x - slide);
-  else if (mx >= viewport.W - edge && G.retOffset.x < 0) G.retOffset.x = Math.min(0, G.retOffset.x + slide);
-  if (my <= edge && G.retOffset.y > 0) G.retOffset.y = Math.max(0, G.retOffset.y - slide);
-  else if (my >= viewport.H - edge && G.retOffset.y < 0) G.retOffset.y = Math.min(0, G.retOffset.y + slide);
+  if (G.inputMode !== 'touch') {
+    if (mx <= edge && G.retOffset.x > 0) G.retOffset.x = Math.max(0, G.retOffset.x - slide);
+    else if (mx >= viewport.W - edge && G.retOffset.x < 0) G.retOffset.x = Math.min(0, G.retOffset.x + slide);
+    if (my <= edge && G.retOffset.y > 0) G.retOffset.y = Math.max(0, G.retOffset.y - slide);
+    else if (my >= viewport.H - edge && G.retOffset.y < 0) G.retOffset.y = Math.min(0, G.retOffset.y + slide);
+  }
 
   G.retOffset.x = U.clamp(G.retOffset.x, -mx, viewport.W - mx);
   G.retOffset.y = U.clamp(G.retOffset.y, -my, viewport.H - my);
@@ -181,6 +183,8 @@ function step(dt: number): void {
   const targetX = paradoxActive ? delayX[lagIdx] : tx;
   const targetY = paradoxActive ? delayY[lagIdx] : ty;
   const k = 1 - Math.exp(-(paradoxActive ? 8.5 : 22) * dt);
+  G.retPrev.x = G.ret.x;
+  G.retPrev.y = G.ret.y;
   G.ret.x += (targetX - G.ret.x) * k;
   G.ret.y += (targetY - G.ret.y) * k;
   if (G.interference > 0) {

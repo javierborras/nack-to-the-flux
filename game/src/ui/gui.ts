@@ -2,6 +2,7 @@ import GUI from 'lil-gui';
 import { LORE_CONFIG } from '../config/lore.config';
 import { PARAMS, type QualityPreset } from '../core/params';
 import { applyQuality } from '../core/quality';
+import { Store } from '../core/store';
 import { bloomPass, filmPass, renderer } from '../render/renderer';
 
 export function setupGUI(): void {
@@ -50,6 +51,9 @@ export function setupGUI(): void {
     gp.add(PARAMS, 'agility', 0.5, 2, 0.05).name(L.agility);
     gp.add(PARAMS, 'riftRate', 0.3, 3, 0.1).name(L.riftRate);
     gp.add(PARAMS, 'shake', 0, 1.5, 0.05).name(L.shake);
+    gp.add(PARAMS, 'touchSensitivity', 0.6, 3.0, 0.05)
+      .name(L.touchSensitivity)
+      .onChange((v: number) => Store.set('touchSensitivity', v));
     gp.add(PARAMS, 'showHitboxes').name(L.showHitboxes);
     gp.close();
   } catch {

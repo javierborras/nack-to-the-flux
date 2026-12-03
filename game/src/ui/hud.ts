@@ -262,7 +262,16 @@ export function drawOverlay(): void {
           );
         }
       }
-      label(W / 2, H - 72, LORE_CONFIG.overlayLabels.bonusFlightHint, '#cbd5e1', 11, 'center');
+      label(
+        W / 2,
+        H - 72,
+        G.inputMode === 'touch'
+          ? LORE_CONFIG.overlayLabels.bonusFlightHintTouch
+          : LORE_CONFIG.overlayLabels.bonusFlightHint,
+        '#cbd5e1',
+        11,
+        'center'
+      );
     }
     for (const d of G.drones) {
       toScreen(d.pos, 1.1, S1);
@@ -331,10 +340,11 @@ export function drawOverlay(): void {
           fxc.stroke();
         }
         if (PARAMS.showHitboxes) {
+          const vpScale = U.clamp(Math.min(W, H) / 800, 0.55, 1.0);
           fxc.strokeStyle = 'rgba(74,222,128,0.8)';
           fxc.lineWidth = 1;
           fxc.beginPath();
-          fxc.arc(S1.x, S1.y, Math.max(S1.r, 18) + 14, 0, Math.PI * 2);
+          fxc.arc(S1.x, S1.y, Math.max(S1.r, 18 * vpScale) + 14 * vpScale, 0, Math.PI * 2);
           fxc.stroke();
         }
       }
@@ -381,6 +391,7 @@ export function drawOverlay(): void {
       fxc.stroke();
       fxc.restore();
     }
+    const touchStandby = G.inputMode === 'touch' && !G.touchActive;
     const boilerCol =
       G.superBoiler.tier >= 3 ? '#ff6b8b' : G.superBoiler.tier === 2 ? '#fb923c' : '#fde047';
     const rc = invActive
@@ -394,11 +405,12 @@ export function drawOverlay(): void {
             : '#7fe0ff';
     fxc.save();
     fxc.translate(r.x, r.y);
+    if (touchStandby) fxc.globalAlpha = 0.45;
     if (boilerActive && G.superBoiler.tier >= 2) {
       fxc.save();
       fxc.rotate(-G.t * 1.6);
       fxc.strokeStyle = boilerCol;
-      fxc.globalAlpha = 0.65;
+      fxc.globalAlpha = touchStandby ? 0.3 : 0.65;
       fxc.lineWidth = 1.6;
       fxc.setLineDash([7, 5]);
       fxc.beginPath();
@@ -409,9 +421,11 @@ export function drawOverlay(): void {
     fxc.rotate(invActive ? -G.t * 2.4 : G.t * 0.6);
     fxc.strokeStyle = rc;
     fxc.lineWidth = invActive ? 2 : 1.5;
+    if (touchStandby) fxc.setLineDash([5, 4]);
     fxc.beginPath();
     fxc.arc(0, 0, 15, 0, Math.PI * 2);
     fxc.stroke();
+    fxc.setLineDash([]);
     for (let i = 0; i < 4; i++) {
       fxc.rotate(Math.PI / 2);
       fxc.beginPath();
@@ -426,9 +440,11 @@ export function drawOverlay(): void {
     }
     fxc.restore();
     fxc.fillStyle = rc;
+    if (touchStandby) fxc.globalAlpha = 0.5;
     fxc.beginPath();
     fxc.arc(r.x, r.y, 2, 0, Math.PI * 2);
     fxc.fill();
+    fxc.globalAlpha = 1;
     if (L.target && L.p > 0) {
       fxc.strokeStyle = '#ffffff';
       fxc.lineWidth = 3;
@@ -463,6 +479,10 @@ export function drawOverlay(): void {
       fxc.lineWidth = 8;
       fxc.strokeRect(0, 0, W, H);
       label(r.x, retLblY, LORE_CONFIG.overlayLabels.paradoxTag, '#fcd34d', 10, 'center');
+      retLblY += 14;
+    }
+    if (touchStandby) {
+      label(r.x, retLblY, LORE_CONFIG.overlayLabels.touchStandby, '#9fe3ff', 10, 'center');
     }
 
     let statusY = H - 70;

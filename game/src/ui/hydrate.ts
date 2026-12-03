@@ -1,5 +1,12 @@
 import { LORE_CONFIG } from '../config/lore.config';
 import { $ } from '../core/math';
+import { G } from '../core/state';
+
+/** Syncs the on-screen hint text to the active input mode (pointer vs touch trackpad). */
+export function syncInputHint(): void {
+  $('hint').textContent =
+    G.inputMode === 'touch' ? LORE_CONFIG.hudLabels.hintTouch : LORE_CONFIG.hudLabels.hint;
+}
 
 /** Hydrates all static DOM text, tooltips, and document.title from LORE_CONFIG at startup. */
 export function hydrateUI(): void {
@@ -21,7 +28,7 @@ export function hydrateUI(): void {
   $('cellsBox').title = LORE_CONFIG.fuelHudLabel;
   $('muteBtn').title = LORE_CONFIG.hudLabels.muteTitle;
 
-  $('hint').textContent = LORE_CONFIG.hudLabels.hint;
+  syncInputHint();
   $('paperLabel').textContent = LORE_CONFIG.hudLabels.paperLabel;
   $('skipBtnLabel').textContent = LORE_CONFIG.hudLabels.skipIntro;
   $('skipBtnKey').textContent = LORE_CONFIG.hudLabels.skipKey;

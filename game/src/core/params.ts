@@ -15,6 +15,7 @@ export interface LiveParams {
   agility: number;
   riftRate: number;
   shake: number;
+  touchSensitivity: number;
   showHitboxes: boolean;
 }
 
@@ -30,6 +31,7 @@ export const PARAMS: LiveParams = {
   agility: 1.0,
   riftRate: 1.0,
   shake: reducedMotion ? 0.25 : 1.0,
+  touchSensitivity: Store.get<number>('touchSensitivity', 1.45),
   showHitboxes: false,
 };
 

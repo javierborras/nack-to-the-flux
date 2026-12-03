@@ -25,6 +25,7 @@ unlocked.add('1885');
 
 export type LockTarget = 'car' | 'train' | PowerupEntity | NewspaperEntity | null;
 export type HazardKind = '' | 'drone' | 'almanac' | 'inverter';
+export type InputMode = 'pointer' | 'touch';
 
 export interface PowerupEntity {
   type: 'cell' | 'aero';
@@ -135,9 +136,12 @@ export interface GameState {
   jumpTimer: number;
   stormT: number;
   firstCatch: boolean;
+  inputMode: InputMode;
+  touchActive: boolean;
   pointer: { x: number; y: number };
   keys: { left: boolean; right: boolean; up: boolean; down: boolean };
   ret: { x: number; y: number };
+  retPrev: { x: number; y: number };
   retGhost: { x: number; y: number };
   retOffset: { x: number; y: number };
   retJumpFx: { fromX: number; fromY: number; toX: number; toY: number; t: number; color: string };
@@ -198,9 +202,15 @@ export const G: GameState = {
   jumpTimer: -1,
   stormT: 6,
   firstCatch: false,
+  inputMode:
+    typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+      ? 'touch'
+      : 'pointer',
+  touchActive: false,
   pointer: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
   keys: { left: false, right: false, up: false, down: false },
   ret: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+  retPrev: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
   retGhost: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
   retOffset: { x: 0, y: 0 },
   retJumpFx: { fromX: 0, fromY: 0, toX: 0, toY: 0, t: 0, color: '#7fe0ff' },

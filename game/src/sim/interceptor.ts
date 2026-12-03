@@ -107,10 +107,19 @@ export function relocateReticleOpposite(refX: number, refY: number, color = '#7f
   G.retJumpFx.t = 0.38;
   G.retJumpFx.color = color;
 
-  G.retOffset.x = targetX - mappedX;
-  G.retOffset.y = targetY - mappedY;
+  if (G.inputMode === 'touch') {
+    G.pointer.x = inv ? W - targetX : targetX;
+    G.pointer.y = inv ? H - targetY : targetY;
+    G.retOffset.x = 0;
+    G.retOffset.y = 0;
+  } else {
+    G.retOffset.x = targetX - mappedX;
+    G.retOffset.y = targetY - mappedY;
+  }
   G.ret.x = targetX;
   G.ret.y = targetY;
+  G.retPrev.x = targetX;
+  G.retPrev.y = targetY;
 }
 
 export function orientCar(dt: number, instant: boolean): void {
@@ -311,6 +320,8 @@ export function hitInverter(inv: InverterEntity): void {
   G.retOffset.y = 0;
   G.ret.x = invX;
   G.ret.y = invY;
+  G.retPrev.x = invX;
+  G.retPrev.y = invY;
 
   popup(inv.pos, fmt(LORE_CONFIG.popups.inversionScaled, { sec: invDur.toFixed(1) }), '#f0abfc', 14, -26);
   burstAt(inv.pos, 48, {
@@ -1022,6 +1033,10 @@ export function startTrainBonus(isRandom = false): void {
   G.paradoxDelay = 0;
   G.retOffset.x = 0;
   G.retOffset.y = 0;
+  if (G.inputMode === 'touch') {
+    G.pointer.x = viewport.W / 2;
+    G.pointer.y = viewport.H / 2;
+  }
   G.roundDelay = 0;
   G.lock.target = null;
   G.lock.p = 0;
