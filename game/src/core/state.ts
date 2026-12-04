@@ -78,6 +78,9 @@ export interface TrainBonusState {
   timeLeft: number;
   duration: number;
   logs: number;
+  redLogs: number;
+  overdrive: boolean;
+  speedMult: number;
   credits: number;
   pos: THREE.Vector3;
   bank: number;
@@ -226,6 +229,9 @@ export const G: GameState = {
     timeLeft: 0,
     duration: 15,
     logs: 0,
+    redLogs: 0,
+    overdrive: false,
+    speedMult: 1,
     credits: 0,
     pos: new THREE.Vector3(),
     bank: 0,

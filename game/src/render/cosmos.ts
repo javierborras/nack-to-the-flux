@@ -81,9 +81,11 @@ function createCosmicEnvironment() {
   group.add(stars);
 
   // 2. Distant Wormhole Corridor Rings
+  const WORMHOLE_BASE_COLOR = new THREE.Color(0x6d4aff).multiplyScalar(0.85);
+  const WORMHOLE_OVERDRIVE_COLOR = new THREE.Color(0xff3b5c).multiplyScalar(1.25);
   const wormholeGeo = new THREE.TorusGeometry(26, 0.34, 8, 40);
   const wormholeMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0x6d4aff).multiplyScalar(0.85),
+    color: WORMHOLE_BASE_COLOR.clone(),
     transparent: true,
     opacity: 0.22,
     blending: THREE.AdditiveBlending,
@@ -197,6 +199,8 @@ function createCosmicEnvironment() {
     start(): void {
       group.visible = true;
       outerMat.color.copy(TIER_RING_COLORS[0]);
+      wormholeMat.color.copy(WORMHOLE_BASE_COLOR);
+      wormholeMat.opacity = 0.22;
       curvePhase = Math.random() * Math.PI * 2;
       spawnTimer = 0.9;
       for (let i = 0; i < rings.length; i++) {
@@ -231,11 +235,19 @@ function createCosmicEnvironment() {
       }
       return found;
     },
-    update(dt: number, t: number, trainPos: THREE.Vector3, onHit: (pos: THREE.Vector3) => void): void {
+    update(
+      dt: number,
+      t: number,
+      trainPos: THREE.Vector3,
+      onHit: (pos: THREE.Vector3) => void,
+      speedMult = 1
+    ): void {
+      const boostFactor = Math.max(0, speedMult - 1);
+      const trailScale = 0.045 * (1 + boostFactor * 1.45);
       // Advance warp starstream
       for (let i = 0; i < STAR_COUNT; i++) {
         const d = i * 4;
-        const sp = starData[d + 3];
+        const sp = starData[d + 3] * speedMult;
         let z = starData[d + 2] + sp * dt;
         if (z > 30) z -= 250;
         starData[d + 2] = z;
@@ -247,22 +259,25 @@ function createCosmicEnvironment() {
         starPos[o + 2] = z;
         starPos[o + 3] = x;
         starPos[o + 4] = y;
-        starPos[o + 5] = z - sp * 0.045;
+        starPos[o + 5] = z - sp * trailScale;
       }
       starPA.needsUpdate = true;
 
       // Advance wormhole tunnel rings
+      wormholeMat.color.copy(WORMHOLE_BASE_COLOR).lerp(WORMHOLE_OVERDRIVE_COLOR, U.clamp(boostFactor / 0.85, 0, 1));
+      wormholeMat.opacity = 0.22 + U.clamp(boostFactor / 0.85, 0, 1) * 0.14;
       for (let i = 0; i < wormholes.length; i++) {
         const wm = wormholes[i];
-        wm.position.z += 72 * dt;
+        wm.position.z += 72 * speedMult * dt;
         if (wm.position.z > 24) wm.position.z -= 240;
-        wm.rotation.z = t * 0.25 + i * 0.4;
+        wm.rotation.z = t * (0.25 + boostFactor * 0.65) + i * 0.4;
       }
 
       // Spawn new collectible temporal rings
+      const ringSpeed = 60 * (1 + boostFactor * 0.78);
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
-        spawnTimer = 1.25;
+        spawnTimer = 1.25 / (1 + boostFactor * 0.65);
         spawnRingAt(-190);
       }
 
@@ -270,7 +285,7 @@ function createCosmicEnvironment() {
       for (let i = 0; i < rings.length; i++) {
         const r = rings[i];
         if (!r.active) continue;
-        r.pos.z += 60 * dt;
+        r.pos.z += ringSpeed * dt;
         r.group.position.copy(r.pos);
 
         if (r.hit) {

@@ -99,12 +99,13 @@ body.cine #lbTop, body.cine #lbBot { transform: none; }
 
 #hint { position: fixed; left: 16px; bottom: calc(18px + var(--safe-b)); z-index: 20; border-radius: 14px; padding: 9px 13px; font-size: 12px; color: #cbd5e1; max-width: 300px; pointer-events: none; transition: opacity .6s; }
 #hint.dim { opacity: 0; }
-#toast { position: fixed; left: 50%; bottom: calc(66px + var(--safe-b)); z-index: 21; border-radius: 18px; padding: 11px 16px; display: flex; align-items: center; gap: 13px; pointer-events: none; opacity: 0; transform: translate(-50%, 14px); transition: opacity .35s, transform .45s cubic-bezier(.22, 1, .36, 1); max-width: 92vw; }
-#toast.show { opacity: 1; transform: translate(-50%, 0); }
-#toastYear { font-family: var(--mono); font-weight: 800; font-size: 15px; padding: 5px 10px; border-radius: 11px; background: rgba(95, 212, 255, .15); border: 1px solid rgba(95, 212, 255, .35); color: #bfeaff; white-space: nowrap; }
+#toast { position: fixed; left: 50%; top: calc(74px + var(--safe-t)); z-index: 21; border-radius: 14px; padding: 7px 13px; display: flex; align-items: center; gap: 10px; pointer-events: none; opacity: 0; transform: translate(-50%, -10px); transition: opacity .3s, transform .4s cubic-bezier(.22, 1, .36, 1); max-width: min(460px, 90vw); }
+#toast.show { opacity: .94; transform: translate(-50%, 0); }
+#toast.top { top: calc(130px + var(--safe-t)); }
+#toastYear { font-family: var(--mono); font-weight: 800; font-size: 12.5px; padding: 4px 8px; border-radius: 9px; background: rgba(95, 212, 255, .15); border: 1px solid rgba(95, 212, 255, .35); color: #bfeaff; white-space: nowrap; }
 #toast.warn #toastYear { background: rgba(196, 139, 255, .16); border-color: rgba(196, 139, 255, .4); color: #e5d0ff; }
-#toastTitle { font-size: 13px; font-weight: 600; }
-#toastSub { font-size: 11px; color: #a5b1c2; margin-top: 2px; }
+#toastTitle { font-size: 12px; font-weight: 600; line-height: 1.25; }
+#toastSub { font-size: 10.5px; color: #a5b1c2; margin-top: 1px; line-height: 1.25; }
 
 #intro { position: fixed; left: 18px; right: 18px; bottom: calc(10.5vh + var(--safe-b)); z-index: 30; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; gap: 12px; }
 #introCap { border-radius: 16px; padding: 10px 15px; max-width: 480px; }
@@ -176,4 +177,9 @@ h1 span.red { color: var(--red); }
   #hint { display: none; }
   .row { gap: 10px; padding: 8px 10px; }
   .hud-right { flex-wrap: wrap; justify-content: flex-end; }
+  #toast { top: calc(114px + var(--safe-t)); padding: 6px 10px; gap: 8px; }
+  #toast.top { top: calc(128px + var(--safe-t)); }
+  #toastYear { font-size: 11.5px; padding: 3px 7px; }
+  #toastTitle { font-size: 11.5px; }
+  #toastSub { font-size: 10px; }
 }

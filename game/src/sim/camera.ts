@@ -72,16 +72,20 @@ export function updatePlayCamera(dt: number): void {
 
   if (G.trainBonus.active) {
     const B = G.trainBonus;
-    camTmp.set(B.pos.x * 0.58, B.pos.y + 4.2, B.pos.z + 18.5);
-    camera.position.x = U.damp(camera.position.x, camTmp.x, 6, dt) + noise1(t * 25) * sh * 0.9;
-    camera.position.y = U.damp(camera.position.y, camTmp.y, 6, dt) + noise1(t * 27 + 9) * sh * 0.9;
+    const boost = Math.max(0, B.speedMult - 1);
+    const rumble = boost * 0.14;
+    camTmp.set(B.pos.x * 0.58, B.pos.y + 4.2, B.pos.z + 18.5 + boost * 2.4);
+    camera.position.x =
+      U.damp(camera.position.x, camTmp.x, 6, dt) + noise1(t * 25) * (sh * 0.9 + rumble);
+    camera.position.y =
+      U.damp(camera.position.y, camTmp.y, 6, dt) + noise1(t * 27 + 9) * (sh * 0.9 + rumble);
     camera.position.z = U.damp(camera.position.z, camTmp.z, 6, dt);
     lookTmp.set(B.pos.x * 0.88, B.pos.y + 1.5, B.pos.z - 28);
     camLook.lerp(lookTmp, 1 - Math.exp(-6 * dt));
     camera.lookAt(camLook);
     camera.rotateZ(noise1(t * 19 + 3) * sh * 0.035);
     G.fovKick = U.damp(G.fovKick, 0, 4, dt);
-    const cosmicFov = (viewport.W < viewport.H ? 68 : 58) + G.fovKick;
+    const cosmicFov = (viewport.W < viewport.H ? 68 : 58) + boost * 13 + G.fovKick;
     camera.fov = U.damp(camera.fov, cosmicFov, 5, dt);
     camera.updateProjectionMatrix();
     return;

@@ -106,13 +106,14 @@ export function renderMenu(kind: 'title' | 'over'): void {
 }
 
 let toastTimer = 0;
-export function showToast(year: string, title: string, sub: string, warn = false): void {
+export function showToast(year: string, title: string, sub: string, warn = false, top = false): void {
   $('toastYear').textContent = year;
   $('toastTitle').textContent = title;
   $('toastSub').textContent = sub;
   $('toast').classList.toggle('warn', warn);
+  $('toast').classList.toggle('top', top);
   $('toast').classList.add('show');
-  toastTimer = 3.4;
+  toastTimer = top ? 2.3 : 2.6;
 }
 
 export function tickToast(dt: number): void {
@@ -205,32 +206,78 @@ export function drawOverlay(): void {
     }
     if (G.trainBonus.active) {
       const B = G.trainBonus;
-      const tierCol = B.logs >= 5 ? '#ff6b8b' : B.logs >= 3 ? '#fb923c' : B.logs >= 1 ? '#fde047' : '#c48bff';
-      fxc.strokeStyle = 'rgba(155, 92, 255, 0.36)';
-      fxc.lineWidth = 10;
+      const tierCol = B.overdrive
+        ? '#ff4560'
+        : B.logs >= 5
+          ? '#ff6b8b'
+          : B.logs >= 3
+            ? '#fb923c'
+            : B.logs >= 1
+              ? '#fde047'
+              : '#c48bff';
+      fxc.strokeStyle = B.overdrive
+        ? `rgba(255, 69, 96, ${0.42 + Math.sin(G.t * 14) * 0.16})`
+        : 'rgba(155, 92, 255, 0.36)';
+      fxc.lineWidth = B.overdrive ? 12 : 10;
       fxc.strokeRect(0, 0, W, H);
+
+      if (B.overdrive) {
+        // Hyperspace radial speed streaks around viewport perimeter
+        fxc.save();
+        fxc.strokeStyle = 'rgba(255, 130, 145, 0.28)';
+        fxc.lineWidth = 1.6;
+        const cx0 = W * 0.5;
+        const cy0 = H * 0.5;
+        const maxR = Math.hypot(cx0, cy0);
+        for (let i = 0; i < 14; i++) {
+          const ang = (i / 14) * Math.PI * 2 + Math.sin(G.t * 4 + i) * 0.06;
+          const phase = (G.t * 2.8 + i * 0.37) % 1;
+          const r0 = maxR * (0.58 + phase * 0.24);
+          const r1 = maxR * (0.78 + phase * 0.28);
+          fxc.beginPath();
+          fxc.moveTo(cx0 + Math.cos(ang) * r0, cy0 + Math.sin(ang) * r0);
+          fxc.lineTo(cx0 + Math.cos(ang) * r1, cy0 + Math.sin(ang) * r1);
+          fxc.stroke();
+        }
+        fxc.restore();
+      }
 
       const cw = Math.min(330, W - 32);
       const cx = (W - cw) * 0.5;
       const cy = 66;
-      fxc.fillStyle = 'rgba(10, 12, 24, 0.78)';
-      fxc.strokeStyle = 'rgba(196, 139, 255, 0.48)';
-      fxc.lineWidth = 1.4;
+      fxc.fillStyle = B.overdrive ? 'rgba(26, 8, 16, 0.82)' : 'rgba(10, 12, 24, 0.78)';
+      fxc.strokeStyle = B.overdrive ? 'rgba(255, 93, 115, 0.75)' : 'rgba(196, 139, 255, 0.48)';
+      fxc.lineWidth = B.overdrive ? 1.8 : 1.4;
       fxc.beginPath();
       fxc.roundRect(cx, cy, cw, 56, 14);
       fxc.fill();
       fxc.stroke();
 
-      label(cx + 14, cy + 20, LORE_CONFIG.overlayLabels.bonusBannerTitle, '#e5d0ff', 11, 'left');
-      label(cx + cw - 14, cy + 20, `${Math.max(0, B.timeLeft).toFixed(1)} s`, '#7fe0ff', 12, 'right');
       label(
         cx + 14,
-        cy + 39,
-        `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs}`,
-        tierCol,
+        cy + 20,
+        B.overdrive
+          ? LORE_CONFIG.overlayLabels.bonusOverdriveTitle
+          : LORE_CONFIG.overlayLabels.bonusBannerTitle,
+        B.overdrive ? '#ff99a8' : '#e5d0ff',
         11,
         'left'
       );
+      label(
+        cx + cw - 14,
+        cy + 20,
+        `${Math.max(0, B.timeLeft).toFixed(1)} s`,
+        B.overdrive ? '#fde047' : '#7fe0ff',
+        12,
+        'right'
+      );
+      const logsText =
+        !B.overdrive && B.redLogs > 0
+          ? `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs} (${B.redLogs}/3 ROJOS)`
+          : B.overdrive
+            ? `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs} · ×1.85 VEL`
+            : `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs}`;
+      label(cx + 14, cy + 39, logsText, tierCol, 11, 'left');
       label(
         cx + cw - 14,
         cy + 39,
@@ -262,16 +309,13 @@ export function drawOverlay(): void {
           );
         }
       }
-      label(
-        W / 2,
-        H - 72,
-        G.inputMode === 'touch'
-          ? LORE_CONFIG.overlayLabels.bonusFlightHintTouch
-          : LORE_CONFIG.overlayLabels.bonusFlightHint,
-        '#cbd5e1',
-        11,
-        'center'
-      );
+      if (toastTimer <= 0) {
+        const hintText =
+          G.inputMode === 'touch'
+            ? LORE_CONFIG.overlayLabels.bonusFlightHintTouch
+            : LORE_CONFIG.overlayLabels.bonusFlightHint;
+        label(W / 2, cy + 74, hintText, '#cbd5e1', W < 460 ? 10 : 11, 'center');
+      }
     }
     for (const d of G.drones) {
       toScreen(d.pos, 1.1, S1);
@@ -403,6 +447,38 @@ export function drawOverlay(): void {
           : boilerActive
             ? boilerCol
             : '#7fe0ff';
+    if (inter) {
+      const gx = Math.sin(G.t * 47) * 5.5;
+      const gy = Math.cos(G.t * 53) * 3.5;
+      fxc.save();
+      fxc.globalAlpha = 0.55;
+      fxc.lineWidth = 1.5;
+      fxc.strokeStyle = '#5fd4ff';
+      fxc.beginPath();
+      fxc.arc(r.x - gx, r.y - gy, 15, 0, Math.PI * 2);
+      fxc.stroke();
+      fxc.strokeStyle = '#ff5d73';
+      fxc.beginPath();
+      fxc.arc(r.x + gx, r.y + gy, 15, 0, Math.PI * 2);
+      fxc.stroke();
+      // Electric EMP static sparks around reticle
+      for (let s = 0; s < 3; s++) {
+        const ang = G.t * 9 + s * 2.1 + Math.sin(G.t * 31 + s) * 0.8;
+        const r0 = 17;
+        const r1 = 26 + ((s * 7 + Math.floor(G.t * 24)) % 10);
+        const mx = r.x + Math.cos(ang + 0.14) * ((r0 + r1) * 0.5);
+        const my = r.y + Math.sin(ang - 0.14) * ((r0 + r1) * 0.5);
+        fxc.strokeStyle = s === 0 ? '#7fe0ff' : '#ff6b8b';
+        fxc.globalAlpha = 0.78;
+        fxc.lineWidth = 1.4;
+        fxc.beginPath();
+        fxc.moveTo(r.x + Math.cos(ang) * r0, r.y + Math.sin(ang) * r0);
+        fxc.lineTo(mx, my);
+        fxc.lineTo(r.x + Math.cos(ang + 0.08) * r1, r.y + Math.sin(ang + 0.08) * r1);
+        fxc.stroke();
+      }
+      fxc.restore();
+    }
     fxc.save();
     fxc.translate(r.x, r.y);
     if (touchStandby) fxc.globalAlpha = 0.45;
@@ -454,10 +530,20 @@ export function drawOverlay(): void {
     }
     let retLblY = r.y + 44;
     if (inter) {
-      for (let i = 0; i < 6; i++) {
+      const pulse = 0.24 + Math.sin(G.t * 18) * 0.12;
+      fxc.strokeStyle = `rgba(255,93,115,${pulse})`;
+      fxc.lineWidth = 8;
+      fxc.strokeRect(0, 0, W, H);
+      // Chromatic CRT / VHS horizontal signal-tear bands
+      for (let i = 0; i < 5; i++) {
         const y = Math.random() * H;
-        fxc.fillStyle = `rgba(255,${Math.random() < 0.5 ? 93 : 255},115,${0.04 + Math.random() * 0.06})`;
-        fxc.fillRect(0, y, W, 1 + Math.random() * 3);
+        const h = 1.5 + Math.random() * 3.5;
+        const segW = W * (0.28 + Math.random() * 0.55);
+        const segX = Math.random() * (W - segW);
+        fxc.fillStyle = `rgba(255,93,115,${0.12 + Math.random() * 0.14})`;
+        fxc.fillRect(segX, y, segW, h);
+        fxc.fillStyle = `rgba(95,212,255,${0.09 + Math.random() * 0.11})`;
+        fxc.fillRect(segX + 5, y + 1, segW * 0.85, Math.max(1, h - 1));
       }
       label(r.x, retLblY, LORE_CONFIG.overlayLabels.interference, '#ff8c9c', 10, 'center');
       retLblY += 14;
@@ -486,6 +572,23 @@ export function drawOverlay(): void {
     }
 
     let statusY = H - 70;
+    const statusSize = W < 460 ? 10 : 11;
+    if (inter) {
+      label(
+        W / 2,
+        statusY,
+        fmt(LORE_CONFIG.overlayLabels.interferenceHud, { sec: G.interference.toFixed(1) }),
+        '#ff8c9c',
+        statusSize,
+        'center'
+      );
+      const iw = Math.min(200, W - 48);
+      fxc.fillStyle = 'rgba(255,255,255,0.12)';
+      fxc.fillRect(W / 2 - iw / 2, statusY + 6, iw, 3);
+      fxc.fillStyle = '#ff5d73';
+      fxc.fillRect(W / 2 - iw / 2, statusY + 6, iw * U.clamp(G.interference / 2.6, 0, 1), 3);
+      statusY -= 24;
+    }
     if (G.slowMo > 0) {
       fxc.strokeStyle = 'rgba(127,224,255,0.28)';
       fxc.lineWidth = 8;
@@ -495,7 +598,7 @@ export function drawOverlay(): void {
         statusY,
         fmt(LORE_CONFIG.overlayLabels.slowMoHud, { sec: G.slowMo.toFixed(1) }),
         '#9fe3ff',
-        11,
+        statusSize,
         'center'
       );
       statusY -= 22;
@@ -506,7 +609,7 @@ export function drawOverlay(): void {
         statusY,
         fmt(LORE_CONFIG.overlayLabels.inversionHud, { sec: G.inversion.toFixed(1) }),
         '#f0abfc',
-        11,
+        statusSize,
         'center'
       );
       statusY -= 22;
@@ -517,7 +620,7 @@ export function drawOverlay(): void {
         statusY,
         fmt(LORE_CONFIG.overlayLabels.paradoxHud, { sec: G.paradoxDelay.toFixed(1) }),
         '#fcd34d',
-        11,
+        statusSize,
         'center'
       );
       statusY -= 22;
@@ -534,7 +637,7 @@ export function drawOverlay(): void {
         statusY,
         fmt(bTpl, { sec: G.superBoiler.timeLeft.toFixed(1) }),
         boilerCol,
-        11,
+        statusSize,
         'center'
       );
       const bw = 220;

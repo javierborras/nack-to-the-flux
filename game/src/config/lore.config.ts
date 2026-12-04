@@ -151,6 +151,8 @@ export interface GameLoreConfig {
     trainBonusMissSub: string;
     trainBonusRandomTitle: string;
     trainBonusRandomSub: string;
+    trainOverdriveTitle: string;
+    trainOverdriveSub: string;
   };
   popups: {
     escape88: string;
@@ -170,6 +172,7 @@ export interface GameLoreConfig {
     superLogYellow: string;
     superLogOrange: string;
     superLogRed: string;
+    superLogOverdrive: string;
     shieldBlocked: string;
     boilerDouble: string;
     boilerCellRestored: string;
@@ -184,6 +187,7 @@ export interface GameLoreConfig {
     avoidInverter: string;
     avoidAlmanac: string;
     interference: string;
+    interferenceHud: string;
     inversionTag: string;
     paradoxTag: string;
     inversionHud: string;
@@ -194,6 +198,7 @@ export interface GameLoreConfig {
     newspaperTag: string;
     ghostTrainTag: string;
     bonusBannerTitle: string;
+    bonusOverdriveTitle: string;
     bonusFlightHint: string;
     bonusFlightHintTouch: string;
     touchStandby: string;
@@ -367,6 +372,8 @@ export const LORE_CONFIG: GameLoreConfig = {
     trainBonusMissSub: 'No atravesaste anillos temporales esta vez',
     trainBonusRandomTitle: '¡Portal Cósmico Aleatorio!',
     trainBonusRandomSub: 'Pilota la locomotora por los anillos del cosmos para cargar Super Leños',
+    trainOverdriveTitle: '¡SUPER IMPULSO DE PRESTOLEÑOS!',
+    trainOverdriveSub: '3 Prestoleños Rojos · ¡Tiempo reiniciado e hipervelocidad!',
   },
   popups: {
     escape88: '88 MPH · SALTO TEMPORAL',
@@ -386,6 +393,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     superLogYellow: 'SUPER LEÑO #{n} · AMARILLO · +{bonus}',
     superLogOrange: 'SUPER LEÑO #{n} · NARANJA · +{bonus}',
     superLogRed: 'SUPER LEÑO #{n} · ROJO · +{bonus}',
+    superLogOverdrive: '¡SUPER IMPULSO! · +1200 · TIEMPO REINICIADO',
     shieldBlocked: 'ESCUDO CALDERA · +{bonus}',
     boilerDouble: 'CALDERA ×2',
     boilerCellRestored: 'SUPER CALDERA · +1 CELDA',
@@ -399,7 +407,8 @@ export const LORE_CONFIG: GameLoreConfig = {
     avoidDrone: 'EVITAR DRON',
     avoidInverter: 'INVERSIÓN TEMPORAL',
     avoidAlmanac: 'EVITAR ALMANAQUE',
-    interference: 'INTERFERENCIA',
+    interference: 'INTERFERENCIA EMP',
+    interferenceHud: 'INTERFERENCIA EMP · MIRA INESTABLE · {sec} s',
     inversionTag: 'MIRA INVERTIDA',
     paradoxTag: 'DELAY TEMPORAL',
     inversionHud: 'INVERSIÓN TEMPORAL · CONTROLES INVERTIDOS · {sec} s',
@@ -410,8 +419,9 @@ export const LORE_CONFIG: GameLoreConfig = {
     newspaperTag: 'PERIÓDICO {count}/3',
     ghostTrainTag: 'SUPER LEÑO #{next} · FIJAR',
     bonusBannerTitle: 'VUELO CÓSMICO · ANILLOS TEMPORALES',
+    bonusOverdriveTitle: 'SUPER IMPULSO · PRESTOLEÑOS',
     bonusFlightHint: 'Mueve el cursor o flechas para pilotar el tren por los anillos',
-    bonusFlightHintTouch: 'Desliza en pantalla como un trackpad para pilotar el tren por los anillos',
+    bonusFlightHintTouch: 'Desliza para pilotar el tren por los anillos',
     touchStandby: 'DESLIZA PARA APUNTAR',
     cosmicRingTag: 'ANILLO #{next}',
     bonusLogsLabel: 'SUPER LEÑOS',
