@@ -3,6 +3,7 @@ import { type EraConfig } from '../config/lore.config';
 import { U } from '../core/math';
 import { BASE_ERA } from '../core/state';
 import { createHillValley1985Landscape } from './landscapes/hillValley1985';
+import { createHillValley2015Landscape } from './landscapes/hillValley2015';
 import { createWestern1885Landscape, type EraLandscape } from './landscapes/western1885';
 import { renderer, scene } from './renderer';
 import { BACKDROPS, TEX } from './textures';
@@ -315,9 +316,14 @@ const hillValley1985 = createHillValley1985Landscape();
 hillValley1985.group.visible = false;
 world.add(hillValley1985.group);
 
+const hillValley2015 = createHillValley2015Landscape();
+hillValley2015.group.visible = false;
+world.add(hillValley2015.group);
+
 const eraLandscapes: Partial<Record<EraConfig['landmarkType'], EraLandscape>> = {
   canyon_viaduct: western1885,
   commercial_plaza: hillValley1985,
+  elevated_neon: hillValley2015,
 };
 
 let activeLandscape: EraLandscape | null = null;

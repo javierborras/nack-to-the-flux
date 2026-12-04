@@ -57,6 +57,34 @@ export interface MenuTipConfig {
   color: string;
 }
 
+export interface World2015LoreConfig {
+  noLanding: string;
+  welcomeTop: string;
+  welcomeMain: string;
+  welcomeSub: string;
+  welcomeRule: string;
+  courthouseMall: string;
+  courthouseSub: string;
+  cafe80s: string;
+  cafe80sSub: string;
+  cafe80sBlade: string;
+  blastPast: string;
+  blastPastSub: string;
+  blastBlade: string;
+  goldieHover: string;
+  goldieHoverSub: string;
+  statlerHover: string;
+  statlerHoverSub: string;
+  texaco: string;
+  texacoSub: string;
+  holomax: string;
+  jawsTitle: string;
+  jawsSub: string;
+  bank2015: string;
+  fusionCorp: string;
+  skywayTag: string;
+}
+
 export interface GameLoreConfig {
   appTitle: string;
   subtitleBadge: string;
@@ -226,6 +254,12 @@ export interface GameLoreConfig {
     exposure: string;
     grain: string;
     rainDensity: string;
+    holomaxMode: string;
+    holomaxOptions: {
+      full: string;
+      subtle: string;
+      off: string;
+    };
     gameplayFolder: string;
     powerBase: string;
     lockTime: string;
@@ -254,6 +288,7 @@ export interface GameLoreConfig {
   };
   storagePrefix: string;
   baseEraId: string;
+  world2015: World2015LoreConfig;
   eras: EraConfig[];
   introActs: [IntroActConfig, IntroActConfig, IntroActConfig, IntroActConfig];
 }
@@ -447,6 +482,12 @@ export const LORE_CONFIG: GameLoreConfig = {
     exposure: 'Exposición',
     grain: 'Grano de película',
     rainDensity: 'Densidad de lluvia',
+    holomaxMode: 'Holograma Holomax (2015)',
+    holomaxOptions: {
+      full: 'Completo (Tiburón)',
+      subtle: 'Sutil (Fachada)',
+      off: 'Apagado',
+    },
     gameplayFolder: 'Jugabilidad',
     powerBase: 'Potencia base (mph/s)',
     lockTime: 'Tiempo de fijación (s)',
@@ -475,6 +516,33 @@ export const LORE_CONFIG: GameLoreConfig = {
   },
   storagePrefix: 'fluxchase.v3.',
   baseEraId: '2026_horizon',
+  world2015: {
+    noLanding: 'NO LANDING',
+    welcomeTop: 'WELCOME TO',
+    welcomeMain: 'HILL VALLEY 2015',
+    welcomeSub: '"A Nice Place To Hover"',
+    welcomeRule: 'SKYWAY ALTITUDE ENFORCED · NO GROUND LANDING',
+    courthouseMall: 'COURTHOUSE MALL',
+    courthouseSub: 'CIVIC ATRIUM & HOVER PLAZA',
+    cafe80s: "CAFE 80'S",
+    cafe80sSub: 'RETRO DINER · AUTO-CHEF',
+    cafe80sBlade: '80s',
+    blastPast: 'BLAST FROM THE PAST',
+    blastPastSub: '20TH CENTURY ANTIQUES',
+    blastBlade: 'BLAST',
+    goldieHover: 'GOLDIE WILSON III',
+    goldieHoverSub: 'HOVER CONVERSION SYSTEMS',
+    statlerHover: 'STATLER PONTIAC',
+    statlerHoverSub: '2015 HOVER SHOWROOM',
+    texaco: 'TEXACO',
+    texacoSub: 'AUTOMATED HOVER SERVICE',
+    holomax: 'HOLOMAX',
+    jawsTitle: 'JAWS 19',
+    jawsSub: "THIS TIME IT'S REALLY REALLY PERSONAL",
+    bank2015: 'BANK OF AMERICA · 2015',
+    fusionCorp: 'FUSION HOME ENERGETICS',
+    skywayTag: 'HV-2015',
+  },
   eras: [
     {
       id: '1885',
@@ -600,29 +668,29 @@ export const LORE_CONFIG: GameLoreConfig = {
       id: '2015_neon',
       year: '2015',
       dateLabel: 'OCT 21 2015 · 16:29',
-      place: 'Autopista Elevada Neón',
-      title: 'Metrópolis Neón',
-      event: 'Metrópolis nocturna cian y magenta con carriles de tráfico aéreo',
+      place: 'Hill Valley 2015',
+      title: 'Plaza Courthouse Mall · 2015',
+      event: 'Tarde nublada post-lluvia (16:29), Courthouse Mall, estanque, cine Holomax y tráfico aéreo',
       landmarkType: 'elevated_neon',
       palette: {
-        skyTop: 0x060314,
-        skyBot: 0x2c124a,
-        fog: 0x190c30,
-        fogDensity: 0.0122,
+        skyTop: 0x6d87a6,
+        skyBot: 0xcad6e3,
+        fog: 0xbac8d8,
+        fogDensity: 0.0026,
         window: 0x67e8f9,
-        lamp: 0xf472b6,
-        ambient: 0x4c2d73,
-        moon: 0.7,
-        rain: 0.85,
-        stars: 0.12,
-        wet: 1.0,
-        grade: [1.02, 0.95, 1.08],
+        lamp: 0x38bdf8,
+        ambient: 0xb8c9dc,
+        moon: 1.55,
+        rain: 0.06,
+        stars: 0.0,
+        wet: 0.95,
+        grade: [1.0, 1.01, 1.04],
       },
       backdrop: {
-        far: '#22103b',
-        near: '#0c0518',
-        lit: '#f472b6',
-        haze: 'rgba(110, 35, 145, 0.48)',
+        far: '#798da2',
+        near: '#556867',
+        lit: '#67e8f9',
+        haze: 'rgba(186, 200, 216, 0.46)',
         accent: '#22d3ee',
       },
     },

@@ -19,9 +19,11 @@ export const ERAS: readonly EraConfig[] = LORE_CONFIG.eras;
 const resolvedBase = ERAS.findIndex((e) => e.id === LORE_CONFIG.baseEraId);
 export const BASE_ERA = resolvedBase >= 0 ? resolvedBase : ERAS.length - 1;
 
-export const unlocked = new Set<string>(Store.get<string[]>('unlocked', [ERAS[BASE_ERA].id, '1885']));
+export const unlocked = new Set<string>(Store.get<string[]>('unlocked', [ERAS[BASE_ERA].id, '1885', '1985_plaza', '2015_neon']));
 unlocked.add(ERAS[BASE_ERA].id);
 unlocked.add('1885');
+unlocked.add('1985_plaza');
+unlocked.add('2015_neon');
 
 export type LockTarget = 'car' | 'train' | PowerupEntity | NewspaperEntity | null;
 export type HazardKind = '' | 'drone' | 'almanac' | 'inverter';

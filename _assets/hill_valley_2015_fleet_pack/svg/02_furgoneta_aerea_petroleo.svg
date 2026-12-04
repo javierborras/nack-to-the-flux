@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" width="360" height="180">
+  <defs>
+    <linearGradient id="c02-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1f7a7a"/>
+      <stop offset="50%" stop-color="#115e59"/>
+      <stop offset="100%" stop-color="#083344"/>
+    </linearGradient>
+    <linearGradient id="c02-base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="c02-glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="40%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <radialGradient id="c02-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a5f3fc" stop-opacity="0.9"/>
+      <stop offset="45%" stop-color="#14b8a6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="c02-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <g id="hover-glow">
+    <ellipse cx="108" cy="147" rx="34" ry="10" fill="url(#c02-glow)" filter="url(#c02-blur)"/>
+    <ellipse cx="256" cy="147" rx="34" ry="10" fill="url(#c02-glow)" filter="url(#c02-blur)"/>
+  </g>
+
+  <g id="chassis">
+    <!-- Antena trasera -->
+    <line x1="274" y1="45" x2="280" y2="30" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Portaequipajes / modulo de techo -->
+    <path d="M 122,45 L 284,45 L 290,51 L 116,51 Z" fill="#1e293b"/>
+    <rect x="192" y="40" width="42" height="5" rx="2" fill="#334155"/>
+
+    <!-- Carroceria utilitaria alta -->
+    <path d="M 56,118 L 56,102 C 58,72 78,50 116,49 L 284,49 C 300,49 308,58 309,74 L 311,118 Z" fill="url(#c02-body)" stroke="#042f2e" stroke-width="1.3"/>
+
+    <!-- Parabrisas y ventanilla delantera -->
+    <path d="M 68,94 C 72,72 86,61 108,61 L 146,61 L 146,94 Z" fill="url(#c02-glass)" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="75,92 86,65 112,65 94,92" fill="#475569" opacity="0.28"/>
+
+    <!-- Ventanilla lateral central -->
+    <rect x="158" y="61" width="74" height="33" rx="4" fill="url(#c02-glass)" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="163,91 174,64 195,64 179,91" fill="#475569" opacity="0.25"/>
+
+    <!-- Panel de rejilla trasera -->
+    <rect x="244" y="62" width="54" height="28" rx="4" fill="#0b3b3c" stroke="#042f2e" stroke-width="1.4"/>
+    <line x1="251" y1="69" x2="291" y2="69" stroke="#2dd4bf" stroke-width="1.5" opacity="0.35"/>
+    <line x1="251" y1="76" x2="291" y2="76" stroke="#2dd4bf" stroke-width="1.5" opacity="0.35"/>
+    <line x1="251" y1="83" x2="291" y2="83" stroke="#2dd4bf" stroke-width="1.5" opacity="0.35"/>
+
+    <!-- Lineas de puertas y manijas -->
+    <line x1="152" y1="60" x2="152" y2="118" stroke="#042f2e" stroke-width="1.4"/>
+    <line x1="238" y1="60" x2="238" y2="118" stroke="#042f2e" stroke-width="1.4"/>
+    <rect x="139" y="99" width="9" height="3" rx="1.2" fill="#0f172a"/>
+    <rect x="158" y="99" width="9" height="3" rx="1.2" fill="#0f172a"/>
+
+    <!-- Franja amarilla utilitaria -->
+    <rect x="57" y="106" width="253" height="4" fill="#ca8a04"/>
+
+    <!-- Faldon inferior oscuro -->
+    <polygon points="52,118 314,118 308,133 59,133" fill="url(#c02-base)" stroke="#020617" stroke-width="1.2"/>
+
+    <!-- Modulos propulsores rectangulares -->
+    <rect x="82" y="120" width="52" height="16" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+    <line x1="92" y1="125" x2="124" y2="125" stroke="#475569" stroke-width="1.4"/>
+    <line x1="92" y1="129" x2="124" y2="129" stroke="#475569" stroke-width="1.4"/>
+
+    <rect x="230" y="120" width="52" height="16" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+    <line x1="240" y1="125" x2="272" y2="125" stroke="#475569" stroke-width="1.4"/>
+    <line x1="240" y1="129" x2="272" y2="129" stroke="#475569" stroke-width="1.4"/>
+  </g>
+
+  <g id="thrusters">
+    <!-- Baliza ambar de techo -->
+    <rect x="134" y="39" width="18" height="6" rx="2.5" fill="#f59e0b"/>
+    <rect x="137" y="40" width="12" height="2.5" rx="1" fill="#fef08a"/>
+    <!-- Punta de antena y luz de posicion -->
+    <circle cx="280" cy="29" r="2.2" fill="#ef4444"/>
+    <circle cx="307" cy="54" r="2.2" fill="#ef4444"/>
+    <!-- Faro delantero y guiño -->
+    <rect x="54" y="95" width="9" height="8" rx="2" fill="#f0fdfa"/>
+    <rect x="55" y="111" width="9" height="3.5" rx="1" fill="#f59e0b"/>
+    <!-- Luz trasera -->
+    <rect x="306" y="93" width="6" height="13" rx="1.5" fill="#ef4444"/>
+    <!-- Boquillas emisivas rectangulares -->
+    <rect x="88" y="133" width="40" height="4.5" rx="2" fill="#083344" stroke="#22d3ee" stroke-width="1.6"/>
+    <rect x="93" y="134.2" width="30" height="2" rx="1" fill="#a5f3fc"/>
+    <rect x="236" y="133" width="40" height="4.5" rx="2" fill="#083344" stroke="#22d3ee" stroke-width="1.6"/>
+    <rect x="241" y="134.2" width="30" height="2" rx="1" fill="#a5f3fc"/>
+  </g>
+</svg>

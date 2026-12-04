@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" width="360" height="180">
+  <defs>
+    <linearGradient id="c07-white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="c07-glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <radialGradient id="c07-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="c07-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <g id="hover-glow">
+    <ellipse cx="106" cy="145" rx="32" ry="9" fill="url(#c07-glow)" filter="url(#c07-blur)"/>
+    <ellipse cx="254" cy="145" rx="32" ry="9" fill="url(#c07-glow)" filter="url(#c07-blur)"/>
+  </g>
+
+  <g id="chassis">
+    <!-- Carroceria blanca muy lisa y redondeada -->
+    <path d="M 38,108 C 40,90 66,79 112,75 L 154,55 C 186,47 232,49 266,64 L 312,82 C 326,88 330,100 326,114 L 314,124 L 58,124 C 44,124 37,117 38,108 Z" fill="url(#c07-white)" stroke="#64748b" stroke-width="1.1"/>
+
+    <!-- Vidrio panoramico oscuro continuo -->
+    <path d="M 116,78 L 156,57 C 188,50 230,52 260,66 L 278,80 L 116,82 Z" fill="url(#c07-glass)"/>
+    <path d="M 136,75 L 164,61 C 190,56 220,57 244,67 C 212,64 172,66 136,75 Z" fill="#94a3b8" opacity="0.25"/>
+
+    <!-- Linea de cintura sutil -->
+    <path d="M 46,100 Q 186,93 322,96" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+    <line x1="152" y1="82" x2="148" y2="119" stroke="#94a3b8" stroke-width="1"/>
+    <line x1="224" y1="82" x2="220" y2="119" stroke="#94a3b8" stroke-width="1"/>
+
+    <!-- Faldon oscuro -->
+    <polygon points="56,120 314,120 308,129 64,129" fill="#1e293b"/>
+
+    <!-- Tapas aerodinamicas blancas/gris -->
+    <path d="M 76,126 C 78,100 134,100 136,126 L 131,133 L 81,133 Z" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"/>
+    <path d="M 224,126 C 226,100 282,100 284,126 L 279,133 L 229,133 Z" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"/>
+  </g>
+
+  <g id="thrusters">
+    <!-- Tira de luz frontal horizontal -->
+    <polygon points="39,103 78,98 78,103 40,108" fill="#e0f2fe"/>
+    <polygon points="306,93 327,95 326,101 305,99" fill="#ef4444"/>
+    <ellipse cx="106" cy="133.5" rx="22" ry="3.5" fill="#083344" stroke="#38bdf8" stroke-width="1.8"/>
+    <ellipse cx="106" cy="133.5" rx="14" ry="1.8" fill="#e0f2fe"/>
+    <ellipse cx="254" cy="133.5" rx="22" ry="3.5" fill="#083344" stroke="#38bdf8" stroke-width="1.8"/>
+    <ellipse cx="254" cy="133.5" rx="14" ry="1.8" fill="#e0f2fe"/>
+  </g>
+</svg>

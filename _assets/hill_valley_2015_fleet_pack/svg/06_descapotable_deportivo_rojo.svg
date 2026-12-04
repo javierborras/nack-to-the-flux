@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" width="360" height="180">
+  <defs>
+    <linearGradient id="c06-red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f87171"/>
+      <stop offset="35%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <linearGradient id="c06-wheel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <radialGradient id="c06-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.9"/>
+      <stop offset="45%" stop-color="#06b6d4" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="c06-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <g id="hover-glow">
+    <ellipse cx="102" cy="146" rx="34" ry="9" fill="url(#c06-glow)" filter="url(#c06-blur)"/>
+    <ellipse cx="258" cy="146" rx="34" ry="9" fill="url(#c06-glow)" filter="url(#c06-blur)"/>
+  </g>
+
+  <g id="chassis">
+    <!-- Interior abierto / respaldos deportivos -->
+    <path d="M 152,86 L 166,68 L 178,68 L 174,86 Z" fill="#1e293b"/>
+    <path d="M 192,86 L 204,68 L 216,68 L 212,86 Z" fill="#1e293b"/>
+    <!-- Arco antivuelco trasero -->
+    <path d="M 222,86 C 228,68 242,68 248,86 Z" fill="none" stroke="#334155" stroke-width="4"/>
+
+    <!-- Parabrisas inclinado descapotable -->
+    <polygon points="104,88 134,63 144,63 120,88" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2"/>
+
+    <!-- Aleron trasero prominente (firma del modelo frente a Holomax) -->
+    <polygon points="296,84 306,66 314,66 306,84" fill="#991b1b"/>
+    <polygon points="286,62 332,60 334,67 288,69" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>
+
+    <!-- Carroceria baja descapotable -->
+    <path d="M 38,108 C 42,92 66,85 112,84 L 298,84 L 326,88 C 330,96 328,112 318,120 L 58,120 C 44,120 37,114 38,108 Z" fill="url(#c06-red)" stroke="#450a0a" stroke-width="1.2"/>
+    <path d="M 50,101 L 322,96" fill="none" stroke="#fecaca" stroke-width="1.8" opacity="0.45"/>
+
+    <!-- Corte de puerta -->
+    <path d="M 142,85 L 140,118 L 222,118 L 224,85" fill="none" stroke="#7f1d1d" stroke-width="1.2"/>
+    <rect x="200" y="92" width="11" height="2.8" rx="1.2" fill="#111827"/>
+
+    <!-- Zocalo oscuro -->
+    <polygon points="52,119 316,119 310,127 60,127" fill="#0f172a"/>
+
+    <!-- Llantas lenticulares rojas solidas convertidas a hover -->
+    <path d="M 74,126 C 74,97 130,97 130,126 L 126,133 L 78,133 Z" fill="#111827" stroke="#334155" stroke-width="1.2"/>
+    <path d="M 81,123 C 81,103 123,103 123,123 Z" fill="url(#c06-wheel)"/>
+    <path d="M 230,126 C 230,97 286,97 286,126 L 282,133 L 234,133 Z" fill="#111827" stroke="#334155" stroke-width="1.2"/>
+    <path d="M 237,123 C 237,103 279,103 279,123 Z" fill="url(#c06-wheel)"/>
+  </g>
+
+  <g id="thrusters">
+    <polygon points="41,103 65,98 63,104 42,108" fill="#e0f2fe"/>
+    <polygon points="312,89 327,91 325,98 310,96" fill="#ff2a2a"/>
+    <ellipse cx="102" cy="133.5" rx="22" ry="3.5" fill="#083344" stroke="#22d3ee" stroke-width="1.8"/>
+    <ellipse cx="102" cy="133.5" rx="15" ry="1.8" fill="#a5f3fc"/>
+    <ellipse cx="258" cy="133.5" rx="22" ry="3.5" fill="#083344" stroke="#22d3ee" stroke-width="1.8"/>
+    <ellipse cx="258" cy="133.5" rx="15" ry="1.8" fill="#a5f3fc"/>
+  </g>
+</svg>
