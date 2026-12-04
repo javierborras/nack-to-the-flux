@@ -243,7 +243,7 @@ function createCosmicEnvironment() {
       speedMult = 1
     ): void {
       const boostFactor = Math.max(0, speedMult - 1);
-      const trailScale = 0.045 * (1 + boostFactor * 1.45);
+      const trailScale = 0.045 * (1 + Math.min(3.5, boostFactor * 1.45));
       // Advance warp starstream
       for (let i = 0; i < STAR_COUNT; i++) {
         const d = i * 4;
@@ -277,7 +277,7 @@ function createCosmicEnvironment() {
       const ringSpeed = 60 * (1 + boostFactor * 0.78);
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
-        spawnTimer = 1.25 / (1 + boostFactor * 0.65);
+        spawnTimer = Math.max(0.36, 1.25 / (1 + boostFactor * 0.65));
         spawnRingAt(-190);
       }
 
@@ -285,6 +285,7 @@ function createCosmicEnvironment() {
       for (let i = 0; i < rings.length; i++) {
         const r = rings[i];
         if (!r.active) continue;
+        const prevZ = r.pos.z;
         r.pos.z += ringSpeed * dt;
         r.group.position.copy(r.pos);
 
@@ -304,7 +305,7 @@ function createCosmicEnvironment() {
         r.inner.rotation.z -= dt * 2.3;
         r.logCore.rotation.y += dt * 3.4;
 
-        if (r.pos.z >= trainPos.z - 2.5 && r.pos.z <= trainPos.z + 4.5) {
+        if (r.pos.z >= trainPos.z - 2.5 && prevZ <= trainPos.z + 4.5) {
           const dist = Math.hypot(r.pos.x - trainPos.x, r.pos.y - (trainPos.y + 1.8));
           if (dist < 5.1) {
             r.hit = true;

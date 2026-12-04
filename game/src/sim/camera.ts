@@ -73,8 +73,8 @@ export function updatePlayCamera(dt: number): void {
   if (G.trainBonus.active) {
     const B = G.trainBonus;
     const boost = Math.max(0, B.speedMult - 1);
-    const rumble = boost * 0.14;
-    camTmp.set(B.pos.x * 0.58, B.pos.y + 4.2, B.pos.z + 18.5 + boost * 2.4);
+    const rumble = Math.min(0.28, boost * 0.12);
+    camTmp.set(B.pos.x * 0.58, B.pos.y + 4.2, B.pos.z + 18.5 + Math.min(4.2, boost * 2.0));
     camera.position.x =
       U.damp(camera.position.x, camTmp.x, 6, dt) + noise1(t * 25) * (sh * 0.9 + rumble);
     camera.position.y =
@@ -85,7 +85,7 @@ export function updatePlayCamera(dt: number): void {
     camera.lookAt(camLook);
     camera.rotateZ(noise1(t * 19 + 3) * sh * 0.035);
     G.fovKick = U.damp(G.fovKick, 0, 4, dt);
-    const cosmicFov = (viewport.W < viewport.H ? 68 : 58) + boost * 13 + G.fovKick;
+    const cosmicFov = Math.min(96, (viewport.W < viewport.H ? 68 : 58) + Math.min(24, boost * 11) + G.fovKick);
     camera.fov = U.damp(camera.fov, cosmicFov, 5, dt);
     camera.updateProjectionMatrix();
     return;

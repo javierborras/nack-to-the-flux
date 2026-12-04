@@ -35,12 +35,12 @@ export interface EraConfig {
   title: string;
   event: string;
   landmarkType:
-    | 'canyon_viaduct'
-    | 'suburban_night'
-    | 'civic_storm'
-    | 'commercial_plaza'
-    | 'elevated_neon'
-    | 'horizon_stable';
+  | 'canyon_viaduct'
+  | 'suburban_night'
+  | 'civic_storm'
+  | 'commercial_plaza'
+  | 'elevated_neon'
+  | 'horizon_stable';
   palette: EraPaletteConfig;
   backdrop: EraBackdropColors;
 }
@@ -372,8 +372,8 @@ export const LORE_CONFIG: GameLoreConfig = {
     trainBonusMissSub: 'No atravesaste anillos temporales esta vez',
     trainBonusRandomTitle: '¡Portal Cósmico Aleatorio!',
     trainBonusRandomSub: 'Pilota la locomotora por los anillos del cosmos para cargar Super Leños',
-    trainOverdriveTitle: '¡SUPER IMPULSO DE PRESTOLEÑOS!',
-    trainOverdriveSub: '3 Prestoleños Rojos · ¡Tiempo reiniciado e hipervelocidad!',
+    trainOverdriveTitle: '¡SUPER IMPULSO NV.{level}!',
+    trainOverdriveSub: '3 Prestoleños Rojos · Tiempo reiniciado · Vel. ×{mult}',
   },
   popups: {
     escape88: '88 MPH · SALTO TEMPORAL',
@@ -393,7 +393,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     superLogYellow: 'SUPER LEÑO #{n} · AMARILLO · +{bonus}',
     superLogOrange: 'SUPER LEÑO #{n} · NARANJA · +{bonus}',
     superLogRed: 'SUPER LEÑO #{n} · ROJO · +{bonus}',
-    superLogOverdrive: '¡SUPER IMPULSO! · +1200 · TIEMPO REINICIADO',
+    superLogOverdrive: '¡SUPER IMPULSO NV.{level}! · +{bonus} · TIEMPO REINICIADO',
     shieldBlocked: 'ESCUDO CALDERA · +{bonus}',
     boilerDouble: 'CALDERA ×2',
     boilerCellRestored: 'SUPER CALDERA · +1 CELDA',
@@ -419,7 +419,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     newspaperTag: 'PERIÓDICO {count}/3',
     ghostTrainTag: 'SUPER LEÑO #{next} · FIJAR',
     bonusBannerTitle: 'VUELO CÓSMICO · ANILLOS TEMPORALES',
-    bonusOverdriveTitle: 'SUPER IMPULSO · PRESTOLEÑOS',
+    bonusOverdriveTitle: 'SUPER IMPULSO NV.{level} · ×{mult}',
     bonusFlightHint: 'Mueve el cursor o flechas para pilotar el tren por los anillos',
     bonusFlightHintTouch: 'Desliza para pilotar el tren por los anillos',
     touchStandby: 'DESLIZA PARA APUNTAR',

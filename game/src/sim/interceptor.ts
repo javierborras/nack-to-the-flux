@@ -975,7 +975,7 @@ function onCosmicRingHit(ringPos: THREE.Vector3): void {
   B.logs++;
   const tier: 1 | 2 | 3 = B.logs >= 5 ? 3 : B.logs >= 3 ? 2 : 1;
   if (tier === 3) B.redLogs++;
-  const bonus = B.overdrive ? 1000 : tier === 3 ? 750 : tier === 2 ? 500 : 350;
+  const bonus = B.overdrive > 0 ? 750 + B.overdrive * 250 : tier === 3 ? 750 : tier === 2 ? 500 : 350;
   const col = tier === 3 ? '#ff6b8b' : tier === 2 ? '#fb923c' : '#fde047';
   const popTpl =
     tier === 3
@@ -1013,12 +1013,15 @@ function onCosmicRingHit(ringPos: THREE.Vector3): void {
   addTrauma(0.22);
   G.fovKick = 7;
 
-  // 3 Red Presto Logs -> Super Impulso de Prestoleños: reset cosmic timer & hyper-speed!
-  if (!B.overdrive && B.redLogs >= 3) {
-    B.overdrive = true;
+  // Every 3 Red Presto Logs -> Super Impulso de Prestoleños: reset cosmic timer & escalate hyper-speed!
+  if (B.redLogs >= 3) {
+    B.redLogs = 0;
+    B.overdrive++;
     B.timeLeft = B.duration;
-    G.score += 1200;
-    B.credits += 1200;
+    const odBonus = 1200 * B.overdrive;
+    const nextMult = (1.85 + (B.overdrive - 1) * 0.45).toFixed(2);
+    G.score += odBonus;
+    B.credits += odBonus;
     flash('#ff4560', 0.62);
     addTrauma(0.5);
     G.fovKick = 16;
@@ -1036,11 +1039,11 @@ function onCosmicRingHit(ringPos: THREE.Vector3): void {
       ],
     });
     pulseLight(_a, 0xff4560, 2600);
-    popup(_a, LORE_CONFIG.popups.superLogOverdrive, '#ff6b8b', 18, -56);
+    popup(_a, fmt(LORE_CONFIG.popups.superLogOverdrive, { level: B.overdrive, bonus: odBonus }), '#ff6b8b', 18, -56);
     showToast(
       ERAS[0].year,
-      LORE_CONFIG.toasts.trainOverdriveTitle,
-      LORE_CONFIG.toasts.trainOverdriveSub,
+      fmt(LORE_CONFIG.toasts.trainOverdriveTitle, { level: B.overdrive }),
+      fmt(LORE_CONFIG.toasts.trainOverdriveSub, { mult: nextMult }),
       true,
       true
     );
@@ -1086,7 +1089,7 @@ export function startTrainBonus(isRandom = false): void {
   B.timeLeft = 15.0;
   B.logs = 0;
   B.redLogs = 0;
-  B.overdrive = false;
+  B.overdrive = 0;
   B.speedMult = 1;
   B.credits = 0;
   B.pos.set(0, 11.2, 0);
@@ -1122,7 +1125,7 @@ export function endTrainBonus(): void {
   const B = G.trainBonus;
   if (!B.active) return;
   B.active = false;
-  B.overdrive = false;
+  B.overdrive = 0;
   B.speedMult = 1;
   B.redLogs = 0;
   world.visible = true;
@@ -1216,11 +1219,13 @@ export function updateTrainBonus(dt: number, rawDt: number): void {
   const targetX = U.clamp((G.pointer.x / viewport.W - 0.5) * 24, -11.5, 11.5);
   const targetY = U.clamp(11.5 - (G.pointer.y / viewport.H - 0.5) * 14, 5.5, 17.5);
 
-  B.speedMult = U.damp(B.speedMult, B.overdrive ? 1.85 : 1.0, 3.2, rawDt);
+  const od = B.overdrive > 0;
+  const targetSpeed = od ? 1.85 + (B.overdrive - 1) * 0.45 : 1.0;
+  B.speedMult = U.damp(B.speedMult, targetSpeed, 3.2, rawDt);
 
   const prevX = B.pos.x;
   const prevY = B.pos.y;
-  const steerDamp = B.overdrive ? 11.0 : 8.5;
+  const steerDamp = Math.min(18, 8.5 + B.overdrive * 2.2);
   B.pos.x = U.damp(B.pos.x, targetX, steerDamp, rawDt);
   B.pos.y = U.damp(B.pos.y, targetY, steerDamp, rawDt);
 
@@ -1232,11 +1237,11 @@ export function updateTrainBonus(dt: number, rawDt: number): void {
   B.pitch = U.damp(B.pitch, U.clamp(vy * 0.022, -0.3, 0.3), 10, rawDt);
   const yaw = Math.PI / 2 - U.clamp(vx * 0.012, -0.2, 0.2);
 
-  const bobY = B.pos.y + Math.sin(G.t * (B.overdrive ? 9.5 : 4.5)) * (B.overdrive ? 0.22 : 0.16);
+  const bobY = B.pos.y + Math.sin(G.t * (od ? Math.min(16, 8 + B.overdrive * 1.8) : 4.5)) * (od ? 0.22 : 0.16);
   loco.root.position.set(B.pos.x, bobY, B.pos.z);
   loco.root.rotation.set(B.bank, yaw, B.pitch);
   loco.root.scale.setScalar(0.82);
-  loco.setRailOpacity(B.overdrive ? 1.0 : 0.88);
+  loco.setRailOpacity(od ? 1.0 : 0.88);
   loco.update(dt, 32 * B.speedMult, G.t);
   trainCenter.set(B.pos.x, bobY + 1.8, B.pos.z);
 
@@ -1244,8 +1249,8 @@ export function updateTrainBonus(dt: number, rawDt: number): void {
 
   B.gravFx -= dt;
   if (B.gravFx <= 0) {
-    if (B.overdrive) {
-      B.gravFx = 0.016;
+    if (od) {
+      B.gravFx = Math.max(0.01, 0.018 - B.overdrive * 0.002);
       // Blazing Presto-Log afterburner plasma plumes behind & beneath the locomotive
       glow.spawn(
         B.pos.x + U.rand(-1.4, 1.4),
@@ -1299,26 +1304,26 @@ export function updateTrainBonus(dt: number, rawDt: number): void {
 
   B.smoke -= dt;
   if (B.smoke <= 0) {
-    B.smoke = B.overdrive ? 0.025 : 0.045;
+    B.smoke = od ? 0.025 : 0.045;
     loco.root.updateMatrixWorld(false);
     const stackIdx = Math.random() < 0.5 ? 0 : 1;
     loco.root.localToWorld(_sparkOff.copy(loco.stackOffsets[stackIdx]));
-    const sr = B.overdrive ? 1.0 : B.logs >= 5 ? 0.95 : B.logs >= 3 ? 0.95 : B.logs >= 1 ? 0.92 : 0.55;
-    const sg = B.overdrive ? 0.34 : B.logs >= 5 ? 0.38 : B.logs >= 3 ? 0.65 : B.logs >= 1 ? 0.85 : 0.78;
-    const sb = B.overdrive ? 0.18 : B.logs >= 1 ? 0.24 : 0.95;
+    const sr = od ? 1.0 : B.logs >= 5 ? 0.95 : B.logs >= 3 ? 0.95 : B.logs >= 1 ? 0.92 : 0.55;
+    const sg = od ? 0.34 : B.logs >= 5 ? 0.38 : B.logs >= 3 ? 0.65 : B.logs >= 1 ? 0.85 : 0.78;
+    const sb = od ? 0.18 : B.logs >= 1 ? 0.24 : 0.95;
     smoke.spawn(
       _sparkOff.x,
       _sparkOff.y,
       _sparkOff.z,
       U.rand(-1.2, 1.2),
       U.rand(1.6, 2.8),
-      B.overdrive ? 36 : 18,
+      od ? 36 : 18,
       U.rand(1.2, 2.0),
       U.rand(0.8, 1.4),
       sr,
       sg,
       sb,
-      B.overdrive ? 0.36 : 0.25,
+      od ? 0.36 : 0.25,
       0.4,
       2.0
     );
@@ -1326,7 +1331,7 @@ export function updateTrainBonus(dt: number, rawDt: number): void {
 
   B.chuff -= dt;
   if (B.chuff <= 0) {
-    B.chuff = 0.22 / B.speedMult;
+    B.chuff = Math.max(0.06, 0.22 / B.speedMult);
     AudioFX.chuff(panOf(trainCenter));
   }
 }
@@ -1346,7 +1351,7 @@ export function clearWorldFx(): void {
   G.newspapers = 0;
   G.paradoxDelay = 0;
   G.trainBonus.active = false;
-  G.trainBonus.overdrive = false;
+  G.trainBonus.overdrive = 0;
   G.trainBonus.redLogs = 0;
   G.trainBonus.speedMult = 1;
   world.visible = true;

@@ -130,11 +130,18 @@ const BRACKET_CORNERS: ReadonlyArray<[number, number]> = [
   [-1, 1],
 ];
 
+function isBrightEra(hex: number): boolean {
+  const r = (hex >> 16) & 255;
+  const g = (hex >> 8) & 255;
+  const b = hex & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.42;
+}
+
 function brackets(x: number, y: number, half: number, color: string, alpha = 1): void {
   const l = Math.max(7, half * 0.38);
-  fxc.strokeStyle = color;
-  fxc.globalAlpha = alpha;
-  fxc.lineWidth = 1.6;
+  fxc.save();
+  fxc.lineJoin = 'miter';
+  fxc.lineCap = 'square';
   fxc.beginPath();
   for (let i = 0; i < 4; i++) {
     const sx = BRACKET_CORNERS[i][0];
@@ -143,8 +150,29 @@ function brackets(x: number, y: number, half: number, color: string, alpha = 1):
     fxc.lineTo(x + sx * half, y + sy * half);
     fxc.lineTo(x + sx * (half - l), y + sy * half);
   }
+  fxc.globalAlpha = alpha * 0.82;
+  fxc.strokeStyle = 'rgba(3, 6, 12, 0.85)';
+  fxc.lineWidth = 3.6;
   fxc.stroke();
-  fxc.globalAlpha = 1;
+  fxc.globalAlpha = alpha;
+  fxc.strokeStyle = color;
+  fxc.lineWidth = 1.8;
+  fxc.stroke();
+  fxc.restore();
+}
+
+function traceReticleTicks(invActive: boolean): void {
+  fxc.beginPath();
+  for (let i = 0; i < 4; i++) {
+    fxc.rotate(Math.PI / 2);
+    fxc.moveTo(20, 0);
+    fxc.lineTo(28, 0);
+    if (invActive) {
+      fxc.moveTo(22, -4);
+      fxc.lineTo(17, 0);
+      fxc.lineTo(22, 4);
+    }
+  }
 }
 
 function label(
@@ -206,7 +234,8 @@ export function drawOverlay(): void {
     }
     if (G.trainBonus.active) {
       const B = G.trainBonus;
-      const tierCol = B.overdrive
+      const od = B.overdrive > 0;
+      const tierCol = od
         ? '#ff4560'
         : B.logs >= 5
           ? '#ff6b8b'
@@ -215,13 +244,13 @@ export function drawOverlay(): void {
             : B.logs >= 1
               ? '#fde047'
               : '#c48bff';
-      fxc.strokeStyle = B.overdrive
+      fxc.strokeStyle = od
         ? `rgba(255, 69, 96, ${0.42 + Math.sin(G.t * 14) * 0.16})`
         : 'rgba(155, 92, 255, 0.36)';
-      fxc.lineWidth = B.overdrive ? 12 : 10;
+      fxc.lineWidth = od ? 12 : 10;
       fxc.strokeRect(0, 0, W, H);
 
-      if (B.overdrive) {
+      if (od) {
         // Hyperspace radial speed streaks around viewport perimeter
         fxc.save();
         fxc.strokeStyle = 'rgba(255, 130, 145, 0.28)';
@@ -229,8 +258,9 @@ export function drawOverlay(): void {
         const cx0 = W * 0.5;
         const cy0 = H * 0.5;
         const maxR = Math.hypot(cx0, cy0);
-        for (let i = 0; i < 14; i++) {
-          const ang = (i / 14) * Math.PI * 2 + Math.sin(G.t * 4 + i) * 0.06;
+        const streakCount = Math.min(24, 12 + B.overdrive * 3);
+        for (let i = 0; i < streakCount; i++) {
+          const ang = (i / streakCount) * Math.PI * 2 + Math.sin(G.t * 4 + i) * 0.06;
           const phase = (G.t * 2.8 + i * 0.37) % 1;
           const r0 = maxR * (0.58 + phase * 0.24);
           const r1 = maxR * (0.78 + phase * 0.28);
@@ -245,9 +275,9 @@ export function drawOverlay(): void {
       const cw = Math.min(330, W - 32);
       const cx = (W - cw) * 0.5;
       const cy = 66;
-      fxc.fillStyle = B.overdrive ? 'rgba(26, 8, 16, 0.82)' : 'rgba(10, 12, 24, 0.78)';
-      fxc.strokeStyle = B.overdrive ? 'rgba(255, 93, 115, 0.75)' : 'rgba(196, 139, 255, 0.48)';
-      fxc.lineWidth = B.overdrive ? 1.8 : 1.4;
+      fxc.fillStyle = od ? 'rgba(26, 8, 16, 0.82)' : 'rgba(10, 12, 24, 0.78)';
+      fxc.strokeStyle = od ? 'rgba(255, 93, 115, 0.75)' : 'rgba(196, 139, 255, 0.48)';
+      fxc.lineWidth = od ? 1.8 : 1.4;
       fxc.beginPath();
       fxc.roundRect(cx, cy, cw, 56, 14);
       fxc.fill();
@@ -256,10 +286,13 @@ export function drawOverlay(): void {
       label(
         cx + 14,
         cy + 20,
-        B.overdrive
-          ? LORE_CONFIG.overlayLabels.bonusOverdriveTitle
+        od
+          ? fmt(LORE_CONFIG.overlayLabels.bonusOverdriveTitle, {
+              level: B.overdrive,
+              mult: B.speedMult.toFixed(1),
+            })
           : LORE_CONFIG.overlayLabels.bonusBannerTitle,
-        B.overdrive ? '#ff99a8' : '#e5d0ff',
+        od ? '#ff99a8' : '#e5d0ff',
         11,
         'left'
       );
@@ -267,16 +300,14 @@ export function drawOverlay(): void {
         cx + cw - 14,
         cy + 20,
         `${Math.max(0, B.timeLeft).toFixed(1)} s`,
-        B.overdrive ? '#fde047' : '#7fe0ff',
+        od ? '#fde047' : '#7fe0ff',
         12,
         'right'
       );
       const logsText =
-        !B.overdrive && B.redLogs > 0
-          ? `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs} (${B.redLogs}/3 ROJOS)`
-          : B.overdrive
-            ? `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs} · ×1.85 VEL`
-            : `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs}`;
+        B.logs >= 5 || od
+          ? `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs} · ROJOS ${B.redLogs}/3`
+          : `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs}`;
       label(cx + 14, cy + 39, logsText, tierCol, 11, 'left');
       label(
         cx + cw - 14,
@@ -377,11 +408,16 @@ export function drawOverlay(): void {
           10
         );
         if (locking) {
-          fxc.strokeStyle = col;
-          fxc.lineWidth = 2.5;
+          fxc.lineCap = 'round';
           fxc.beginPath();
           fxc.arc(S1.x, S1.y, half * 1.25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * L.p);
+          fxc.strokeStyle = 'rgba(3, 6, 12, 0.82)';
+          fxc.lineWidth = 5.0;
           fxc.stroke();
+          fxc.strokeStyle = col;
+          fxc.lineWidth = 2.6;
+          fxc.stroke();
+          fxc.lineCap = 'butt';
         }
         if (PARAMS.showHitboxes) {
           const vpScale = U.clamp(Math.min(W, H) / 800, 0.55, 1.0);
@@ -479,54 +515,110 @@ export function drawOverlay(): void {
       }
       fxc.restore();
     }
+    const brightEra = isBrightEra(ERAS[G.era].palette.fog);
+    const baseAlpha = touchStandby ? (brightEra ? 0.65 : 0.55) : 1;
     fxc.save();
     fxc.translate(r.x, r.y);
-    if (touchStandby) fxc.globalAlpha = 0.45;
+    fxc.globalAlpha = baseAlpha;
+    fxc.lineCap = 'round';
+    fxc.lineJoin = 'round';
+
+    fxc.fillStyle = brightEra ? 'rgba(3, 6, 12, 0.22)' : 'rgba(3, 6, 12, 0.14)';
+    fxc.beginPath();
+    fxc.arc(0, 0, 15, 0, Math.PI * 2);
+    fxc.fill();
+
     if (boilerActive && G.superBoiler.tier >= 2) {
       fxc.save();
       fxc.rotate(-G.t * 1.6);
-      fxc.strokeStyle = boilerCol;
-      fxc.globalAlpha = touchStandby ? 0.3 : 0.65;
-      fxc.lineWidth = 1.6;
+      fxc.globalAlpha = baseAlpha * (touchStandby ? 0.55 : 0.72);
       fxc.setLineDash([7, 5]);
       fxc.beginPath();
       fxc.arc(0, 0, 29, 0, Math.PI * 2);
+      fxc.strokeStyle = 'rgba(3, 6, 12, 0.82)';
+      fxc.lineWidth = 4.2;
       fxc.stroke();
+      fxc.strokeStyle = boilerCol;
+      fxc.lineWidth = 2.0;
+      fxc.shadowColor = brightEra ? 'transparent' : boilerCol;
+      fxc.shadowBlur = brightEra ? 0 : 8;
+      fxc.stroke();
+      fxc.shadowBlur = 0;
+      fxc.shadowColor = 'transparent';
       fxc.restore();
     }
+
     fxc.rotate(invActive ? -G.t * 2.4 : G.t * 0.6);
-    fxc.strokeStyle = rc;
-    fxc.lineWidth = invActive ? 2 : 1.5;
+    const coreW = invActive ? 2.4 : 2.0;
+    const caseW = coreW + (brightEra ? 3.2 : 2.6);
+    const caseCol = brightEra ? 'rgba(3, 6, 12, 0.95)' : 'rgba(3, 6, 12, 0.85)';
+
     if (touchStandby) fxc.setLineDash([5, 4]);
     fxc.beginPath();
     fxc.arc(0, 0, 15, 0, Math.PI * 2);
+    fxc.strokeStyle = caseCol;
+    fxc.lineWidth = caseW;
+    if (brightEra) {
+      fxc.shadowColor = 'rgba(0,0,0,0.55)';
+      fxc.shadowBlur = 5;
+    }
+    fxc.stroke();
+
+    fxc.strokeStyle = rc;
+    fxc.lineWidth = coreW;
+    fxc.shadowColor = brightEra ? 'transparent' : rc;
+    fxc.shadowBlur = brightEra ? 0 : L.target ? 12 : 8;
     fxc.stroke();
     fxc.setLineDash([]);
-    for (let i = 0; i < 4; i++) {
-      fxc.rotate(Math.PI / 2);
-      fxc.beginPath();
-      fxc.moveTo(20, 0);
-      fxc.lineTo(28, 0);
-      if (invActive) {
-        fxc.moveTo(22, -4);
-        fxc.lineTo(17, 0);
-        fxc.lineTo(22, 4);
-      }
-      fxc.stroke();
-    }
+
+    traceReticleTicks(invActive);
+    fxc.strokeStyle = caseCol;
+    fxc.lineWidth = caseW;
+    fxc.shadowColor = brightEra ? 'rgba(0,0,0,0.55)' : 'transparent';
+    fxc.shadowBlur = brightEra ? 4 : 0;
+    fxc.stroke();
+
+    traceReticleTicks(invActive);
+    fxc.strokeStyle = rc;
+    fxc.lineWidth = coreW;
+    fxc.shadowColor = brightEra ? 'transparent' : rc;
+    fxc.shadowBlur = brightEra ? 0 : L.target ? 10 : 7;
+    fxc.stroke();
+
+    fxc.shadowBlur = 0;
+    fxc.shadowColor = 'transparent';
     fxc.restore();
-    fxc.fillStyle = rc;
-    if (touchStandby) fxc.globalAlpha = 0.5;
+
+    fxc.globalAlpha = baseAlpha;
+    fxc.fillStyle = 'rgba(3, 6, 12, 0.94)';
     fxc.beginPath();
-    fxc.arc(r.x, r.y, 2, 0, Math.PI * 2);
+    fxc.arc(r.x, r.y, 3.5, 0, Math.PI * 2);
     fxc.fill();
+
+    fxc.fillStyle = L.target ? '#ffffff' : rc;
+    fxc.shadowColor = brightEra ? 'transparent' : rc;
+    fxc.shadowBlur = brightEra ? 0 : 6;
+    fxc.beginPath();
+    fxc.arc(r.x, r.y, 2.0, 0, Math.PI * 2);
+    fxc.fill();
+    fxc.shadowBlur = 0;
+    fxc.shadowColor = 'transparent';
     fxc.globalAlpha = 1;
+
     if (L.target && L.p > 0) {
-      fxc.strokeStyle = '#ffffff';
-      fxc.lineWidth = 3;
+      fxc.save();
+      fxc.lineCap = 'round';
       fxc.beginPath();
       fxc.arc(r.x, r.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * L.p);
+      fxc.strokeStyle = 'rgba(3, 6, 12, 0.88)';
+      fxc.lineWidth = 6.0;
       fxc.stroke();
+      fxc.strokeStyle = '#ffffff';
+      fxc.lineWidth = 3.0;
+      fxc.shadowColor = brightEra ? 'transparent' : rc;
+      fxc.shadowBlur = brightEra ? 0 : 8;
+      fxc.stroke();
+      fxc.restore();
     }
     let retLblY = r.y + 44;
     if (inter) {

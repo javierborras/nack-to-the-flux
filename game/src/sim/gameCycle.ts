@@ -57,7 +57,7 @@ export function startGame(eraIdx = G.homeEra): void {
     fovKick: 0,
   });
   G.trainBonus.active = false;
-  G.trainBonus.overdrive = false;
+  G.trainBonus.overdrive = 0;
   G.trainBonus.redLogs = 0;
   G.trainBonus.speedMult = 1;
   G.superBoiler.tier = 0;
