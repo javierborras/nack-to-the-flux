@@ -27,7 +27,7 @@ import {
   updateWakes,
   wakes,
 } from '../render/vfx';
-import { sky, starsMat, updateActiveLandscape } from '../render/world';
+import { sky, updateActiveLandscape } from '../render/world';
 import { _a, _b, updatePlayCamera } from '../sim/camera';
 import { car } from '../sim/drivetrain';
 import { updatePlaying } from '../sim/gameCycle';
@@ -90,11 +90,13 @@ function step(dt: number): void {
     vehicle.root.scale.setScalar(1);
   }
 
+  const cosmic = G.mode === MODE.PLAYING && G.trainBonus.active;
+
   // Ambient storm
   G.stormT -= dt;
   if (G.stormT <= 0) {
     G.stormT = U.rand(7, 15);
-    if (PAL.cur.rain > 0.7 && G.mode !== MODE.INTRO) {
+    if (!cosmic && PAL.cur.rain > 0.7 && G.mode !== MODE.INTRO) {
       const x = U.rand(-160, 160);
       const z = U.rand(-460, -260);
       lightning.strike(
@@ -112,14 +114,8 @@ function step(dt: number): void {
   flares.update(fxDt);
   rifts.update(fxDt, G.t);
   updateWakes(fxDt);
-  updatePalette(dt);
+  updatePalette(dt, cosmic, cosmic ? U.clamp(G.trainBonus.overdrive / 4, 0, 1) : 0);
   updateActiveLandscape(fxDt, G.t);
-
-  const cosmic = G.mode === MODE.PLAYING && G.trainBonus.active;
-  if (cosmic) {
-    starsMat.opacity = 0.95;
-    if (scene.fog instanceof THREE.FogExp2) scene.fog.density = 0.0022;
-  }
 
   // Interceptor headlights illuminating rain
   rainLight.on = vehicle.root.visible;

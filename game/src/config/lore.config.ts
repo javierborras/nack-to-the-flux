@@ -201,6 +201,9 @@ export interface GameLoreConfig {
     superLogOrange: string;
     superLogRed: string;
     superLogOverdrive: string;
+    superLogOverdriveBank: string;
+    fluxRingHit: string;
+    steamLeak: string;
     shieldBlocked: string;
     boilerDouble: string;
     boilerCellRestored: string;
@@ -231,6 +234,12 @@ export interface GameLoreConfig {
     bonusFlightHintTouch: string;
     touchStandby: string;
     cosmicRingTag: string;
+    cosmicFluxTag: string;
+    phaseYellow: string;
+    phaseOrange: string;
+    phaseRed: string;
+    streakBadge: string;
+    fluxReadyBadge: string;
     bonusLogsLabel: string;
     bonusCreditsLabel: string;
     boilerHudT1: string;
@@ -408,7 +417,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     trainBonusRandomTitle: '¡Portal Cósmico Aleatorio!',
     trainBonusRandomSub: 'Pilota la locomotora por los anillos del cosmos para cargar Super Leños',
     trainOverdriveTitle: '¡SUPER IMPULSO NV.{level}!',
-    trainOverdriveSub: '3 Prestoleños Rojos · Tiempo reiniciado · Vel. ×{mult}',
+    trainOverdriveSub: '{total} Super Leños · {dur}s · Vel. ×{mult}',
   },
   popups: {
     escape88: '88 MPH · SALTO TEMPORAL',
@@ -429,6 +438,9 @@ export const LORE_CONFIG: GameLoreConfig = {
     superLogOrange: 'SUPER LEÑO #{n} · NARANJA · +{bonus}',
     superLogRed: 'SUPER LEÑO #{n} · ROJO · +{bonus}',
     superLogOverdrive: '¡SUPER IMPULSO NV.{level}! · +{bonus} · TIEMPO REINICIADO',
+    superLogOverdriveBank: '¡SUPER IMPULSO NV.{level}! · +{bonus} · +{bank}s BANCO',
+    fluxRingHit: 'ANILLO DE FLUJO · +2 LEÑOS · +{sec}s · +{bonus}',
+    steamLeak: '-{sec}s · FUGA DE VAPOR',
     shieldBlocked: 'ESCUDO CALDERA · +{bonus}',
     boilerDouble: 'CALDERA ×2',
     boilerCellRestored: 'SUPER CALDERA · +1 CELDA',
@@ -459,6 +471,12 @@ export const LORE_CONFIG: GameLoreConfig = {
     bonusFlightHintTouch: 'Desliza para pilotar el tren por los anillos',
     touchStandby: 'DESLIZA PARA APUNTAR',
     cosmicRingTag: 'ANILLO #{next}',
+    cosmicFluxTag: 'FLUJO +1.8s · ×2',
+    phaseYellow: 'AMARILLO',
+    phaseOrange: 'NARANJA',
+    phaseRed: 'ROJO',
+    streakBadge: 'RACHA ×{streak}',
+    fluxReadyBadge: '★ FLUJO LISTO',
     bonusLogsLabel: 'SUPER LEÑOS',
     bonusCreditsLabel: 'CRÉDITOS',
     boilerHudT1: 'SUPER CALDERA NV.1 · FIJACIÓN TURBO · {sec} s',

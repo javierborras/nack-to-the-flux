@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
 import { $, U } from '../core/math';
-import { ERAS, G, MODE, setMode } from '../core/state';
+import { ERAS, G, MODE, resetTrainBonusState, setMode } from '../core/state';
 import { Store } from '../core/store';
 import { vehicle } from '../models/interceptor';
 import { setEraVisuals } from '../render/palette';
@@ -56,10 +56,7 @@ export function startGame(eraIdx = G.homeEra): void {
     firstCatch: false,
     fovKick: 0,
   });
-  G.trainBonus.active = false;
-  G.trainBonus.overdrive = 0;
-  G.trainBonus.redLogs = 0;
-  G.trainBonus.speedMult = 1;
+  resetTrainBonusState(G.trainBonus);
   G.superBoiler.tier = 0;
   G.superBoiler.timeLeft = 0;
   G.superBoiler.duration = 0;
@@ -123,7 +120,7 @@ export function resumeGame(): void {
   if (G.mode === MODE.PAUSED) {
     setMode(MODE.PLAYING, canvas);
     if (G.trainBonus.active) {
-      const intensity = G.trainBonus.logs >= 5 ? 2 : G.trainBonus.logs >= 3 ? 1 : 0;
+      const intensity = Math.min(6, G.trainBonus.overdrive + G.trainBonus.phase - 1);
       AudioFX.setBonusMusic(true, intensity);
     }
   }

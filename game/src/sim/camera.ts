@@ -85,7 +85,7 @@ export function updatePlayCamera(dt: number): void {
     camera.lookAt(camLook);
     camera.rotateZ(noise1(t * 19 + 3) * sh * 0.035);
     G.fovKick = U.damp(G.fovKick, 0, 4, dt);
-    const cosmicFov = Math.min(96, (viewport.W < viewport.H ? 68 : 58) + Math.min(24, boost * 11) + G.fovKick);
+    const cosmicFov = Math.min(86, (viewport.W < viewport.H ? 68 : 58) + Math.min(20, boost * 9) + G.fovKick);
     camera.fov = U.damp(camera.fov, cosmicFov, 5, dt);
     camera.updateProjectionMatrix();
     return;

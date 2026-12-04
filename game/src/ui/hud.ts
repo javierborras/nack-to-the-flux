@@ -11,6 +11,7 @@ import { car } from '../sim/drivetrain';
 import { fmt, setStyle, setText } from './hudStore';
 
 const _ringHudPos = V3();
+const _ringHudMeta = { scale: 1, isFlux: false };
 
 const fmtEra = (e: EraConfig): string => e.dateLabel;
 
@@ -181,14 +182,16 @@ function label(
   text: string,
   color: string,
   size = 11,
-  align: CanvasTextAlign = 'left'
+  align: CanvasTextAlign = 'left',
+  maxWidth?: number
 ): void {
   fxc.font = `600 ${size}px "JetBrains Mono", monospace`;
   fxc.textAlign = align;
   fxc.fillStyle = color;
   fxc.shadowColor = 'rgba(0,0,0,0.85)';
   fxc.shadowBlur = 6;
-  fxc.fillText(text, x, y);
+  if (maxWidth !== undefined) fxc.fillText(text, x, y, maxWidth);
+  else fxc.fillText(text, x, y);
   fxc.shadowBlur = 0;
 }
 
@@ -235,35 +238,35 @@ export function drawOverlay(): void {
     if (G.trainBonus.active) {
       const B = G.trainBonus;
       const od = B.overdrive > 0;
-      const tierCol = od
-        ? '#ff4560'
-        : B.logs >= 5
-          ? '#ff6b8b'
-          : B.logs >= 3
-            ? '#fb923c'
-            : B.logs >= 1
-              ? '#fde047'
-              : '#c48bff';
+      const phaseCol = B.phase === 3 ? '#ff5d73' : B.phase === 2 ? '#fb923c' : '#fde047';
+      const urgentClock = B.timeLeft < 3.5;
+
       fxc.strokeStyle = od
-        ? `rgba(255, 69, 96, ${0.42 + Math.sin(G.t * 14) * 0.16})`
-        : 'rgba(155, 92, 255, 0.36)';
+        ? `rgba(255, 69, 96, ${0.38 + Math.sin(G.t * 14) * 0.14})`
+        : 'rgba(155, 92, 255, 0.34)';
       fxc.lineWidth = od ? 12 : 10;
       fxc.strokeRect(0, 0, W, H);
+
+      if (B.missFlash > 0) {
+        fxc.strokeStyle = `rgba(251, 146, 60, ${B.missFlash * 0.42})`;
+        fxc.lineWidth = 18;
+        fxc.strokeRect(0, 0, W, H);
+      }
 
       if (od) {
         // Hyperspace radial speed streaks around viewport perimeter
         fxc.save();
-        fxc.strokeStyle = 'rgba(255, 130, 145, 0.28)';
-        fxc.lineWidth = 1.6;
+        fxc.strokeStyle = 'rgba(255, 130, 145, 0.22)';
+        fxc.lineWidth = 1.5;
         const cx0 = W * 0.5;
         const cy0 = H * 0.5;
         const maxR = Math.hypot(cx0, cy0);
-        const streakCount = Math.min(24, 12 + B.overdrive * 3);
+        const streakCount = Math.min(22, 12 + B.overdrive * 2);
         for (let i = 0; i < streakCount; i++) {
           const ang = (i / streakCount) * Math.PI * 2 + Math.sin(G.t * 4 + i) * 0.06;
           const phase = (G.t * 2.8 + i * 0.37) % 1;
-          const r0 = maxR * (0.58 + phase * 0.24);
-          const r1 = maxR * (0.78 + phase * 0.28);
+          const r0 = maxR * (0.62 + phase * 0.22);
+          const r1 = maxR * (0.8 + phase * 0.24);
           fxc.beginPath();
           fxc.moveTo(cx0 + Math.cos(ang) * r0, cy0 + Math.sin(ang) * r0);
           fxc.lineTo(cx0 + Math.cos(ang) * r1, cy0 + Math.sin(ang) * r1);
@@ -272,20 +275,27 @@ export function drawOverlay(): void {
         fxc.restore();
       }
 
-      const cw = Math.min(330, W - 32);
+      const cw = Math.min(440, W - 24);
       const cx = (W - cw) * 0.5;
       const cy = 66;
-      fxc.fillStyle = od ? 'rgba(26, 8, 16, 0.82)' : 'rgba(10, 12, 24, 0.78)';
-      fxc.strokeStyle = od ? 'rgba(255, 93, 115, 0.75)' : 'rgba(196, 139, 255, 0.48)';
-      fxc.lineWidth = od ? 1.8 : 1.4;
+      const stacked = cw < 370;
+      const ch = stacked ? 76 : 62;
+
+      fxc.fillStyle = od ? 'rgba(24, 8, 16, 0.84)' : 'rgba(10, 12, 24, 0.8)';
+      fxc.strokeStyle = urgentClock
+        ? `rgba(255, 93, 115, ${0.62 + Math.sin(G.t * 14) * 0.32})`
+        : od
+          ? 'rgba(255, 93, 115, 0.72)'
+          : 'rgba(196, 139, 255, 0.48)';
+      fxc.lineWidth = urgentClock ? 2.0 : od ? 1.8 : 1.4;
       fxc.beginPath();
-      fxc.roundRect(cx, cy, cw, 56, 14);
+      fxc.roundRect(cx, cy, cw, ch, 14);
       fxc.fill();
       fxc.stroke();
 
       label(
         cx + 14,
-        cy + 20,
+        cy + 19,
         od
           ? fmt(LORE_CONFIG.overlayLabels.bonusOverdriveTitle, {
               level: B.overdrive,
@@ -294,50 +304,139 @@ export function drawOverlay(): void {
           : LORE_CONFIG.overlayLabels.bonusBannerTitle,
         od ? '#ff99a8' : '#e5d0ff',
         11,
-        'left'
+        'left',
+        cw - 96
       );
+      const timerCol = urgentClock
+        ? Math.sin(G.t * 16) > 0
+          ? '#ff5d73'
+          : '#fde047'
+        : od
+          ? '#fde047'
+          : '#7fe0ff';
+      label(cx + cw - 14, cy + 19, `${Math.max(0, B.timeLeft).toFixed(1)} s`, timerCol, 12, 'right');
+
+      // 3-segment Boiler Phase pips (Amarillo -> Naranja -> Rojo)
+      const pipW = 14;
+      const pipGap = 3;
+      const pipY = cy + 30;
+      for (let pIdx = 1; pIdx <= 3; pIdx++) {
+        const px = cx + 14 + (pIdx - 1) * (pipW + pipGap);
+        const pipCol = pIdx === 3 ? '#ff5d73' : pIdx === 2 ? '#fb923c' : '#fde047';
+        if (B.phase > pIdx) {
+          fxc.fillStyle = pipCol;
+        } else if (B.phase === pIdx) {
+          fxc.fillStyle = pipCol;
+        } else {
+          fxc.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        }
+        fxc.fillRect(px, pipY, pipW, 5);
+        if (B.phase === pIdx) {
+          fxc.strokeStyle = '#ffffff';
+          fxc.lineWidth = 1;
+          fxc.strokeRect(px - 0.5, pipY - 0.5, pipW + 1, 6);
+        }
+      }
+
+      const phaseName =
+        B.phase === 3
+          ? LORE_CONFIG.overlayLabels.phaseRed
+          : B.phase === 2
+            ? LORE_CONFIG.overlayLabels.phaseOrange
+            : LORE_CONFIG.overlayLabels.phaseYellow;
+      const phaseCount =
+        B.phase === 1
+          ? Math.min(B.tierProgress, B.phaseYellow)
+          : B.phase === 2
+            ? Math.min(Math.max(0, B.tierProgress - B.phaseYellow), B.phaseOrange)
+            : Math.min(Math.max(0, B.tierProgress - B.phaseYellow - B.phaseOrange), B.phaseRed);
+      const phaseCap = B.phase === 1 ? B.phaseYellow : B.phase === 2 ? B.phaseOrange : B.phaseRed;
+      const extraBadge = B.fluxReady
+        ? ` · ${LORE_CONFIG.overlayLabels.fluxReadyBadge}`
+        : B.streak >= 2
+          ? ` · ${fmt(LORE_CONFIG.overlayLabels.streakBadge, { streak: B.streak })}`
+          : '';
+      const phaseText = `${phaseName} ${phaseCount}/${phaseCap}${extraBadge}`;
       label(
-        cx + cw - 14,
-        cy + 20,
-        `${Math.max(0, B.timeLeft).toFixed(1)} s`,
-        od ? '#fde047' : '#7fe0ff',
-        12,
-        'right'
+        cx + 68,
+        cy + 36,
+        phaseText,
+        B.fluxReady ? '#ffe066' : phaseCol,
+        10.5,
+        'left',
+        stacked ? cw - 82 : cw * 0.52
       );
-      const logsText =
-        B.logs >= 5 || od
-          ? `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs} · ROJOS ${B.redLogs}/3`
-          : `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs}`;
-      label(cx + 14, cy + 39, logsText, tierCol, 11, 'left');
-      label(
-        cx + cw - 14,
-        cy + 39,
-        `${LORE_CONFIG.overlayLabels.bonusCreditsLabel}: +${B.credits}`,
-        '#ffd08a',
-        11,
-        'right'
-      );
+
+      if (stacked) {
+        label(
+          cx + 14,
+          cy + 54,
+          `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs}`,
+          '#cbd5e1',
+          10.5,
+          'left',
+          cw * 0.45
+        );
+        label(
+          cx + cw - 14,
+          cy + 54,
+          `${LORE_CONFIG.overlayLabels.bonusCreditsLabel}: +${B.credits}`,
+          '#ffd08a',
+          10.5,
+          'right',
+          cw * 0.48
+        );
+      } else {
+        label(
+          cx + cw - 14,
+          cy + 36,
+          `${LORE_CONFIG.overlayLabels.bonusCreditsLabel}: +${B.credits}`,
+          '#ffd08a',
+          11,
+          'right',
+          cw * 0.3
+        );
+      }
 
       const bx = cx + 14;
       const bw = cw - 28;
       fxc.fillStyle = 'rgba(255, 255, 255, 0.12)';
-      fxc.fillRect(bx, cy + 46, bw, 4);
-      fxc.fillStyle = tierCol;
-      fxc.fillRect(bx, cy + 46, bw * U.clamp(B.timeLeft / B.duration, 0, 1), 4);
+      fxc.fillRect(bx, cy + ch - 10, bw, 4);
+      fxc.fillStyle = urgentClock ? timerCol : phaseCol;
+      fxc.fillRect(
+        bx,
+        cy + ch - 10,
+        bw * U.clamp(B.timeLeft / Math.max(1, B.duration), 0, 1),
+        4
+      );
 
-      if (cosmos.getNextRing(_ringHudPos)) {
-        toScreen(_ringHudPos, 4.4, S1);
+      if (cosmos.getNextRing(_ringHudPos, _ringHudMeta)) {
+        toScreen(_ringHudPos, 4.4 * _ringHudMeta.scale, S1);
         if (S1.on) {
           const half = Math.max(18, Math.min(54, S1.r));
-          brackets(S1.x, S1.y, half, '#7fe0ff', 0.68);
-          label(
-            S1.x,
-            S1.y - half - 8,
-            fmt(LORE_CONFIG.overlayLabels.cosmicRingTag, { next: B.logs + 1 }),
-            '#7fe0ff',
-            10,
-            'center'
-          );
+          if (_ringHudMeta.isFlux) {
+            const pulse = 1 + Math.sin(G.t * 14) * 0.08;
+            brackets(S1.x, S1.y, half * pulse, '#ffe066', 0.95);
+            brackets(S1.x, S1.y, half * 0.78 * pulse, '#5ef2ff', 0.85);
+            label(
+              S1.x,
+              S1.y - half - 10,
+              LORE_CONFIG.overlayLabels.cosmicFluxTag,
+              '#ffe066',
+              10.5,
+              'center'
+            );
+          } else {
+            brackets(S1.x, S1.y, half, phaseCol, 0.72);
+            label(
+              S1.x,
+              S1.y - half - 8,
+              fmt(LORE_CONFIG.overlayLabels.cosmicRingTag, { next: B.logs + 1 }),
+              phaseCol,
+              10,
+              'center'
+            );
+          }
         }
       }
       if (toastTimer <= 0) {
@@ -345,7 +444,7 @@ export function drawOverlay(): void {
           G.inputMode === 'touch'
             ? LORE_CONFIG.overlayLabels.bonusFlightHintTouch
             : LORE_CONFIG.overlayLabels.bonusFlightHint;
-        label(W / 2, cy + 74, hintText, '#cbd5e1', W < 460 ? 10 : 11, 'center');
+        label(W / 2, cy + ch + 18, hintText, '#cbd5e1', W < 460 ? 10 : 11, 'center');
       }
     }
     for (const d of G.drones) {

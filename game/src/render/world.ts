@@ -366,15 +366,32 @@ for (let i = 0; i < 8; i++) {
   m.lookAt(0, 8, 0);
   envScene.add(m);
 }
+const envTopMat = new THREE.MeshBasicMaterial({ color: 0x9fb8d8, side: THREE.DoubleSide });
 const envTop = new THREE.Mesh(
   new THREE.PlaneGeometry(26, 6),
-  new THREE.MeshBasicMaterial({ color: 0x9fb8d8, side: THREE.DoubleSide })
+  envTopMat
 );
 envTop.position.set(0, 40, 0);
 envTop.rotation.x = Math.PI / 2;
 envScene.add(envTop);
 
 let envRT: THREE.WebGLRenderTarget | null = null;
+let cosmicEnvActive = false;
+
+// Pre-bake dark cosmic PMREM once at init to avoid daylight reflections washing out the train
+envU.uTop.value.setHex(0x050a1c);
+envU.uBot.value.setHex(0x101c3d);
+envU.uGlow.value.setHex(0x3a2470);
+envU.uFog.value.setHex(0x091024);
+envStripMat.color.setHex(0x7fd8ff).multiplyScalar(1.9);
+envTopMat.color.setHex(0xffd6a0);
+const cosmicEnvRT: THREE.WebGLRenderTarget = pmrem.fromScene(envScene, 0.035);
+envTopMat.color.setHex(0x9fb8d8);
+
+export function setCosmicEnvironment(active: boolean): void {
+  cosmicEnvActive = active;
+  scene.environment = active ? cosmicEnvRT.texture : (envRT?.texture ?? null);
+}
 
 export function rebuildEnv(pal: EnvPaletteColors): void {
   envU.uTop.value.copy(pal.skyTop).multiplyScalar(2.2);
@@ -383,7 +400,7 @@ export function rebuildEnv(pal: EnvPaletteColors): void {
   envU.uFog.value.copy(pal.fog).multiplyScalar(1.4);
   envStripMat.color.copy(pal.lamp).multiplyScalar(2.4);
   const next = pmrem.fromScene(envScene, 0.035);
-  scene.environment = next.texture;
+  if (!cosmicEnvActive) scene.environment = next.texture;
   if (envRT) envRT.dispose();
   envRT = next;
 }

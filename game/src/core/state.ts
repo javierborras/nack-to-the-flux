@@ -84,6 +84,18 @@ export interface TrainBonusState {
   overdrive: number;
   speedMult: number;
   credits: number;
+  tierProgress: number;
+  tierTotal: number;
+  phaseYellow: number;
+  phaseOrange: number;
+  phaseRed: number;
+  phase: 1 | 2 | 3;
+  streak: number;
+  fluxReady: boolean;
+  ringScale: number;
+  idleTime: number;
+  missFlash: number;
+  clockTickT: number;
   pos: THREE.Vector3;
   bank: number;
   pitch: number;
@@ -235,6 +247,18 @@ export const G: GameState = {
     overdrive: 0,
     speedMult: 1,
     credits: 0,
+    tierProgress: 0,
+    tierTotal: 7,
+    phaseYellow: 2,
+    phaseOrange: 2,
+    phaseRed: 3,
+    phase: 1,
+    streak: 0,
+    fluxReady: false,
+    ringScale: 1,
+    idleTime: 0,
+    missFlash: 0,
+    clockTickT: 0,
     pos: new THREE.Vector3(),
     bank: 0,
     pitch: 0,
@@ -255,6 +279,35 @@ export const G: GameState = {
   drawerOpen: false,
   bootReady: false,
 };
+
+/** Resets transient cosmic train bonus fields in-place (zero-GC). */
+export function resetTrainBonusState(b: TrainBonusState): void {
+  b.active = false;
+  b.timeLeft = 0;
+  b.duration = 15;
+  b.logs = 0;
+  b.redLogs = 0;
+  b.overdrive = 0;
+  b.speedMult = 1;
+  b.credits = 0;
+  b.tierProgress = 0;
+  b.tierTotal = 7;
+  b.phaseYellow = 2;
+  b.phaseOrange = 2;
+  b.phaseRed = 3;
+  b.phase = 1;
+  b.streak = 0;
+  b.fluxReady = false;
+  b.ringScale = 1;
+  b.idleTime = 0;
+  b.missFlash = 0;
+  b.clockTickT = 0;
+  b.bank = 0;
+  b.pitch = 0;
+  b.chuff = 0;
+  b.smoke = 0;
+  b.gravFx = 0;
+}
 
 /** Centralized FSM transition handler. */
 export function setMode(m: GameMode, canvasEl: HTMLCanvasElement): void {

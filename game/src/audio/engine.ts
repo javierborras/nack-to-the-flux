@@ -70,6 +70,15 @@ export const AudioFX = (() => {
     587.33, 0, 659.25, 698.46, 880.0, 0, 698.46, 659.25,
     587.33, 0, 523.25, 466.16, 523.25, 0, 587.33, 0,
   ] as const;
+  const LYDIAN_STEPS = [0, 2, 4, 6, 7, 9, 11, 12, 14] as const;
+  // Extracted from _assets/Volver_Al_Futuro_Sms-notification_sound-1485439.mid (leading 1.649s silence trimmed)
+  const NEWSPAPER_MIDI_NOTES: ReadonlyArray<readonly [number, number, number, number]> = [
+    [987.77, 0.0, 0.337, 43 / 80],    // B5
+    [1396.91, 0.0, 0.337, 56 / 80],   // F6
+    [1567.98, 0.139, 0.07, 46 / 80],  // G6 (grace)
+    [1567.98, 0.208, 1.429, 66 / 80], // G6 (sustain)
+    [1567.98, 1.638, 0.185, 80 / 80], // G6 (accent)
+  ] as const;
 
   const ui = (): void => {
     const icon = $('muteIcon');
@@ -385,7 +394,8 @@ export const AudioFX = (() => {
 
   function tickBonusMusic(): void {
     if (!ctx || bonusTimer === null) return;
-    const secPer16th = 60 / 136 / 4;
+    const bpm = 136 + Math.min(bonusIntensity, 6) * 5;
+    const secPer16th = 60 / bpm / 4;
     while (bonusNextTime < ctx.currentTime + 0.1) {
       const bar = Math.floor(bonusStep / 16) % 4;
       const s16 = bonusStep & 15;
@@ -503,27 +513,48 @@ export const AudioFX = (() => {
       tone(80, 640, 1.0, 'sawtooth', 0.11, 0, 0.5);
       tone(1200, 300, 1.2, 'sine', 0.07, 0.5, 0.6);
     },
-    whistle: (): void => {
-      tone(311, 300, 1.4, 'sawtooth', 0.05, 0, 0.7, -0.6);
-      tone(370, 362, 1.4, 'sawtooth', 0.045, 0, 0.7, -0.6);
-      tone(466, 460, 1.4, 'triangle', 0.04, 0, 0.7, -0.6);
+    whistle: (semitoneShift = 0): void => {
+      const mul = Math.pow(2, U.clamp(semitoneShift, 0, 6) / 12);
+      tone(311 * mul, 300 * mul, 1.4, 'sawtooth', 0.05, 0, 0.7, -0.6);
+      tone(370 * mul, 362 * mul, 1.4, 'sawtooth', 0.045, 0, 0.7, -0.6);
+      tone(466 * mul, 460 * mul, 1.4, 'triangle', 0.04, 0, 0.7, -0.6);
     },
     chuff: (p: number): void => burst(0.16, 0.08, 1600, 300, 'bandpass', 0, 0.3, 1.2, p),
     newspaper: (p = 0): void => {
-      burst(0.12, 0.12, 2400, 900, 'bandpass', 0, 0.2, 1.4, p);
-      tone(587, 880, 0.14, 'triangle', 0.09, 0, 0.35, p);
-      tone(880, 1175, 0.18, 'sine', 0.08, 0.07, 0.45, p);
+      burst(0.08, 0.055, 2600, 1100, 'bandpass', 0, 0.15, 1.4, p);
+      for (let i = 0; i < NEWSPAPER_MIDI_NOTES.length; i++) {
+        const [freq, delay, dur, vel] = NEWSPAPER_MIDI_NOTES[i];
+        const noteDur = Math.min(1.1, Math.max(0.12, dur));
+        tone(freq, null, noteDur, 'triangle', 0.095 * vel, delay, 0.42, p);
+        tone(freq * 2, null, noteDur * 0.72, 'sine', 0.032 * vel, delay, 0.45, p);
+      }
     },
     trainWarp: (p = 0): void => {
       tone(520, 140, 0.28, 'sine', 0.11, 0, 0.5, p);
       tone(190, 740, 0.32, 'triangle', 0.09, 0.04, 0.5, p);
       burst(0.24, 0.14, 1800, 4200, 'bandpass', 0, 0.45, 2.0, p);
     },
-    superLog: (count: number, p = 0): void => {
-      const root = 392 * Math.pow(2, Math.min(count, 6) / 12);
+    superLog: (streak: number, phase = 1, p = 0): void => {
+      const semi = LYDIAN_STEPS[Math.min(Math.max(0, streak - 1), LYDIAN_STEPS.length - 1)];
+      const root = 392 * Math.pow(2, semi / 12);
       tone(root, root * 1.12, 0.24, 'triangle', 0.13, 0, 0.4, p);
-      tone(root * 1.5, null, 0.32, 'sine', 0.1, 0.05, 0.5, p);
+      tone(root * 1.5, null, 0.3, 'sine', 0.095, 0.045, 0.48, p);
+      if (phase >= 2) tone(root * 2.0, null, 0.22, 'sine', 0.055, 0.07, 0.4, p);
+      if (phase >= 3) tone(root * 1.5, root * 2.0, 0.2, 'triangle', 0.045, 0.03, 0.35, p);
       burst(0.18, 0.16, 900, 2600, 'bandpass', 0, 0.3, 1.4, p);
+    },
+    fluxRing: (p = 0): void => {
+      tone(587.33, null, 0.24, 'sine', 0.11, 0, 0.45, p);
+      tone(880.0, null, 0.28, 'triangle', 0.1, 0.04, 0.48, p);
+      tone(1174.66, null, 0.36, 'sine', 0.11, 0.08, 0.55, p);
+      burst(0.16, 0.12, 2400, 5200, 'highpass', 0.02, 0.35, 1.2, p);
+    },
+    steamLeak: (p = 0): void => {
+      burst(0.16, 0.16, 2400, 420, 'bandpass', 0, 0.22, 1.8, p);
+      tone(260, 150, 0.18, 'triangle', 0.09, 0, 0.25, p);
+    },
+    clockTick: (urgent = false): void => {
+      tone(urgent ? 1240 : 980, null, 0.03, 'square', 0.024, 0, 0.08);
     },
     boilerActivate: (tier: number): void => {
       const base = 330 + tier * 55;
