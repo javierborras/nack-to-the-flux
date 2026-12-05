@@ -1,0 +1,42 @@
+# Constitution — {{PROJECT_NAME}}
+
+Princípios inegociáveis. Toda spec, design, task e código é validado contra este documento. Só muda por decisão explícita do usuário, registrada com justificativa e data.
+A numeração das seções 1 a 8 é canônica (skills, validador e hooks citam "seção 6", "seção 8"): não renumere; seções próprias do projeto entram a partir da 9.
+
+## 1. Arquitetura
+<!-- clean architecture? DDD? monorepo? padrões obrigatórios? -->
+
+## 2. Stack fixa
+<!-- linguagens, frameworks, versões pinadas -->
+
+## 3. Política de testes
+<!-- unidade obrigatória onde? E2E como? integração quando? cobertura mínima? comando oficial de execução para o Say-Do Gate? -->
+
+## 4. Segurança e conformidade
+<!-- authN/authZ, dados sensíveis, LGPD, auditoria, criptografia -->
+
+## 5. Processo e governança
+<!-- git flow, política de docs, regra de instalação de deps, aprovações -->
+
+## 6. Calibração de criticidade do domínio (Severidades no Quality Gate)
+<!-- Além da Matriz Canônica Universal SDD (Critical/High bloqueiam; Medium/Low viram dívida ativa),
+     defina aqui o que o domínio específico deste projeto considera inegociável:
+     - O que eleva automaticamente um achado para Critical neste negócio? (ex: precisão financeira, LGPD/PII, perda de estado, auditoria, contrato de API pública)
+     - O que eleva para High? (ex: SLAs de latência, idempotência de filas, acessibilidade obrigatória)
+     - O que pode ser tratado como Medium/Low nesta fase do produto? -->
+- **Eleva para `Critical` neste projeto:**
+- **Eleva para `High` neste projeto:**
+- **Tolerado como `Medium`/`Low` nesta fase:**
+
+## 7. Roteamento de modelos (economia de tokens)
+<!-- Preencher durante a entrevista do sdd-init com os modelos disponíveis no ambiente do usuário.
+     Exemplos Gemini: Flash (docs/tarefas rápidas) · Pro (código/testes) · Pro Thinking (arquitetura).
+     Exemplos Claude: Haiku (docs) · Sonnet (código/testes) · Opus (arquitetura).
+     O agente deve perguntar ao usuário quais modelos ele possui e preencher abaixo. -->
+- Documentação: {{MODEL_DOCS}} · Codificação/testes: {{MODEL_CODE}} · Arquitetura/orquestração: {{MODEL_ARCH}}
+
+## 8. Exceções vigentes (aceites de risco contra esta constitution)
+<!-- Só o usuário cria uma exceção, ao aceitar uma dívida Critical/High que viola uma regra acima.
+     A exceção é escopada e temporária: some daqui quando a dívida é sanada (ou vira emenda definitiva da regra).
+     Formato: - VAL-xxx — regra excetuada: <seção e regra> — escopo: <onde vale> — revisão: <data ou gatilho> — aceito por <quem> em <AAAA-MM-DD> -->
+- Nenhuma.

@@ -29,6 +29,14 @@ gamer-factory/
 ├── scripts/
 │   ├── validate-skills.ps1          # Valida frontmatter, límites de líneas, links y sintaxis PS1
 │   └── install-skills.ps1           # Instala, actualiza o desinstala en global o workspace
+├── starter-assets/                  # Biblioteca offline (SVG HUD, mapas LDtk/Tiled, .glb, SFX y 4 engine starters)
+│   ├── MANIFEST.json
+│   ├── LICENSES.md
+│   ├── icons-hud/
+│   ├── maps/
+│   ├── models-3d/
+│   ├── audio/
+│   └── engines/
 └── skills/
     ├── gamedev-architect/
     ├── gamedev-2d-engine/
@@ -37,6 +45,8 @@ gamer-factory/
     ├── gamedev-asset-forge/
     └── gamedev-qa-release/
 ```
+
+> **Biblioteca Offline Lista (`starter-assets/`):** Antes de buscar assets comunes en la web, revisá [`starter-assets/MANIFEST.json`](starter-assets/MANIFEST.json). Incluye 30 íconos HUD en SVG, mapas de ejemplo LDtk y Tiled (`.ldtk`, `.tmx`, `.tmj`), 4 modelos `.glb` livianos para Three.js, sintetizador Web Audio con 12 presets retro y 4 boilerplates Vite + strict TypeScript (`canvas2d-ts`, `phaser3-ts`, `pixi8-ts`, `threejs-ts`). Ver [`starter-assets/README.md`](starter-assets/README.md).
 
 ---
 
