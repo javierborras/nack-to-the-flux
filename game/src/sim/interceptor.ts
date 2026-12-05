@@ -68,6 +68,7 @@ import {
   _o,
   addTrauma,
   flash,
+  getCorridorHalfWidth,
   panOf,
   pointFromNDC,
   popup,
@@ -86,6 +87,27 @@ export const trainCenter = V3();
 export const NEWSPAPERS_REQUIRED = 3;
 export const currentLevel = (): number => 1 + Math.floor(G.catches / 3);
 const _eligHazards: Array<'drone' | 'almanac' | 'inverter'> = [];
+const _histPool: THREE.Vector3[] = Array.from({ length: 80 }, () => V3());
+let _histPoolUsed = 0;
+
+function clearCarHist(): void {
+  car.hist.length = 0;
+  _histPoolUsed = 0;
+}
+
+function pushCarHist(pos: THREE.Vector3, maxLen: number): void {
+  const h = car.hist;
+  let v: THREE.Vector3;
+  if (h.length >= maxLen) {
+    v = h.pop()!;
+  } else if (_histPoolUsed < _histPool.length) {
+    v = _histPool[_histPoolUsed++];
+  } else {
+    v = h.pop()!;
+  }
+  v.copy(pos);
+  h.unshift(v);
+}
 
 const activeHazardCount = (): number => G.drones.length + G.inverters.length + G.almanacs.length;
 const activeCollectibleCount = (): number => G.powerups.length + G.newspaperEntities.length;
@@ -277,6 +299,12 @@ export function updateDrones(dt: number, ts: number): void {
     _c.copy(_desired).sub(d.vel).clampLength(0, 10 + Math.min(6, G.catches * 0.4));
     d.vel.addScaledVector(_c, dt * ts);
     d.pos.addScaledVector(d.vel, dt * ts);
+    d.pos.y = U.clamp(d.pos.y, 2.4, 23);
+    const dMaxX = getCorridorHalfWidth(d.pos.y, 0.5);
+    if (Math.abs(d.pos.x) > dMaxX) {
+      d.pos.x = U.clamp(d.pos.x, -dMaxX, dMaxX);
+      if (d.pos.x * d.vel.x > 0) d.vel.x *= -0.4;
+    }
     d.mesh.position.copy(d.pos);
     d.mesh.lookAt(camera.position);
     (d.mesh.userData.ring as THREE.Mesh).rotation.z += dt * 4;
@@ -377,6 +405,12 @@ export function updateInverters(dt: number, ts: number): void {
     _c.copy(_desired).sub(inv.vel).clampLength(0, 14 + Math.min(6, G.catches * 0.45));
     inv.vel.addScaledVector(_c, dt * ts);
     inv.pos.addScaledVector(inv.vel, dt * ts);
+    inv.pos.y = U.clamp(inv.pos.y, 2.4, 23);
+    const invMaxX = getCorridorHalfWidth(inv.pos.y, 0.5);
+    if (Math.abs(inv.pos.x) > invMaxX) {
+      inv.pos.x = U.clamp(inv.pos.x, -invMaxX, invMaxX);
+      if (inv.pos.x * inv.vel.x > 0) inv.vel.x *= -0.4;
+    }
     inv.mesh.position.copy(inv.pos);
     inv.mesh.lookAt(camera.position);
     (inv.mesh.userData.ringA as THREE.Mesh).rotation.z += dt * 5.2;
@@ -417,7 +451,7 @@ export function spawnCar(): void {
     .set(Math.cos(a) * 0.5, U.rand(-0.12, 0.12), Math.sin(a))
     .normalize()
     .multiplyScalar(worldSpeed(c.mph, c.speedMult));
-  c.hist.length = 0;
+  clearCarHist();
   c.charge = 0;
   c.step = 0;
   c.matT = 0.4;
@@ -461,6 +495,11 @@ export function escape(): void {
   c.phase = 'escape';
   c.escT = 0.3;
   c.escOrigin.copy(c.pos);
+  // Steer escape trajectory down the open avenue (-Z / upward) so fire trails never pierce facades
+  c.vel.x = U.clamp(c.vel.x * 0.35 - c.pos.x * 0.35, -8, 8);
+  c.vel.y = U.clamp(c.vel.y, 1.5, 8);
+  c.vel.z = -Math.max(18, Math.abs(c.vel.z));
+  orientCar(0, true);
   G.lives -= 1;
   G.combo = 1;
   G.hitStop = 0.06;
@@ -505,9 +544,8 @@ function buildSideTrail(nodes: THREE.Vector3[], side: number): THREE.Vector3[] {
 
 function finishEscape(): void {
   const c = car;
-  const trail = c.hist.slice();
-  startWake(buildSideTrail(trail, 1.0));
-  startWake(buildSideTrail(trail, -1.0));
+  startWake(buildSideTrail(c.hist, 1.0));
+  startWake(buildSideTrail(c.hist, -1.0));
   rifts.spawn(c.escOrigin);
   c.active = false;
   c.phase = 'idle';
@@ -606,13 +644,24 @@ export function updateCar(dt: number, ts: number): void {
       c.evadeT = 0.45;
       if (G.lock.target === 'car' && G.lock.p > 0.12 && Math.random() < c.evasion) newWaypoint(true);
     }
+    let maxX = getCorridorHalfWidth(c.pos.y, 0);
     _ndc.copy(c.pos).project(gameCam);
-    if (c.boundT <= 0 && (Math.abs(_ndc.x) > 0.6 || _ndc.y > 0.65 || _ndc.y < -0.45)) {
+    if (
+      c.boundT <= 0 &&
+      (Math.abs(c.pos.x) > maxX - 1.4 || Math.abs(_ndc.x) > 0.6 || _ndc.y > 0.65 || _ndc.y < -0.45)
+    ) {
       c.boundT = 0.4;
       newWaypoint(false);
     }
 
     _a.copy(c.wp).sub(c.pos).normalize().multiplyScalar(spd);
+    // Soft lateral repulsion before reaching street walls/lamp posts
+    const wallDist = maxX - Math.abs(c.pos.x);
+    if (wallDist < 2.6) {
+      const push = U.clamp((2.6 - wallDist) / 2.6, 0, 1.3);
+      _a.x -= Math.sign(c.pos.x) * spd * push * 1.15;
+      _a.normalize().multiplyScalar(spd);
+    }
     _b.copy(_a).sub(c.vel);
     const maxSteer = Math.max(9.5 * c.agility * PARAMS.agility, (spd * spd) / 13);
     if (_b.length() > maxSteer) _b.setLength(maxSteer);
@@ -620,26 +669,55 @@ export function updateCar(dt: number, ts: number): void {
     c.vel.setLength(U.damp(c.vel.length(), spd, 3, sdt));
     c.pos.addScaledVector(c.vel, sdt);
 
+    const minZ = gameCam.position.z - 60;
+    const maxZ = gameCam.position.z - 12;
+    if (c.pos.z < minZ) {
+      c.pos.z = minZ;
+      if (c.vel.z < 0) c.vel.z *= -0.45;
+    } else if (c.pos.z > maxZ) {
+      c.pos.z = maxZ;
+      if (c.vel.z > 0) c.vel.z *= -0.45;
+    }
+
+    if (c.pos.y < 2.8) {
+      c.pos.y = 2.8;
+      if (c.vel.y < 0) c.vel.y *= -0.35;
+    } else if (c.pos.y > 22.0) {
+      c.pos.y = 22.0;
+      if (c.vel.y > 0) c.vel.y *= -0.35;
+    }
+
+    maxX = getCorridorHalfWidth(c.pos.y, 0);
+    if (Math.abs(c.pos.x) > maxX) {
+      c.pos.x = U.clamp(c.pos.x, -maxX, maxX);
+      if (c.pos.x * c.vel.x > 0) c.vel.x *= -0.45;
+      if (c.boundT <= 0) {
+        c.boundT = 0.4;
+        newWaypoint(false);
+      }
+    }
+
     _ndc.copy(c.pos).project(gameCam);
-    if (Math.abs(_ndc.x) > 0.85 || _ndc.y > 0.8 || _ndc.y < -0.6) {
-      _ndc.x = U.clamp(_ndc.x, -0.85, 0.85);
-      _ndc.y = U.clamp(_ndc.y, -0.6, 0.8);
+    if (Math.abs(_ndc.x) > 0.84 || _ndc.y > 0.78 || _ndc.y < -0.58) {
+      const hitX = Math.abs(_ndc.x) > 0.84;
+      const hitY = _ndc.y > 0.78 || _ndc.y < -0.58;
+      _ndc.x = U.clamp(_ndc.x, -0.84, 0.84);
+      _ndc.y = U.clamp(_ndc.y, -0.58, 0.78);
       c.pos.copy(_ndc).unproject(gameCam);
+      c.pos.z = U.clamp(c.pos.z, minZ, maxZ);
+      c.pos.y = U.clamp(c.pos.y, 2.8, 22.0);
+      maxX = getCorridorHalfWidth(c.pos.y, 0);
+      c.pos.x = U.clamp(c.pos.x, -maxX, maxX);
+      if (hitX && c.pos.x * c.vel.x > 0) c.vel.x *= -0.45;
+      if (hitY && ((_ndc.y > 0 && c.vel.y > 0) || (_ndc.y < 0 && c.vel.y < 0))) c.vel.y *= -0.35;
       c.vel.multiplyScalar(0.85);
       newWaypoint(false);
     }
-    const minZ = gameCam.position.z - 60;
-    const maxZ = gameCam.position.z - 12;
-    if (c.pos.z < minZ || c.pos.z > maxZ) {
-      c.pos.z = U.clamp(c.pos.z, minZ, maxZ);
-    }
-    c.pos.y = Math.max(2.4, c.pos.y);
 
     c.histT -= dt;
     if (c.histT <= 0) {
       c.histT = 0.03;
-      c.hist.unshift(c.pos.clone());
-      if (c.hist.length > 42) c.hist.pop();
+      pushCarHist(c.pos, 42);
     }
 
     c.charge = U.clamp((c.mph - 74) / (THRESHOLD - 74), 0, 1);
@@ -688,8 +766,9 @@ export function updateCar(dt: number, ts: number): void {
     const f = 1 - Math.max(0, c.escT) / 0.3;
     _a.copy(c.vel).normalize();
     c.pos.addScaledVector(_a, (40 + f * 420) * dt);
-    c.hist.unshift(c.pos.clone());
-    if (c.hist.length > 80) c.hist.pop();
+    const escMaxX = getCorridorHalfWidth(c.pos.y, 0) + 1.5;
+    c.pos.x = U.clamp(c.pos.x, -escMaxX, escMaxX);
+    pushCarHist(c.pos, 80);
     if (c.escT <= 0) finishEscape();
   } else if (c.phase === 'captured') {
     c.capT -= dt;

@@ -298,8 +298,54 @@ export interface GameLoreConfig {
   storagePrefix: string;
   baseEraId: string;
   world2015: World2015LoreConfig;
+  cafeArcade: CafeArcadeLoreConfig;
   eras: EraConfig[];
   introActs: [IntroActConfig, IntroActConfig, IntroActConfig, IntroActConfig];
+}
+
+export interface CafeArcadeLoreConfig {
+  menuBtnLabel: string;
+  menuBtnTitle: string;
+  hudBadge: string;
+  lblScore: string;
+  lblBest: string;
+  lblRound: string;
+  lblLives: string;
+  walkHint: string;
+  walkHintTouch: string;
+  cabinetHint: string;
+  cabinetHintTouch: string;
+  stepBackBtn: string;
+  restartBtn: string;
+  exitBtn: string;
+  floorPrompt: string;
+  crtGameA: string;
+  crtGameB: string;
+  crtPressFire: string;
+  crtTopScore: string;
+  crtReady: string;
+  crtScoreLabel: string;
+  crtRoundLabel: string;
+  crtTimeLabel: string;
+  crtGunmanLabel: string;
+  crtYouLabel: string;
+  crtRewardLabel: string;
+  crtWin: string;
+  crtLose: string;
+  crtFoul: string;
+  crtOutBullets: string;
+  crtVictoryTitle: string;
+  crtVictorySub: string;
+  crtGameOverTitle: string;
+  crtBabyToyQuote: string;
+  crtPlayAgain: string;
+  crtOutlawNames: {
+    Billy: string;
+    Bob: string;
+    Mark: string;
+    Sheffer: string;
+    Randy: string;
+  };
 }
 
 export const LORE_CONFIG: GameLoreConfig = {
@@ -765,4 +811,48 @@ export const LORE_CONFIG: GameLoreConfig = {
       eraIndex: 3,
     },
   ],
+  cafeArcade: {
+    menuBtnLabel: "Cafe 80's · Wild Gunman",
+    menuBtnTitle: 'Explora el Cafe 80\'s (2015) en 3D y juega al arcade Wild Gunman',
+    hudBadge: "CAFE 80'S · HILL VALLEY 2015",
+    lblScore: 'PUNTOS',
+    lblBest: 'RÉCORD',
+    lblRound: 'RONDA',
+    lblLives: 'VIDAS',
+    walkHint: 'Arrastra en pantalla para caminar (o haz clic en el piso) · Acércate al arcade Wild Gunman',
+    walkHintTouch: 'Desliza con el dedo para caminar por el Cafe 80\'s o toca el piso hacia el arcade',
+    cabinetHint: 'Mueve el ratón para inclinar la palanca y guiar la mira · Clic para disparar',
+    cabinetHintTouch: 'Desliza para mover la palanca y guiar la mira · Toca el botón rojo o haz tap para disparar',
+    stepBackBtn: 'Alejarse',
+    restartBtn: 'Reiniciar',
+    exitBtn: 'Volver a 88 MPH',
+    floorPrompt: 'WILD GUNMAN · ACÉRCATE',
+    crtGameA: 'GAME A   1 OUTLAW',
+    crtGameB: 'GAME B   2 OUTLAWS',
+    crtPressFire: 'PRESS FIRE TO START',
+    crtTopScore: 'TOP SCORE',
+    crtReady: 'READY',
+    crtScoreLabel: 'SCORE',
+    crtRoundLabel: 'ROUND',
+    crtTimeLabel: 'TIME',
+    crtGunmanLabel: 'GUNMAN',
+    crtYouLabel: 'YOU',
+    crtRewardLabel: 'REWARD',
+    crtWin: 'YOU WON!',
+    crtLose: 'YOU LOSE!',
+    crtFoul: 'FOUL!!',
+    crtOutBullets: 'OUT OF BULLETS!',
+    crtVictoryTitle: 'YOU WON!',
+    crtVictorySub: 'SHARPSHOOTER!',
+    crtGameOverTitle: 'GAME OVER',
+    crtBabyToyQuote: '"THAT\'S LIKE A BABY\'S TOY!"',
+    crtPlayAgain: 'PRESS FIRE TO PLAY AGAIN',
+    crtOutlawNames: {
+      Billy: 'BILLY',
+      Bob: 'BOB',
+      Mark: 'MARK',
+      Sheffer: 'SHEFFER',
+      Randy: 'RANDY',
+    },
+  },
 };

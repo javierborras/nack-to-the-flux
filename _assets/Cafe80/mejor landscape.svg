@@ -1,0 +1,366 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    
+    <linearGradient id="wallGrad" x1="0%" y1="0%" x2="100%" y2="20%">
+      <stop offset="0%" stop-color="#e4e7ea" />
+      <stop offset="50%" stop-color="#d5d8dc" />
+      <stop offset="100%" stop-color="#bfc4c9" />
+    </linearGradient>
+
+    
+    <linearGradient id="glassDome" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+      <stop offset="35%" stop-color="#d8eef5" stop-opacity="0.22" />
+      <stop offset="70%" stop-color="#ffffff" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#90a4ae" stop-opacity="0.4" />
+    </linearGradient>
+
+    
+    <linearGradient id="turquoiseSeat" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5db7be" />
+      <stop offset="50%" stop-color="#3c949c" />
+      <stop offset="100%" stop-color="#226369" />
+    </linearGradient>
+
+    
+    <pattern id="checkerFloor" width="84" height="44" patternUnits="userSpaceOnUse">
+      <rect width="42" height="22" fill="#e8e8e6" />
+      <rect x="42" width="42" height="22" fill="#141414" />
+      <rect y="22" width="42" height="22" fill="#141414" />
+      <rect x="42" y="22" width="42" height="22" fill="#e8e8e6" />
+    </pattern>
+
+    
+    <linearGradient id="earthGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c8d6f0" />
+      <stop offset="45%" stop-color="#5d78b8" />
+      <stop offset="100%" stop-color="#192138" />
+    </linearGradient>
+
+    
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#000" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  
+  <rect x="0" y="0" width="1280" height="585" fill="url(#wallGrad)" />
+
+  
+  <rect x="180" y="398" width="1100" height="4" fill="#1c1c1c" />
+  <rect x="180" y="402" width="1100" height="14" fill="#c9ae3e" />
+  <rect x="180" y="416" width="1100" height="5" fill="#1c1c1c" />
+
+  
+  <rect x="0" y="575" width="1280" height="14" fill="#111111" />
+
+  
+  <rect x="0" y="589" width="1280" height="131" fill="url(#checkerFloor)" />
+  
+  <ellipse cx="1130" cy="705" rx="230" ry="75" fill="#8b6948" stroke="#5e452d" stroke-width="3" />
+
+  
+  <g id="left-window">
+    <path d="M0,0 L165,0 C215,120 215,340 165,465 L0,465 Z" fill="#b7c2c9" stroke="#303438" stroke-width="10" />
+    <path d="M0,10 L138,10 C180,125 180,335 138,455 L0,455 Z" fill="#8ea3b0" />
+    
+    <rect x="0" y="135" width="115" height="295" fill="#5e6e68" />
+    <rect x="0" y="250" width="115" height="180" fill="#777c75" />
+    
+    <g stroke="#d5dde3" stroke-width="3" opacity="0.85">
+      <line x1="0" y1="22" x2="122" y2="28" />
+      <line x1="0" y1="34" x2="125" y2="40" />
+      <line x1="0" y1="46" x2="128" y2="52" />
+      <line x1="0" y1="58" x2="130" y2="64" />
+      <line x1="0" y1="70" x2="132" y2="76" />
+      <line x1="0" y1="82" x2="134" y2="88" />
+      <line x1="0" y1="94" x2="135" y2="100" />
+      <line x1="0" y1="106" x2="136" y2="112" />
+      <line x1="0" y1="118" x2="136" y2="124" />
+      <line x1="0" y1="130" x2="136" y2="136" />
+    </g>
+    
+    <rect x="75" y="10" width="18" height="445" fill="#d9dfe3" />
+    <rect x="112" y="10" width="12" height="445" fill="#43494f" />
+  </g>
+
+  
+  
+  <g transform="translate(245,0)">
+    <path d="M12,0 L118,0 L124,112 L6,112 Z" fill="#cfd3d6" stroke="#b5bac0" stroke-width="2" />
+    <text x="65" y="26" font-family="Georgia, serif" font-style="italic" font-size="13" fill="#2c3e50" text-anchor="middle">Dolphins</text>
+    <text x="65" y="50" font-family="Arial, sans-serif" font-weight="bold" font-size="10" fill="#2c3e50" text-anchor="middle">FOOTBALL</text>
+  </g>
+
+  
+  <g transform="translate(230,130)" filter="url(#softShadow)">
+    <rect x="0" y="0" width="152" height="240" fill="#0d0e12" stroke="#222" stroke-width="4" />
+    
+    <path d="M4,150 Q75,180 148,236 L4,236 Z" fill="url(#earthGlow)" />
+    
+    <g transform="translate(76,98) rotate(32)">
+      <rect x="-18" y="-32" width="36" height="42" rx="8" fill="#e9edf2" />
+      <circle cx="0" cy="-42" r="14" fill="#f4f6f9" />
+      <ellipse cx="3" cy="-42" rx="9" ry="7" fill="#3a4559" />
+      
+      <rect x="-32" y="-24" width="16" height="10" rx="4" fill="#dfe4ea" />
+      <rect x="16" y="-24" width="16" height="10" rx="4" fill="#dfe4ea" />
+      <rect x="-15" y="8" width="12" height="36" rx="5" fill="#dfe4ea" />
+      <rect x="3" y="8" width="12" height="36" rx="5" fill="#dfe4ea" />
+    </g>
+  </g>
+
+  
+  <g id="wall-busts">
+    
+    <g transform="translate(422,12)">
+      <rect width="64" height="98" fill="#c7c9cb" stroke="#a6aaae" stroke-width="2" />
+      <rect x="20" y="84" width="24" height="7" fill="#9c894b" />
+      <ellipse cx="32" cy="40" rx="16" ry="22" fill="#d3a388" />
+      <path d="M16,32 Q32,12 48,32 Z" fill="#2d6a4f" />
+      <path d="M16,42 Q32,68 48,42 L44,58 Q32,68 20,58 Z" fill="#2b211b" />
+    </g>
+    
+    <g transform="translate(585,12)">
+      <rect width="64" height="98" fill="#c7c9cb" stroke="#a6aaae" stroke-width="2" />
+      <rect x="20" y="84" width="24" height="7" fill="#9c894b" />
+      <ellipse cx="32" cy="36" rx="15" ry="20" fill="#d7a68c" />
+      <path d="M17,26 Q32,10 47,26 Q42,16 32,16 Q22,16 17,26 Z" fill="#2c2420" />
+    </g>
+    
+    <g transform="translate(742,12)">
+      <rect width="64" height="98" fill="#c7c9cb" stroke="#a6aaae" stroke-width="2" />
+      <rect x="20" y="84" width="24" height="7" fill="#9c894b" />
+      <ellipse cx="32" cy="38" rx="15" ry="20" fill="#dfc0ad" />
+    </g>
+    
+    <g transform="translate(898,12)">
+      <rect width="64" height="98" fill="#c7c9cb" stroke="#a6aaae" stroke-width="2" />
+      <rect x="20" y="84" width="24" height="7" fill="#9c894b" />
+      <ellipse cx="32" cy="42" rx="15" ry="21" fill="#d6a58d" />
+      <path d="M16,32 Q32,12 48,32 Z" fill="#3a2f2a" />
+    </g>
+    
+    <g transform="translate(1062,12)">
+      <rect width="64" height="98" fill="#c7c9cb" stroke="#a6aaae" stroke-width="2" />
+      <rect x="20" y="84" width="24" height="7" fill="#9c894b" />
+      <ellipse cx="32" cy="42" rx="16" ry="21" fill="#c68f71" />
+      <path d="M16,30 Q32,12 48,30 Z" fill="#3b2c25" />
+    </g>
+    
+    <g transform="translate(1222,12)">
+      <rect width="58" height="98" fill="#c7c9cb" stroke="#a6aaae" stroke-width="2" />
+      <rect x="18" y="84" width="24" height="7" fill="#9c894b" />
+      <ellipse cx="36" cy="42" rx="16" ry="20" fill="#d2a086" />
+      <path d="M18,30 Q36,8 56,28 Z" fill="#6b3fa0" />
+      <path d="M22,46 Q36,70 52,46 Z" fill="#e2e4e6" />
+    </g>
+  </g>
+
+  
+  <g transform="translate(415,150)">
+    <rect x="-12" y="-10" width="250" height="122" fill="#e8ecef" fill-opacity="0.35" stroke="#b5bac0" stroke-width="2" />
+    <path d="M10,50 C5,25 35,20 55,32 C72,40 88,28 102,42 L102,68 C88,82 70,72 52,80 C30,90 5,78 10,50 Z" fill="#2341b8" />
+    <rect x="100" y="49" width="102" height="12" fill="#c7a173" />
+    <polygon points="200,45 228,48 228,62 200,63" fill="#2341b8" />
+    <rect x="38" y="45" width="38" height="20" rx="3" fill="#dce2e8" />
+  </g>
+
+  
+  <g transform="translate(425,275)">
+    <rect x="0" y="0" width="66" height="92" fill="#e8ecef" fill-opacity="0.35" stroke="#b5bac0" stroke-width="2" />
+    <ellipse cx="22" cy="44" rx="10" ry="26" fill="#eceef0" stroke="#999" stroke-width="1.5" />
+    <ellipse cx="44" cy="44" rx="10" ry="26" fill="#eceef0" stroke="#999" stroke-width="1.5" />
+  </g>
+
+  
+  <g id="right-wall-decor">
+    
+    <rect x="795" y="155" width="136" height="162" fill="#cfd4d9" fill-opacity="0.45" stroke="#aeb4ba" stroke-width="2" />
+    
+    <circle cx="812" cy="186" r="5" fill="#d9a58b" />
+    <rect x="807" y="192" width="10" height="20" fill="#222" />
+    <line x1="809" y1="212" x2="807" y2="232" stroke="#222" stroke-width="3" />
+    <line x1="815" y1="212" x2="817" y2="232" stroke="#222" stroke-width="3" />
+    
+    <circle cx="855" cy="215" r="22" fill="#d4b85e" stroke="#444" stroke-width="2" />
+    <circle cx="822" cy="278" r="18" fill="#d6d8da" stroke="#555" stroke-width="2" />
+    <rect x="805" y="328" width="92" height="58" fill="#5e798c" stroke="#9aa0a6" stroke-width="2" />
+
+    
+    <rect x="945" y="168" width="68" height="106" fill="#d8dce0" stroke="#aeb4ba" stroke-width="2" />
+    <circle cx="972" cy="222" r="9" fill="none" stroke="#333" stroke-width="2" />
+    <circle cx="992" cy="222" r="9" fill="none" stroke="#333" stroke-width="2" />
+
+    
+    <rect x="955" y="294" width="58" height="86" fill="#c7cbd0" stroke="#aeb4ba" stroke-width="2" />
+    <rect x="962" y="302" width="44" height="62" fill="#6b3228" />
+    <rect x="1040" y="288" width="96" height="88" fill="#c7cbd0" stroke="#aeb4ba" stroke-width="2" />
+    <rect x="1046" y="295" width="84" height="74" fill="#7d4a44" />
+
+    
+    <g transform="translate(1042,150)">
+      <rect x="-10" y="-8" width="238" height="118" fill="#d8dce0" fill-opacity="0.3" stroke="#aeb4ba" stroke-width="2" />
+      <path d="M12,52 C8,28 38,22 58,34 C76,42 94,30 108,44 L108,68 C94,82 74,74 56,82 C34,92 8,80 12,52 Z" fill="#4c5d6b" />
+      <rect x="106" y="50" width="96" height="10" fill="#6d7882" />
+      <polygon points="200,46 226,48 226,62 200,62" fill="#4c5d6b" />
+    </g>
+
+    
+    <g transform="translate(1178,282)">
+      <rect width="84" height="96" fill="#c7cbd0" fill-opacity="0.35" stroke="#aeb4ba" stroke-width="2" />
+      <line x1="12" y1="12" x2="72" y2="84" stroke="#9e8748" stroke-width="4" />
+      <line x1="72" y1="12" x2="12" y2="84" stroke="#9e8748" stroke-width="4" />
+    </g>
+  </g>
+
+  
+  <g id="wild-gunman-arcade" transform="translate(636,216)" filter="url(#softShadow)">
+    
+    <rect x="42" y="-14" width="44" height="24" fill="#d9dadb" stroke="#999" stroke-width="1" />
+    <text x="64" y="-3" font-family="Arial, sans-serif" font-weight="bold" font-size="7" fill="#7b322e" text-anchor="middle">VIDEO</text>
+    <text x="64" y="5" font-family="Arial, sans-serif" font-weight="bold" font-size="7" fill="#7b322e" text-anchor="middle">GAME</text>
+    <ellipse cx="108" cy="-8" rx="34" ry="20" fill="#7c3e26" stroke="#4a2314" stroke-width="2" />
+    <line x1="94" y1="-16" x2="122" y2="-16" stroke="#d9cfc7" stroke-width="2" stroke-dasharray="3,2" />
+
+    
+    <rect x="0" y="10" width="150" height="412" rx="3" fill="#101114" stroke="#2c2e33" stroke-width="3" />
+    
+    <rect x="0" y="10" width="5" height="205" fill="#d0d2d4" />
+    <rect x="145" y="10" width="5" height="205" fill="#d0d2d4" />
+
+    
+    <rect x="8" y="16" width="134" height="40" fill="#07080a" />
+    <text x="75" y="42" font-family="Impact, Arial Black, sans-serif" font-size="22" fill="#44d644" text-anchor="middle" letter-spacing="0.5">WILD GUNMAN</text>
+    <rect x="86" y="44" width="50" height="11" rx="5" fill="#140707" stroke="#c0392b" stroke-width="1.5" />
+    <text x="111" y="52" font-family="Arial, sans-serif" font-weight="bold" font-size="7" fill="#e74c3c" text-anchor="middle">Nintendo</text>
+
+    
+    <rect x="14" y="64" width="122" height="106" rx="8" fill="#0b0d12" stroke="#252830" stroke-width="4" />
+    <rect x="26" y="76" width="98" height="82" rx="4" fill="#182238" />
+    
+    <rect x="26" y="148" width="98" height="10" fill="#2e7d32" />
+    <text x="75" y="106" font-family="monospace" font-weight="bold" font-size="16" fill="#f5e79e" text-anchor="middle">WILD</text>
+    <text x="75" y="122" font-family="monospace" font-weight="bold" font-size="16" fill="#f5e79e" text-anchor="middle">GUNMAN</text>
+    <line x1="42" y1="134" x2="108" y2="134" stroke="#6fa8dc" stroke-width="2" stroke-dasharray="5,3" />
+    <line x1="48" y1="142" x2="102" y2="142" stroke="#8fd19e" stroke-width="2" stroke-dasharray="4,3" />
+
+    
+    <polygon points="8,192 142,192 146,214 4,214" fill="#cfd2d4" />
+    <rect x="14" y="197" width="54" height="12" fill="#b7bcbf" stroke="#555" stroke-width="1" />
+    <rect x="82" y="197" width="54" height="12" fill="#b7bcbf" stroke="#555" stroke-width="1" />
+    <circle cx="28" cy="203" r="3" fill="#c0392b" />
+    <circle cx="96" cy="203" r="3" fill="#c0392b" />
+
+    
+    <rect x="14" y="220" width="122" height="192" fill="#0c0d0f" stroke="#1e2024" stroke-width="2" />
+    <rect x="34" y="222" width="22" height="32" fill="#a8432b" stroke="#444" stroke-width="1.5" />
+    <rect x="50" y="274" width="14" height="26" fill="#9ea3a8" />
+    <rect x="82" y="274" width="14" height="26" fill="#9ea3a8" />
+    
+    <path d="M80,224 C74,275 64,378 88,378 C112,378 110,330 100,295" fill="none" stroke="#8d9196" stroke-width="3" />
+  </g>
+
+  
+  <g id="hanging-sculpture" transform="translate(450,0)" filter="url(#softShadow)">
+    
+    <rect x="48" y="0" width="12" height="495" fill="#232528" />
+    
+    <path d="M60,82 C160,120 155,280 58,342" fill="none" stroke="#d1b849" stroke-width="32" stroke-linecap="round" />
+    
+    <circle cx="66" cy="92" r="7" fill="#1e2022" />
+    <circle cx="105" cy="145" r="8" fill="#1e2022" />
+    <circle cx="122" cy="195" r="8" fill="#1e2022" />
+    <circle cx="136" cy="256" r="18" fill="#2b2d30" />
+    <circle cx="58" cy="340" r="11" fill="#1e2022" />
+    
+    <polygon points="82,78 122,95 92,124" fill="#c94b63" />
+    <polygon points="118,162 158,176 126,204" fill="#c94b63" />
+    <polygon points="116,282 154,284 134,328" fill="#c94b63" />
+    
+    <path d="M98,108 C75,180 78,290 132,370 L132,420" fill="none" stroke="#18191b" stroke-width="6" />
+    
+    <polygon points="10,390 62,390 62,480 28,440" fill="#a82e28" />
+    <polygon points="56,434 148,434 102,512" fill="#8f241f" />
+    <polygon points="56,434 102,512 46,512" fill="#3a3d42" />
+    <polygon points="-24,522 52,512 52,550 -24,556" fill="#9c2923" />
+    <rect x="-24" y="534" width="76" height="6" fill="#d1b849" />
+  </g>
+
+  
+  <g id="left-booths">
+    
+    <rect x="206" y="422" width="250" height="145" rx="6" fill="url(#turquoiseSeat)" stroke="#17383c" stroke-width="3" />
+    <rect x="206" y="422" width="250" height="10" fill="#73cbd1" />
+
+    
+    <rect x="92" y="458" width="322" height="162" rx="6" fill="url(#turquoiseSeat)" stroke="#17383c" stroke-width="3" />
+    <rect x="92" y="458" width="322" height="12" fill="#73cbd1" />
+    
+    <polygon points="340,518 402,518 386,554 340,554" fill="#c86b85" stroke="#222" stroke-width="2" />
+
+    
+    <rect x="0" y="518" width="335" height="202" rx="8" fill="url(#turquoiseSeat)" stroke="#17383c" stroke-width="4" />
+    <rect x="0" y="518" width="335" height="14" fill="#73cbd1" />
+
+    
+    <polygon points="0,624 292,624 252,692 0,692" fill="#6b9ec2" stroke="#23292e" stroke-width="3" />
+    <polygon points="0,624 145,624 85,686 0,686" fill="#d1bd52" />
+    <polygon points="150,628 286,628 248,686 125,686" fill="#467aa6" />
+    <polygon points="165,642 238,634 218,672 152,664" fill="#c96b6b" opacity="0.8" />
+    <rect x="0" y="692" width="252" height="28" fill="#1b1e21" />
+  </g>
+
+  
+  <g id="right-counter-and-chairs">
+    
+    <g transform="translate(896,422)">
+      <path d="M12,18 Q55,14 96,10 L104,58 Q58,64 16,66 Z" fill="url(#turquoiseSeat)" stroke="#1a4045" stroke-width="2" />
+      <path d="M74,62 L84,116 L66,134 L125,134" fill="none" stroke="#d1bd52" stroke-width="10" stroke-linejoin="round" />
+      <polygon points="48,124 128,116 168,142 86,152" fill="#323538" />
+      <rect x="78" y="148" width="12" height="82" fill="#181a1c" />
+      <rect x="132" y="144" width="12" height="82" fill="#181a1c" />
+    </g>
+
+    
+    <g transform="translate(808,452)">
+      <path d="M12,24 Q58,12 96,4 L106,58 Q62,70 20,76 Z" fill="url(#turquoiseSeat)" stroke="#1a4045" stroke-width="2" />
+      <path d="M22,74 L32,126 L18,150 L72,165" fill="none" stroke="#d1bd52" stroke-width="10" stroke-linejoin="round" />
+      <rect x="44" y="160" width="12" height="100" fill="#181a1c" />
+    </g>
+
+    
+    <g transform="translate(822,490)">
+      <path d="M8,0 Q52,18 106,18 L112,78 Q52,78 14,56 Z" fill="url(#turquoiseSeat)" stroke="#1a4045" stroke-width="2.5" />
+      <path d="M26,64 L32,102 L14,132 L68,152" fill="none" stroke="#d1bd52" stroke-width="12" stroke-linejoin="round" />
+      <path d="M86,78 L92,118 L72,148 L128,168" fill="none" stroke="#d1bd52" stroke-width="12" stroke-linejoin="round" />
+      <polygon points="28,136 135,122 214,152 108,170" fill="#2d3033" stroke="#111" stroke-width="2" />
+      <rect x="52" y="166" width="16" height="64" fill="#16181a" />
+      <rect x="108" y="168" width="16" height="64" fill="#16181a" />
+      <rect x="172" y="156" width="16" height="74" fill="#16181a" />
+    </g>
+
+    
+    <path d="M975,498 C975,468 1060,460 1280,466 L1280,582 L1132,522 C1045,516 975,512 975,498 Z" fill="#9ea3a6" stroke="#222" stroke-width="2" />
+    <path d="M975,498 C975,516 1052,524 1134,530 L1280,602 L1280,620 L1130,546 C1048,540 975,528 975,512 Z" fill="#d9c452" />
+    <path d="M1025,528 L1130,546 L1280,620 L1280,720 L1145,720 L1145,600 L1025,575 Z" fill="#1c1c1e" />
+
+    
+    <g transform="translate(1054,376)">
+      <ellipse cx="132" cy="118" rx="134" ry="20" fill="#222629" />
+      <path d="M6,116 L36,12 C75,2 190,2 232,12 L262,116 C210,132 62,132 6,116 Z" fill="url(#glassDome)" stroke="#dce7ed" stroke-width="3" />
+      <ellipse cx="134" cy="12" rx="98" ry="12" fill="#e6f2f7" fill-opacity="0.4" stroke="#fff" stroke-width="2" />
+      
+      <rect x="74" y="-8" width="32" height="18" rx="4" fill="#1e2022" />
+      <rect x="136" y="-22" width="18" height="30" rx="2" fill="#b8c0c4" />
+      <rect x="172" y="-6" width="32" height="16" rx="4" fill="#2c1d19" />
+    </g>
+
+    
+    <g transform="translate(992,648)">
+      <ellipse cx="78" cy="24" rx="76" ry="22" fill="#215e63" />
+      <ellipse cx="78" cy="18" rx="74" ry="20" fill="url(#turquoiseSeat)" />
+      <rect x="20" y="34" width="116" height="38" fill="#192124" />
+    </g>
+  </g>
+</svg>

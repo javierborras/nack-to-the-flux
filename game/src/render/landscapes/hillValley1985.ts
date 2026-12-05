@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bakeVertexColor, optimizeStaticSubtree } from '../mergeStatic';
 import { createSignTexture, TEX } from '../textures';
 import { type EraLandscape } from './western1885';
 
@@ -258,6 +259,47 @@ export function createHillValley1985Landscape(): EraLandscape {
     metalness: 0.15,
   });
 
+  const wallPlainMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.86,
+    metalness: 0.03,
+  });
+
+  const wallBrickMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: TEX.brickWall,
+    vertexColors: true,
+    roughness: 0.86,
+    metalness: 0.03,
+  });
+
+  const trimSharedMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.78,
+    metalness: 0.04,
+  });
+
+  const awnSolidMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.85,
+  });
+
+  const carPaintSharedMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.36,
+    metalness: 0.35,
+  });
+
+  const starburstMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 });
+  const artDecoTowerMat = new THREE.MeshStandardMaterial({ color: 0xd4ba7c, roughness: 0.82 });
+  const artDecoTealMat = new THREE.MeshStandardMaterial({ color: 0x3b8a6b, roughness: 0.6 });
+  const redSeatSharedMat = new THREE.MeshStandardMaterial({ color: 0x7c1f1f, roughness: 0.8 });
+  const _tmpColor = new THREE.Color();
+
   // =========================================================================
   // 1. SUNLIT 1985 ASPHALT STREETS, CROSSWALKS, SIDEWALKS & RED CURB
   // =========================================================================
@@ -381,7 +423,6 @@ export function createHillValley1985Landscape(): EraLandscape {
     // Low trimmed hedges framing Courthouse steps
     const hedge = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.72, 1.1), hedgeMat);
     hedge.position.set(side * 12.2, 0.6, -110.5);
-    hedge.castShadow = true;
     parkGroup.add(hedge);
   });
 
@@ -394,7 +435,6 @@ export function createHillValley1985Landscape(): EraLandscape {
     [-3.15, 3.15].forEach((px) => {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.7, 0.24), whitePaintMat);
       post.position.set(px, 2.35, 0);
-      post.castShadow = true;
       const finial = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), whitePaintMat);
       finial.position.set(px, 4.82, 0);
       signGroup.add(post, finial);
@@ -415,7 +455,6 @@ export function createHillValley1985Landscape(): EraLandscape {
     // Rear wooden backing frame behind board
     const backBoard = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.9, 0.16), whitePaintMat);
     backBoard.position.set(0, 2.95, 0.02);
-    backBoard.castShadow = true;
     signGroup.add(backBoard);
 
     // Shrubs nestled around sign posts
@@ -472,7 +511,6 @@ export function createHillValley1985Landscape(): EraLandscape {
     tree.position.set(x, 0.25, z);
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * scale, 0.4 * scale, 3.8 * scale, 8), trunkMat);
     trunk.position.y = 1.9 * scale;
-    trunk.castShadow = true;
     tree.add(trunk);
 
     const fMat = foliageMats[matIdx % foliageMats.length];
@@ -484,7 +522,6 @@ export function createHillValley1985Landscape(): EraLandscape {
     ].forEach((c) => {
       const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(c.r * scale, 1), fMat);
       crown.position.set(c.ox * scale, c.oy * scale, c.oz * scale);
-      crown.castShadow = true;
       tree.add(crown);
     });
     parkGroup.add(tree);
@@ -677,27 +714,23 @@ export function createHillValley1985Landscape(): EraLandscape {
     if (spec.facing === -1) b.rotation.y = Math.PI;
     else if (spec.facing === 0) b.rotation.y = -Math.PI * 0.5;
 
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: spec.wallColor,
-      map: spec.brick ? TEX.brickWall : undefined,
-      roughness: 0.86,
-      metalness: 0.03,
-    });
-    const trimMat = new THREE.MeshStandardMaterial({
-      color: spec.trimColor ?? 0xd2cec4,
-      roughness: 0.78,
-      metalness: 0.04,
-    });
+    const wallMat = spec.brick ? wallBrickMat : wallPlainMat;
+    const trimMat = trimSharedMat;
+    const trimHex = spec.trimColor ?? 0xd2cec4;
 
     // Main building volume (local +X is storefront front)
-    const body = new THREE.Mesh(new THREE.BoxGeometry(spec.d, spec.h, spec.w), wallMat);
+    const bodyGeo = bakeVertexColor(new THREE.BoxGeometry(spec.d, spec.h, spec.w), spec.wallColor);
+    const body = new THREE.Mesh(bodyGeo, wallMat);
     body.position.set(0, spec.h * 0.5, 0);
     body.castShadow = true;
     body.receiveShadow = true;
     b.add(body);
 
     // Cornice / parapet cap
-    const cornice = new THREE.Mesh(new THREE.BoxGeometry(spec.d + 0.45, 0.48, spec.w + 0.4), trimMat);
+    const cornice = new THREE.Mesh(
+      bakeVertexColor(new THREE.BoxGeometry(spec.d + 0.45, 0.48, spec.w + 0.4), trimHex),
+      trimMat
+    );
     cornice.position.set(0.15, spec.h + 0.15, 0);
     b.add(cornice);
 
@@ -713,7 +746,10 @@ export function createHillValley1985Landscape(): EraLandscape {
     backing.position.set(spec.d * 0.5 + 0.04, shopH * 0.5 + 0.18, 0);
     const glass = new THREE.Mesh(new THREE.BoxGeometry(0.08, shopH - 0.35, shopW - 0.3), glassDayMat);
     glass.position.set(spec.d * 0.5 + 0.1, shopH * 0.5 + 0.2, 0);
-    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.55, 1.35), trimMat);
+    const doorFrame = new THREE.Mesh(
+      bakeVertexColor(new THREE.BoxGeometry(0.24, 2.55, 1.35), trimHex),
+      trimMat
+    );
     doorFrame.position.set(spec.d * 0.5 + 0.12, 1.45, 0);
     b.add(backing, glass, doorFrame);
 
@@ -724,7 +760,10 @@ export function createHillValley1985Landscape(): EraLandscape {
       const wy = 4.6 + (st - 2) * 3.4;
       for (let wi = 0; wi < winCount; wi++) {
         const wz = -spec.w * 0.36 + (wi / Math.max(1, winCount - 1)) * (spec.w * 0.72);
-        const wFrame = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.9, 1.35), trimMat);
+        const wFrame = new THREE.Mesh(
+          bakeVertexColor(new THREE.BoxGeometry(0.22, 1.9, 1.35), trimHex),
+          trimMat
+        );
         wFrame.position.set(spec.d * 0.5 + 0.08, wy, wz);
         const wGlass = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.55, 1.05), glassDayMat);
         wGlass.position.set(spec.d * 0.5 + 0.1, wy, wz);
@@ -735,24 +774,29 @@ export function createHillValley1985Landscape(): EraLandscape {
     // Storefront awning or mansard shingle overhang
     if (spec.awning) {
       const depth = spec.awning.depth ?? 1.85;
-      const awnTex = spec.awning.colorB
-        ? createSignTexture({
-            width: 512,
-            height: 128,
-            bg: spec.awning.colorA,
-            stripeBg: { colorA: spec.awning.colorA, colorB: spec.awning.colorB, count: 16 },
-            lines: [],
-          })
-        : null;
-      const awnMat = new THREE.MeshStandardMaterial({
-        color: awnTex ? 0xffffff : spec.awning.colorA,
-        map: awnTex ?? undefined,
-        roughness: 0.85,
-      });
-      const awn = new THREE.Mesh(new THREE.BoxGeometry(depth, spec.awning.mansard ? 1.15 : 0.24, spec.w * 0.9), awnMat);
+      const awnGeo = new THREE.BoxGeometry(depth, spec.awning.mansard ? 1.15 : 0.24, spec.w * 0.9);
+      let awnMat: THREE.MeshStandardMaterial;
+      if (spec.awning.colorB) {
+        const awnTex = createSignTexture({
+          width: 512,
+          height: 128,
+          bg: spec.awning.colorA,
+          stripeBg: { colorA: spec.awning.colorA, colorB: spec.awning.colorB, count: 16 },
+          lines: [],
+        });
+        awnMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: awnTex,
+          roughness: 0.85,
+        });
+      } else {
+        _tmpColor.set(spec.awning.colorA);
+        bakeVertexColor(awnGeo, _tmpColor.getHex());
+        awnMat = awnSolidMat;
+      }
+      const awn = new THREE.Mesh(awnGeo, awnMat);
       awn.position.set(spec.d * 0.5 + depth * 0.45, spec.awning.mansard ? 3.85 : 3.45, 0);
       awn.rotation.z = spec.awning.mansard ? -0.36 : -0.26;
-      awn.castShadow = true;
       b.add(awn);
     }
 
@@ -775,7 +819,10 @@ export function createHillValley1985Landscape(): EraLandscape {
       });
       const signMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65 });
       const sy = ms.y ?? (ms.rooftop ? spec.h + sh * 0.5 + 0.35 : Math.min(spec.h - 0.8, 4.75));
-      const board = new THREE.Mesh(new THREE.BoxGeometry(0.24, sh, sw), trimMat);
+      const board = new THREE.Mesh(
+        bakeVertexColor(new THREE.BoxGeometry(0.24, sh, sw), trimHex),
+        trimMat
+      );
       board.position.set(spec.d * 0.5 + 0.18, sy, 0);
       const face = new THREE.Mesh(new THREE.PlaneGeometry(sw - 0.1, sh - 0.1), signMat);
       face.rotation.y = Math.PI / 2;
@@ -806,7 +853,10 @@ export function createHillValley1985Landscape(): EraLandscape {
       const bx = spec.d * 0.5 + bw * 0.5 + 0.45;
       const arm = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.5, 0.1, 0.1), darkTrimMat);
       arm.position.set(spec.d * 0.5 + bw * 0.25, by + bh * 0.5 + 0.1, bz);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.22), trimMat);
+      const box = new THREE.Mesh(
+        bakeVertexColor(new THREE.BoxGeometry(bw, bh, 0.24), trimHex),
+        trimMat
+      );
       box.position.set(bx, by, bz);
       const faceF = new THREE.Mesh(new THREE.PlaneGeometry(bw - 0.08, bh - 0.08), bladeMat);
       faceF.position.set(bx, by, bz + 0.12);
@@ -816,7 +866,7 @@ export function createHillValley1985Landscape(): EraLandscape {
       b.add(arm, box, faceF, faceB);
 
       if (bs.starburst) {
-        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 }));
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), starburstMat);
         star.position.set(bx, by + bh * 0.5 + 0.45, bz);
         b.add(star);
       }
@@ -846,7 +896,10 @@ export function createHillValley1985Landscape(): EraLandscape {
 
     // Essex Theater octagonal corner turret cupola (Photo 3 #17)
     if (spec.turret) {
-      const turret = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 5.4, 8), wallMat);
+      const turret = new THREE.Mesh(
+        bakeVertexColor(new THREE.CylinderGeometry(2.1, 2.1, 5.4, 8), spec.wallColor),
+        wallMat
+      );
       turret.position.set(spec.d * 0.42, spec.h + 1.2, spec.w * 0.4);
       const spire = new THREE.Mesh(new THREE.ConeGeometry(2.3, 3.2, 8), slateRoofMat);
       spire.position.set(spec.d * 0.42, spec.h + 5.5, spec.w * 0.4);
@@ -855,15 +908,13 @@ export function createHillValley1985Landscape(): EraLandscape {
 
     // Town Theater stepped Art Deco tower + vertical teal fluted fins (Photo 3 #9)
     if (spec.artDecoTower) {
-      const towerMat = new THREE.MeshStandardMaterial({ color: 0xd4ba7c, roughness: 0.82 });
-      const tealMat = new THREE.MeshStandardMaterial({ color: 0x3b8a6b, roughness: 0.6 });
-      const t1 = new THREE.Mesh(new THREE.BoxGeometry(5.5, 4.2, 5.2), towerMat);
+      const t1 = new THREE.Mesh(new THREE.BoxGeometry(5.5, 4.2, 5.2), artDecoTowerMat);
       t1.position.set(spec.d * 0.35, spec.h + 2.1, 0);
-      const t2 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.2, 3.2), towerMat);
+      const t2 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.2, 3.2), artDecoTowerMat);
       t2.position.set(spec.d * 0.38, spec.h + 5.6, 0);
       b.add(t1, t2);
       [-0.8, 0, 0.8].forEach((fz) => {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.8, 0.25), tealMat);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.8, 0.25), artDecoTealMat);
         fin.position.set(spec.d * 0.5 + 0.8, spec.h + 3.4, fz);
         b.add(fin);
       });
@@ -871,14 +922,19 @@ export function createHillValley1985Landscape(): EraLandscape {
 
     // 1985 Service Station cantilevered pump canopy & red fuel pumps (Photo 3 #19)
     if (spec.serviceCanopy) {
-      const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.48, 8.2), trimMat);
+      const canopy = new THREE.Mesh(
+        bakeVertexColor(new THREE.BoxGeometry(5.6, 0.48, 8.2), trimHex),
+        trimMat
+      );
       canopy.position.set(spec.d * 0.5 + 3.2, 4.1, 0);
-      canopy.castShadow = true;
       const trimRed = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.16, 8.3), redCurbMat);
       trimRed.position.set(spec.d * 0.5 + 3.2, 4.35, 0);
       b.add(canopy, trimRed);
       [-2.8, 2.8].forEach((pz) => {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 4.0, 10), trimMat);
+        const col = new THREE.Mesh(
+          bakeVertexColor(new THREE.CylinderGeometry(0.16, 0.16, 4.0, 10), trimHex),
+          trimMat
+        );
         col.position.set(spec.d * 0.5 + 5.2, 2.0, pz);
         b.add(col);
       });
@@ -1294,11 +1350,7 @@ export function createHillValley1985Landscape(): EraLandscape {
 
   function create1985Car(style: CarStyle, bodyColor: number): THREE.Group {
     const car = new THREE.Group();
-    const paintMat = new THREE.MeshStandardMaterial({
-      color: bodyColor,
-      roughness: 0.36,
-      metalness: 0.35,
-    });
+    const paintMat = carPaintSharedMat;
 
     const addWheel = (wx: number, wy: number, wz: number, r = 0.36, w = 0.22): void => {
       const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), tireMat);
@@ -1312,18 +1364,17 @@ export function createHillValley1985Landscape(): EraLandscape {
 
     if (style === 'jeep_cj7') {
       // Iconic open-top dark blue Jeep CJ-7 (Photo 1)
-      const tub = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.68, 3.65), paintMat);
+      const tub = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.72, 0.68, 3.65), bodyColor), paintMat);
       tub.position.set(0, 0.72, 0);
       tub.castShadow = true;
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.38, 1.35), paintMat);
+      const hood = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.6, 0.38, 1.35), bodyColor), paintMat);
       hood.position.set(0, 1.08, 1.12);
-      const grille = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.5, 0.1), paintMat);
+      const grille = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.42, 0.5, 0.1), bodyColor), paintMat);
       grille.position.set(0, 0.96, 1.82);
 
       // Red interior seats + black rollbar + tilted windshield frame
-      const redSeatMat = new THREE.MeshStandardMaterial({ color: 0x7c1f1f, roughness: 0.8 });
       [-0.4, 0.4].forEach((sx) => {
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.55), redSeatMat);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.55), redSeatSharedMat);
         seat.position.set(sx, 1.15, -0.2);
         car.add(seat);
       });
@@ -1364,7 +1415,7 @@ export function createHillValley1985Landscape(): EraLandscape {
       addWheel(-0.92, 0.4, -1.18, 0.4, 0.26);
       addWheel(0.92, 0.4, -1.18, 0.4, 0.26);
     } else if (style === 'van_80s') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.94, 1.42, 4.55), paintMat);
+      const body = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.94, 1.42, 4.55), bodyColor), paintMat);
       body.position.set(0, 1.04, 0);
       body.castShadow = true;
       const winBand = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.56, 3.9), glassDayMat);
@@ -1379,10 +1430,10 @@ export function createHillValley1985Landscape(): EraLandscape {
       addWheel(-0.95, 0.38, -1.38);
       addWheel(0.95, 0.38, -1.38);
     } else if (style === 'hatchback_80s') {
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.62, 3.85), paintMat);
+      const lower = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.74, 0.62, 3.85), bodyColor), paintMat);
       lower.position.set(0, 0.62, 0);
       lower.castShadow = true;
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.54, 2.15), paintMat);
+      const cabin = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.56, 0.54, 2.15), bodyColor), paintMat);
       cabin.position.set(0, 1.16, -0.45);
       const glass = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.42, 1.98), glassDayMat);
       glass.position.set(0, 1.16, -0.45);
@@ -1397,10 +1448,10 @@ export function createHillValley1985Landscape(): EraLandscape {
       addWheel(0.84, 0.34, -1.2);
     } else {
       // Classic boxy 1980s sedan / wedge coupe
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.64, 4.45), paintMat);
+      const lower = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.84, 0.64, 4.45), bodyColor), paintMat);
       lower.position.set(0, 0.64, 0);
       lower.castShadow = true;
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.52, 2.05), paintMat);
+      const cabin = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.62, 0.52, 2.05), bodyColor), paintMat);
       cabin.position.set(0, 1.18, -0.15);
       const glass = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.4, 1.88), glassDayMat);
       glass.position.set(0, 1.18, -0.15);
@@ -1461,6 +1512,7 @@ export function createHillValley1985Landscape(): EraLandscape {
     maxBound: number
   ): void => {
     const mesh = create1985Car(style, color);
+    optimizeStaticSubtree(mesh);
     if (axis === 'z') {
       mesh.position.set(laneCoord, 0, pos);
       mesh.rotation.y = speed >= 0 ? 0 : Math.PI;
@@ -1479,6 +1531,13 @@ export function createHillValley1985Landscape(): EraLandscape {
   // Cross-traffic on Town Square front avenue in front of Courthouse Park
   spawnTraffic('van_80s', 0xd6d4cc, 'x', -24, -67.0, 5.4, -56, 56);
   spawnTraffic('sedan_80s', 0xc8b99a, 'x', 22, -70.8, -5.0, -56, 56);
+
+  // Batch all static 1985 meshes by material/shadow flags while keeping animated flag & traffic intact
+  const skipStatic = new Set<THREE.Object3D>([flagMesh]);
+  for (let i = 0; i < trafficCars.length; i++) {
+    skipStatic.add(trafficCars[i].mesh);
+  }
+  optimizeStaticSubtree(group, skipStatic);
 
   return {
     group,

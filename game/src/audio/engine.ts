@@ -453,6 +453,15 @@ export const AudioFX = (() => {
     get ready(): boolean {
       return !!ctx && ctx.state === 'running';
     },
+    get muted(): boolean {
+      return muted;
+    },
+    get context(): AudioContext | null {
+      return ctx;
+    },
+    get destination(): AudioNode | null {
+      return comp;
+    },
     toggleMute(): void {
       muted = !muted;
       Store.set('muted', muted);

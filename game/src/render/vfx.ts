@@ -29,6 +29,7 @@ const PART_FS = /* glsl */ `
 export class Particles {
   readonly max: number;
   n = 0;
+  private prevN = 0;
   readonly p: Float32Array;
   readonly v: Float32Array;
   readonly c: Float32Array;
@@ -140,6 +141,7 @@ export class Particles {
   }
 
   update(dt: number): void {
+    if (this.n === 0 && this.prevN === 0) return;
     for (let i = this.n - 1; i >= 0; i--) {
       this.life[i] -= dt;
       if (this.life[i] <= 0) {
@@ -148,7 +150,8 @@ export class Particles {
         continue;
       }
       const i3 = i * 3;
-      const dmp = Math.exp(-this.drag[i] * dt);
+      const dr = this.drag[i];
+      const dmp = dr !== 0 ? Math.exp(-dr * dt) : 1;
       this.v[i3] *= dmp;
       this.v[i3 + 1] = this.v[i3 + 1] * dmp + this.grav[i] * dt;
       this.v[i3 + 2] *= dmp;
@@ -163,11 +166,23 @@ export class Particles {
       this.s[i] = this.size[i] * (1 + this.grow[i] * (1 - f));
     }
     this.geo.setDrawRange(0, this.n);
-    this.aP.needsUpdate = this.aC.needsUpdate = this.aA.needsUpdate = this.aS.needsUpdate = true;
+    if (this.n > 0) {
+      this.aP.clearUpdateRanges();
+      this.aP.addUpdateRange(0, this.n * 3);
+      this.aC.clearUpdateRanges();
+      this.aC.addUpdateRange(0, this.n * 3);
+      this.aA.clearUpdateRanges();
+      this.aA.addUpdateRange(0, this.n);
+      this.aS.clearUpdateRanges();
+      this.aS.addUpdateRange(0, this.n);
+      this.aP.needsUpdate = this.aC.needsUpdate = this.aA.needsUpdate = this.aS.needsUpdate = true;
+    }
+    this.prevN = this.n;
   }
 
   clear(): void {
     this.n = 0;
+    this.prevN = 0;
     this.geo.setDrawRange(0, 0);
   }
 }
@@ -711,10 +726,13 @@ export function updateRain(dt: number, level: number, lampCol: THREE.Color): voi
     if (ax > -6 && ax < 6) {
       const loc = (((30 - wz) % 28) + 28) % 28;
       const dz = Math.min(loc, 28 - loc);
-      const lk = Math.exp(-(ax * ax + dz * dz) / 9) * (y < 9.3 ? 1.1 : 0.15);
-      wr += lr * lk;
-      wg += lg * lk;
-      wb += lb * lk;
+      const u1 = (ax * ax + dz * dz) * 0.11111111;
+      if (u1 < 6) {
+        const lk = (1 / (1 + u1 + 0.5 * u1 * u1)) * (y < 9.3 ? 1.1 : 0.15);
+        wr += lr * lk;
+        wg += lg * lk;
+        wb += lb * lk;
+      }
     }
     if (rainLight.on) {
       const dx = wx - rainLight.x;
@@ -724,10 +742,13 @@ export function updateRain(dt: number, level: number, lampCol: THREE.Color): voi
       if (along > -1.5 && along < 26) {
         const d2 = dx * dx + dy * dy + dzz * dzz - along * along;
         const cone = 1 + along * 0.32;
-        const hk = rainLight.k * Math.exp(-d2 / (cone * cone)) * (1 - along / 28) * 2.2;
-        wr += hk * 0.85;
-        wg += hk * 0.95;
-        wb += hk * 1.1;
+        const u2 = d2 / (cone * cone);
+        if (u2 < 6) {
+          const hk = rainLight.k * (1 / (1 + u2 + 0.5 * u2 * u2)) * (1 - along / 28) * 2.2;
+          wr += hk * 0.85;
+          wg += hk * 0.95;
+          wb += hk * 1.1;
+        }
       }
     }
     const o = i * 6;
@@ -747,6 +768,10 @@ export function updateRain(dt: number, level: number, lampCol: THREE.Color): voi
     rainCol[o + 4] = G2 * 0.25;
     rainCol[o + 5] = B * 0.25;
   }
+  rainPA.clearUpdateRanges();
+  rainPA.addUpdateRange(0, n * 6);
+  rainCA.clearUpdateRanges();
+  rainCA.addUpdateRange(0, n * 6);
   rainPA.needsUpdate = true;
   rainCA.needsUpdate = true;
 }

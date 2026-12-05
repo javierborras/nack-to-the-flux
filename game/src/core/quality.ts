@@ -2,6 +2,7 @@ import { PARAMS, type QualityPreset } from '../core/params';
 import { Store } from '../core/store';
 import { moon } from '../render/lights';
 import {
+  bloomPass,
   camera,
   composer,
   fx,
@@ -25,6 +26,10 @@ export function resize(): void {
   renderer.setSize(W, H, false);
   composer.setPixelRatio(DPR);
   composer.setSize(W, H);
+  bloomPass.setSize(
+    Math.max(1, Math.floor(W * DPR * 0.5)),
+    Math.max(1, Math.floor(H * DPR * 0.5))
+  );
 
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
@@ -34,11 +39,21 @@ export function resize(): void {
   gameCam.updateProjectionMatrix();
   gameCam.updateMatrixWorld(true);
 
-  const fxDpr = Math.min(window.devicePixelRatio || 1, 2);
+  const fxDpr = PARAMS.quality === 'baja' ? 1 : Math.min(window.devicePixelRatio || 1, viewport.maxDpr);
   viewport.fxDpr = fxDpr;
   fx.width = Math.floor(W * fxDpr);
   fx.height = Math.floor(H * fxDpr);
   fxc.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
+}
+
+export function setComposerSamples(samples: number): void {
+  const target = isWebGL2 ? samples : 0;
+  [composer.renderTarget1, composer.renderTarget2].forEach((t) => {
+    if (t.samples !== target) {
+      t.samples = target;
+      t.dispose();
+    }
+  });
 }
 
 export function applyQuality(q: QualityPreset): void {
@@ -47,15 +62,9 @@ export function applyQuality(q: QualityPreset): void {
   const hi = q === 'alta';
   const lo = q === 'baja';
   viewport.useComposer = !lo;
-  const samples = hi && isWebGL2 ? 4 : 0;
-  [composer.renderTarget1, composer.renderTarget2].forEach((t) => {
-    if (t.samples !== samples) {
-      t.samples = samples;
-      t.dispose();
-    }
-  });
+  setComposerSamples(hi ? 2 : 0);
   moon.castShadow = !lo;
-  const ms = hi ? 2048 : 1024;
+  const ms = hi ? 1024 : 512;
   if (moon.shadow.mapSize.x !== ms) {
     moon.shadow.mapSize.set(ms, ms);
     if (moon.shadow.map) {
@@ -63,8 +72,8 @@ export function applyQuality(q: QualityPreset): void {
       moon.shadow.map = null;
     }
   }
-  setRainCount(Math.floor((hi ? 2600 : lo ? 900 : 1700) * PARAMS.rainDensity));
-  viewport.maxDpr = hi ? 2 : lo ? 1 : 1.5;
+  setRainCount(Math.floor((hi ? 1800 : lo ? 600 : 1200) * PARAMS.rainDensity));
+  viewport.maxDpr = hi ? 1.5 : lo ? 1 : 1.25;
   viewport.dprScale = 1;
   resize();
 }

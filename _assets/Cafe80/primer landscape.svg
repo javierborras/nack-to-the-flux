@@ -1,0 +1,568 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    
+    <linearGradient id="skyDaylight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7FAF8" />
+      <stop offset="65%" stop-color="#E7ECE9" />
+      <stop offset="100%" stop-color="#D7D5C9" />
+    </linearGradient>
+    <linearGradient id="windowGlow" x1="0" y1="0.3" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="45%" stop-color="#DDF6F8" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </linearGradient>
+
+    
+    <linearGradient id="backWallGrad" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#9CA298" />
+      <stop offset="55%" stop-color="#8B8D84" />
+      <stop offset="100%" stop-color="#6F7068" />
+    </linearGradient>
+    <linearGradient id="ceilingTeal" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="#58AEB5" />
+      <stop offset="50%" stop-color="#2D7E87" />
+      <stop offset="100%" stop-color="#174A52" />
+    </linearGradient>
+
+    
+    <linearGradient id="woodFloor" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#9C7148" />
+      <stop offset="50%" stop-color="#7F5432" />
+      <stop offset="100%" stop-color="#5B3920" />
+    </linearGradient>
+
+    
+    <linearGradient id="boothTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#28A9B0" />
+      <stop offset="55%" stop-color="#147C84" />
+      <stop offset="100%" stop-color="#0A4C53" />
+    </linearGradient>
+    <linearGradient id="boothSeat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#229EA6" />
+      <stop offset="100%" stop-color="#0C5860" />
+    </linearGradient>
+    <linearGradient id="stoolTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#35BDC3" />
+      <stop offset="60%" stop-color="#16838B" />
+      <stop offset="100%" stop-color="#0B5056" />
+    </linearGradient>
+
+    
+    <linearGradient id="counterBlack" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#1F2225" />
+      <stop offset="35%" stop-color="#121416" />
+      <stop offset="70%" stop-color="#090A0B" />
+      <stop offset="100%" stop-color="#17191B" />
+    </linearGradient>
+    <linearGradient id="counterChrome" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8A9298" />
+      <stop offset="30%" stop-color="#E4EAEE" />
+      <stop offset="65%" stop-color="#9AA2A8" />
+      <stop offset="100%" stop-color="#D2D8DC" />
+    </linearGradient>
+    <linearGradient id="glassDome" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55" />
+      <stop offset="40%" stop-color="#D8E5EA" stop-opacity="0.18" />
+      <stop offset="75%" stop-color="#FFFFFF" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#7A8A92" stop-opacity="0.22" />
+    </linearGradient>
+
+    
+    <linearGradient id="chromeLeg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4A5054" />
+      <stop offset="35%" stop-color="#E8EEF2" />
+      <stop offset="65%" stop-color="#767E84" />
+      <stop offset="100%" stop-color="#2D3235" />
+    </linearGradient>
+
+    
+    <radialGradient id="arcadeGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#6BFF8E" stop-opacity="0.45" />
+      <stop offset="60%" stop-color="#1AB8FF" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <radialGradient id="vignette" cx="50%" cy="48%" r="72%">
+      <stop offset="65%" stop-color="#000000" stop-opacity="0" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.42" />
+    </radialGradient>
+
+    
+    <clipPath id="checkeredClip">
+      <path d="M 435 485 L 775 485 L 748 515 C 736 530 742 548 756 575 L 826 695 C 836 708 855 716 890 720 L 210 720 L 210 485 Z" />
+    </clipPath>
+    <clipPath id="woodClip">
+      <path d="M 775 485 L 1280 485 L 1280 720 L 890 720 C 855 716 836 708 826 695 L 756 575 C 742 548 736 530 748 515 Z" />
+    </clipPath>
+    <clipPath id="tablePattern1">
+      <polygon points="150,475 398,475 292,552 80,552" />
+    </clipPath>
+  </defs>
+
+  
+  <g id="outside-and-windows">
+    <rect x="0" y="0" width="430" height="500" fill="url(#skyDaylight)" />
+    
+    <rect x="0" y="340" width="380" height="120" fill="#DCDAD0" />
+    <rect x="115" y="278" width="160" height="65" fill="#C9C5B8" />
+    <rect x="148" y="294" width="52" height="38" fill="#A5A296" />
+    <rect x="214" y="294" width="40" height="38" fill="#B2AFA2" />
+    
+    <ellipse cx="95" cy="285" rx="45" ry="26" fill="#AEB59E" opacity="0.7" />
+    <ellipse cx="145" cy="275" rx="35" ry="22" fill="#9FA890" opacity="0.65" />
+    
+    <line x1="0" y1="342" x2="350" y2="335" stroke="#B7B3A6" stroke-width="4" />
+    <rect x="155" y="352" width="14" height="42" rx="6" fill="#8C897E" />
+    <rect x="160" y="394" width="4" height="36" fill="#6F6C64" />
+
+    
+    <path d="M 0 0 L 420 0 L 420 490 L 0 490 Z
+             M 8 440 L 8 110 C 8 28 65 8 74 8 L 74 440 Z
+             M 94 432 L 94 82 C 94 12 185 8 202 80 L 202 422 Z
+             M 218 420 L 218 115 C 218 52 292 48 292 125 L 292 415 Z
+             M 340 420 L 340 120 L 372 135 L 372 420 Z" fill="#E4E5E0" fill-rule="evenodd" />
+    
+    <path d="M 74 8 C 85 8 92 22 92 65 L 92 435" fill="none" stroke="#9FA49F" stroke-width="5" />
+    <path d="M 202 80 C 208 45 218 42 218 105 L 218 422" fill="none" stroke="#A6ABA6" stroke-width="5" />
+    <path d="M 292 125 C 292 70 315 58 332 95 L 332 425" fill="none" stroke="#B8BCB6" stroke-width="14" />
+    
+    <line x1="0" y1="108" x2="76" y2="128" stroke="#7A7F7C" stroke-width="6" />
+    <line x1="92" y1="132" x2="204" y2="162" stroke="#7A7F7C" stroke-width="5" />
+    <line x1="216" y1="166" x2="294" y2="188" stroke="#7A7F7C" stroke-width="4" />
+    
+    <g stroke="#2C3032" stroke-width="4" fill="none">
+      <line x1="12" y1="115" x2="12" y2="178" stroke-width="1.5" />
+      <rect x="-8" y="178" width="52" height="54" rx="8" stroke-width="3.5" />
+      <text x="16" y="218" font-family="Arial Black, sans-serif" font-size="34" fill="#25282A" stroke="none" text-anchor="middle">80</text>
+    </g>
+  </g>
+
+  
+  <g id="architecture-walls-ceiling">
+    
+    <path d="M 418 0 L 1140 0 L 1140 490 L 418 490 Z" fill="url(#backWallGrad)" />
+    
+    <path d="M 418 0 L 520 0 C 500 45 495 105 505 150 L 418 150 Z" fill="#184D54" />
+    
+    <polygon points="150,0 440,0 508,145 365,145" fill="url(#ceilingTeal)" />
+    
+    <polygon points="388,0 412,0 508,125 508,148" fill="#B52B24" />
+    <polygon points="382,0 389,0 508,144 508,152" fill="#E3C133" />
+
+    
+    <polygon points="785,0 1080,0 1080,108 785,108" fill="#5A5D57" />
+    
+    <polygon points="932,96 1280,0 1280,122 932,122" fill="url(#ceilingTeal)" />
+    <polygon points="932,96 1055,0 1085,0 960,122 932,122" fill="#4BA8B0" />
+    
+    <polygon points="1118,118 1280,68 1280,490 1118,490" fill="#186D76" />
+    
+    <g id="stairs-bottom">
+      <rect x="488" y="388" width="60" height="98" fill="#3B4044" />
+      <rect x="492" y="395" width="54" height="9" fill="#686F74" />
+      <rect x="492" y="411" width="54" height="9" fill="#5E656A" />
+      <rect x="492" y="427" width="54" height="9" fill="#565C61" />
+      <rect x="492" y="443" width="54" height="9" fill="#4E5459" />
+      <rect x="492" y="459" width="54" height="9" fill="#464B50" />
+    </g>
+    
+    <g stroke="#B8C0C4" stroke-linecap="round">
+      <line x1="544" y1="312" x2="790" y2="108" stroke="#484C4E" stroke-width="8" />
+      <line x1="544" y1="312" x2="790" y2="108" stroke="#C7CED2" stroke-width="3.5" />
+      <line x1="544" y1="340" x2="544" y2="485" stroke="#8C9498" stroke-width="4" />
+      <line x1="564" y1="295" x2="564" y2="485" stroke="#7A8286" stroke-width="3" />
+      
+      <line x1="788" y1="12" x2="940" y2="12" stroke="#C5CCD0" stroke-width="3" />
+      <line x1="788" y1="34" x2="940" y2="34" stroke="#8D9498" stroke-width="1.5" />
+      <line x1="788" y1="56" x2="940" y2="56" stroke="#8D9498" stroke-width="1.5" />
+      <line x1="788" y1="78" x2="940" y2="78" stroke="#8D9498" stroke-width="1.5" />
+      <line x1="788" y1="108" x2="940" y2="108" stroke="#4A4E50" stroke-width="4" />
+      <line x1="788" y1="12" x2="788" y2="108" stroke="#9EA6AA" stroke-width="3" />
+      <line x1="935" y1="12" x2="935" y2="108" stroke="#9EA6AA" stroke-width="3" />
+    </g>
+    
+    <rect x="546" y="476" width="572" height="14" fill="#141617" />
+  </g>
+
+  
+  <g id="back-wall-memorabilia">
+    
+    <g id="astronaut-poster-top">
+      <rect x="596" y="64" width="84" height="118" fill="#1E2022" />
+      <rect x="601" y="69" width="74" height="108" fill="#4E667A" />
+      <path d="M 601 155 Q 638 148 675 156 L 675 177 L 601 177 Z" fill="#8D9396" />
+      
+      <circle cx="638" cy="100" r="11" fill="#E3E6E8" />
+      <ellipse cx="640" cy="100" rx="7" ry="6" fill="#232B32" />
+      <rect x="626" y="111" width="24" height="28" rx="6" fill="#DCE0E2" />
+      <rect x="627" y="138" width="9" height="22" rx="3" fill="#CFD4D7" />
+      <rect x="640" y="138" width="9" height="22" rx="3" fill="#C4C9CC" />
+      <rect x="617" y="114" width="9" height="20" rx="4" fill="#D5D9DC" />
+      <rect x="650" y="114" width="9" height="20" rx="4" fill="#CBD0D4" />
+    </g>
+
+    
+    
+    <g transform="translate(565,38) rotate(-20)">
+      <rect x="40" y="-4" width="68" height="6" fill="#2D1E16" />
+      <ellipse cx="22" cy="0" rx="22" ry="15" fill="#5A2B18" />
+      <ellipse cx="26" cy="0" rx="14" ry="9" fill="#8C4825" />
+      <rect x="104" y="-6" width="14" height="10" rx="2" fill="#2A1C15" />
+    </g>
+    
+    <g transform="translate(708,22)">
+      <rect x="-3" y="0" width="6" height="64" fill="#3B2518" />
+      <ellipse cx="0" cy="84" rx="18" ry="23" fill="#4E1F14" />
+      <ellipse cx="0" cy="84" rx="11" ry="15" fill="#C47432" />
+      <ellipse cx="0" cy="88" rx="7" ry="9" fill="#E6D8C5" />
+    </g>
+    
+    <g transform="translate(572,108)">
+      <rect x="-3" y="0" width="6" height="68" fill="#4A2F1C" />
+      <ellipse cx="0" cy="92" rx="17" ry="24" fill="#522214" />
+      <ellipse cx="0" cy="92" rx="10" ry="15" fill="#C97E3B" />
+      <rect x="-5" y="84" width="10" height="16" rx="2" fill="#EAE2D6" />
+    </g>
+    <g transform="translate(528,154)">
+      <rect x="-3" y="0" width="6" height="68" fill="#573924" />
+      <ellipse cx="0" cy="92" rx="18" ry="24" fill="#6B371D" />
+      <ellipse cx="0" cy="92" rx="11" ry="16" fill="#D49B57" />
+      <rect x="-5" y="86" width="10" height="14" rx="2" fill="#EFE8DD" />
+    </g>
+    
+    <g transform="translate(742,170)">
+      <rect x="-3" y="0" width="6" height="72" fill="#3A2416" />
+      <ellipse cx="0" cy="96" rx="18" ry="25" fill="#633015" />
+      <ellipse cx="0" cy="96" rx="11" ry="16" fill="#B56A27" />
+    </g>
+
+    
+    <g id="wall-busts">
+      
+      <g transform="translate(822,165)">
+        <path d="M -25 -32 L 25 -32 L 28 22 C 28 36 12 45 0 46 C -12 45 -28 36 -28 22 Z" fill="#523724" />
+        <ellipse cx="0" cy="-12" rx="15" ry="19" fill="#D5D0C5" />
+        <path d="M -18 22 C -18 6 -10 2 0 2 C 10 2 18 6 18 22 Z" fill="#C6C0B4" />
+        <ellipse cx="0" cy="-24" rx="14" ry="8" fill="#DFDAD0" />
+      </g>
+      
+      <g transform="translate(892,168)">
+        <path d="M -25 -32 L 25 -32 L 28 22 C 28 36 12 45 0 46 C -12 45 -28 36 -28 22 Z" fill="#523724" />
+        <ellipse cx="0" cy="-12" rx="15" ry="19" fill="#D2CDC2" />
+        <path d="M -18 22 C -18 6 -10 2 0 2 C 10 2 18 6 18 22 Z" fill="#C1BBB0" />
+        <ellipse cx="0" cy="-24" rx="15" ry="9" fill="#DCD7CD" />
+      </g>
+      
+      <g transform="translate(958,170)">
+        <path d="M -24 -32 L 24 -32 L 26 22 C 26 36 12 45 0 46 C -12 45 -26 36 -26 22 Z" fill="#4D3321" />
+        <ellipse cx="0" cy="-12" rx="14" ry="19" fill="#CEC9BE" />
+        <path d="M -17 22 C -17 6 -9 2 0 2 C 9 2 17 6 17 22 Z" fill="#BDB7AC" />
+      </g>
+      
+      <g transform="translate(1024,173)">
+        <path d="M -23 -32 L 23 -32 L 25 22 C 25 36 11 45 0 46 C -11 45 -25 36 -25 22 Z" fill="#4A3120" />
+        <ellipse cx="0" cy="-12" rx="14" ry="18" fill="#C9C4B9" />
+        <path d="M -16 22 C -16 6 -8 2 0 2 C 8 2 16 6 16 22 Z" fill="#B8B2A7" />
+      </g>
+    </g>
+
+    
+    
+    <rect x="438" y="166" width="60" height="52" fill="#232527" />
+    <rect x="443" y="171" width="50" height="42" fill="#6F8A9C" />
+    <circle cx="468" cy="252" r="27" fill="#181A1C" />
+    <circle cx="468" cy="252" r="9" fill="#B5492B" />
+    <rect x="442" y="294" width="46" height="44" fill="#24272A" />
+    <rect x="446" y="298" width="38" height="36" fill="#47738B" />
+    <rect x="498" y="274" width="50" height="74" fill="#202224" />
+    <rect x="502" y="278" width="42" height="66" fill="#A64E2E" />
+    
+    <rect x="698" y="312" width="68" height="94" fill="#222426" />
+    <rect x="703" y="317" width="58" height="84" fill="#5A6C7A" />
+    <circle cx="732" cy="342" r="10" fill="#D4D8DB" />
+    <rect x="721" y="352" width="22" height="30" rx="5" fill="#C9CED1" />
+    
+    <polygon points="704,414 762,428 708,452" fill="#5A2820" stroke="#221814" stroke-width="2" />
+    
+    <rect x="772" y="224" width="54" height="40" fill="#232527" />
+    <rect x="776" y="228" width="46" height="32" fill="#8E6C4F" />
+    <rect x="832" y="222" width="102" height="62" fill="#1F2123" />
+    <rect x="837" y="227" width="92" height="52" fill="#C9A884" />
+    <rect x="842" y="234" width="28" height="38" fill="#42362C" />
+    <rect x="876" y="232" width="48" height="42" fill="#2B3A42" />
+    <rect x="830" y="292" width="46" height="60" fill="#1E2022" />
+    <rect x="835" y="297" width="36" height="50" fill="#9E7638" />
+    <rect x="882" y="294" width="68" height="56" fill="#181A1C" />
+    <rect x="887" y="299" width="58" height="46" fill="#3B2B24" />
+    
+    <rect x="992" y="222" width="80" height="72" fill="#1E2022" />
+    <rect x="997" y="227" width="70" height="62" fill="#20627A" />
+    <path d="M 1018 238 L 1046 238 L 1058 250 L 1050 258 L 1045 253 L 1045 282 L 1019 282 L 1019 253 L 1014 258 L 1006 250 Z" fill="#B59B6B" />
+    
+    <g transform="translate(1066,134)">
+      <rect x="0" y="0" width="60" height="46" rx="4" fill="#282B2E" />
+      <rect x="6" y="6" width="42" height="34" rx="3" fill="#465258" />
+      <rect x="10" y="10" width="34" height="26" rx="2" fill="#637074" opacity="0.6" />
+      <rect x="51" y="10" width="5" height="24" fill="#141618" />
+    </g>
+    
+    <circle cx="1202" cy="154" r="14" fill="#4B565C" stroke="#1E2326" stroke-width="3" />
+    <circle cx="1202" cy="154" r="10" fill="#CFD4D6" />
+    <line x1="1202" y1="154" x2="1202" y2="147" stroke="#222" stroke-width="2" />
+    <line x1="1202" y1="154" x2="1208" y2="156" stroke="#222" stroke-width="1.5" />
+    
+    <polygon points="1240,86 1280,68 1280,158 1246,166" fill="#222426" />
+    <polygon points="1245,92 1278,77 1278,150 1250,158" fill="#D8D2C5" />
+    <polygon points="1246,92 1278,77 1278,94 1247,108" fill="#A62D24" />
+    
+    <rect x="1146" y="198" width="84" height="175" fill="#D5D8D4" stroke="#6E7470" stroke-width="5" />
+    <ellipse cx="1182" cy="276" rx="14" ry="26" fill="#584D3D" stroke="#8C908C" stroke-width="4" />
+    <circle cx="1156" cy="290" r="3.5" fill="#7D8284" />
+  </g>
+
+  
+  <g id="wild-gunman-arcade">
+    
+    <ellipse cx="640" cy="492" rx="60" ry="8" fill="#000000" opacity="0.45" />
+    
+    <rect x="593" y="248" width="94" height="242" rx="3" fill="#121416" />
+    
+    <rect x="593" y="248" width="4" height="242" fill="#CDD3D6" />
+    <rect x="683" y="248" width="4" height="242" fill="#BCC2C6" />
+    
+    <rect x="600" y="253" width="80" height="24" fill="#09120B" />
+    <rect x="602" y="255" width="76" height="20" fill="#14291A" />
+    <text x="640" y="270" font-family="Impact, Arial Black, sans-serif" font-size="14.5" letter-spacing="0.5" fill="#7CFF7A" text-anchor="middle">WILD GUNMAN</text>
+    
+    <rect x="602" y="282" width="76" height="72" rx="3" fill="#080C12" stroke="#2D363D" stroke-width="2" />
+    <rect x="607" y="288" width="66" height="58" rx="4" fill="#0A1422" />
+    
+    <rect x="612" y="294" width="56" height="8" fill="#1878A8" />
+    <rect x="615" y="308" width="16" height="26" fill="#24B852" />
+    <rect x="635" y="314" width="14" height="20" fill="#D98B2B" />
+    <rect x="652" y="308" width="12" height="26" fill="#1E8AD9" />
+    <rect x="612" y="336" width="56" height="6" fill="#3B8C46" />
+    
+    <rect x="596" y="276" width="88" height="84" fill="url(#arcadeGlow)" />
+    
+    <polygon points="598,356 682,356 686,375 594,375" fill="#5D8491" />
+    <rect x="604" y="360" width="72" height="10" fill="#A6C4CC" opacity="0.65" />
+    
+    <rect x="600" y="378" width="80" height="108" fill="#0C0E10" />
+    <rect x="622" y="394" width="36" height="52" fill="#181B1E" stroke="#2C3034" stroke-width="1.5" />
+    <rect x="628" y="402" width="7" height="10" fill="#C94A38" />
+    <rect x="645" y="402" width="7" height="10" fill="#C94A38" />
+    <rect x="633" y="424" width="14" height="12" fill="#090A0B" />
+  </g>
+
+  
+  <g id="floor-checkered-and-wood">
+    
+    <g clip-path="url(#woodClip)">
+      <rect x="735" y="485" width="545" height="235" fill="url(#woodFloor)" />
+      
+      <g stroke="#4B2E17" stroke-width="1.4" opacity="0.55">
+        <line x1="775" y1="485" x2="915" y2="720" />
+        <line x1="810" y1="485" x2="985" y2="720" />
+        <line x1="848" y1="485" x2="1065" y2="720" />
+        <line x1="888" y1="485" x2="1155" y2="720" />
+        <line x1="930" y1="485" x2="1250" y2="720" />
+        <line x1="975" y1="485" x2="1280" y2="660" />
+      </g>
+    </g>
+
+    
+    <g clip-path="url(#checkeredClip)">
+      <rect x="210" y="485" width="690" height="235" fill="#E6E7E2" />
+      
+      <g fill="#16181A">
+        
+        <polygon points="480,485 516,485 508,500 470,500" />
+        <polygon points="552,485 588,485 584,500 546,500" />
+        <polygon points="624,485 660,485 662,500 624,500" />
+        <polygon points="696,485 732,485 740,500 701,500" />
+
+        
+        <polygon points="430,500 470,500 458,518 414,518" />
+        <polygon points="508,500 546,500 538,518 498,518" />
+        <polygon points="584,500 624,500 622,518 580,518" />
+        <polygon points="662,500 701,500 706,518 664,518" />
+        <polygon points="740,500 778,500 788,518 748,518" />
+
+        
+        <polygon points="458,518 498,518 486,539 442,539" />
+        <polygon points="538,518 580,518 574,539 529,539" />
+        <polygon points="622,518 664,518 666,539 621,539" />
+        <polygon points="706,518 748,518 758,539 712,539" />
+
+        
+        <polygon points="396,539 442,539 424,564 374,564" />
+        <polygon points="486,539 529,539 518,564 470,564" />
+        <polygon points="574,539 621,539 618,564 567,564" />
+        <polygon points="666,539 712,539 720,564 669,564" />
+
+        
+        <polygon points="424,564 470,564 452,595 400,595" />
+        <polygon points="518,564 567,564 558,595 504,595" />
+        <polygon points="618,564 669,564 672,595 616,595" />
+        <polygon points="720,564 772,564 786,595 729,595" />
+
+        
+        <polygon points="342,595 400,595 374,632 308,632" />
+        <polygon points="452,595 504,595 488,632 430,632" />
+        <polygon points="558,595 616,595 612,632 548,632" />
+        <polygon points="672,595 729,595 740,632 676,632" />
+
+        
+        <polygon points="240,632 308,632 272,676 196,676" />
+        <polygon points="374,632 430,632 406,676 342,676" />
+        <polygon points="488,632 548,632 538,676 472,676" />
+        <polygon points="612,632 676,632 682,676 610,676" />
+        <polygon points="740,632 806,632 828,676 754,676" />
+
+        
+        <polygon points="272,676 342,676 308,720 228,720" />
+        <polygon points="406,676 472,676 452,720 378,720" />
+        <polygon points="538,676 610,676 606,720 526,720" />
+        <polygon points="682,676 754,676 768,720 688,720" />
+      </g>
+    </g>
+
+    
+    <path d="M 775 485 L 748 515 C 736 530 742 548 756 575 L 826 695 C 836 708 855 716 890 720" fill="none" stroke="#181A1C" stroke-width="6" />
+  </g>
+
+  
+  <g id="serving-counter-and-stools">
+    
+    <g id="bar-stool-back-1">
+      <path d="M 818 438 L 800 546 M 846 438 L 866 546 M 832 438 L 832 536" stroke="#8C9498" stroke-width="3" />
+      <ellipse cx="832" cy="512" rx="22" ry="6" fill="none" stroke="#9AA2A6" stroke-width="2.5" />
+      <ellipse cx="832" cy="432" rx="30" ry="9" fill="#1C2022" />
+      <rect x="802" y="432" width="60" height="10" fill="url(#counterChrome)" />
+    </g>
+    <g id="bar-stool-back-2">
+      <path d="M 845 450 L 824 576 M 885 450 L 908 576 M 856 450 L 838 584 M 874 450 L 892 584" stroke="#9FA7AB" stroke-width="3.2" />
+      <ellipse cx="865" cy="542" rx="28" ry="8" fill="none" stroke="#B4BCC0" stroke-width="3" />
+      <ellipse cx="865" cy="442" rx="34" ry="11" fill="url(#stoolTop)" />
+      <rect x="831" y="442" width="68" height="13" fill="url(#counterChrome)" />
+    </g>
+
+    
+    <path d="M 888 374 L 1280 398 L 1280 682 L 1160 682 C 1030 682 955 628 916 558 L 888 490 Z" fill="url(#counterBlack)" />
+    
+    <path d="M 888 432 C 955 485 1045 538 1280 542 L 1280 554 C 1042 550 950 495 888 442 Z" fill="#DFC032" />
+    <path d="M 888 442 C 950 495 1042 550 1280 554 L 1280 594 C 1040 590 946 532 888 474 Z" fill="#B52320" />
+    <path d="M 888 474 C 946 532 1040 590 1280 594 L 1280 606 C 1038 602 942 542 888 484 Z" fill="#DFC032" />
+
+    
+    <path d="M 870 362 L 1065 352 L 1280 388 L 1280 406 L 1035 404 C 965 404 908 386 870 368 Z" fill="#9E2A23" />
+    <path d="M 870 364 C 908 382 965 398 1035 398 L 1280 400 L 1280 416 L 1035 414 C 965 414 908 394 870 374 Z" fill="url(#counterChrome)" />
+
+    
+    <g id="counter-dome">
+      <ellipse cx="1098" cy="384" rx="64" ry="10" fill="#BFC7CC" stroke="#6E767A" stroke-width="2" />
+      <path d="M 1042 382 C 1042 332 1068 322 1098 322 C 1128 322 1154 332 1154 382 Z" fill="url(#glassDome)" stroke="#DCE4E8" stroke-width="2" />
+      
+      <path d="M 1058 372 C 1060 342 1076 332 1094 330" fill="none" stroke="#FFFFFF" stroke-width="3.5" opacity="0.6" stroke-linecap="round" />
+      
+      <circle cx="1098" cy="319" r="5" fill="#E4ECEF" stroke="#7A8488" stroke-width="1.5" />
+    </g>
+
+    
+    <rect x="964" y="335" width="12" height="32" rx="3" fill="#B52B24" />
+    <rect x="1012" y="338" width="11" height="30" rx="3" fill="#D9B632" />
+    <rect x="988" y="344" width="14" height="24" rx="2" fill="#D5D8D4" />
+
+    
+    <g id="bar-stool-front-right">
+      <path d="M 1236 518 L 1212 710 M 1266 518 L 1244 720 M 1278 518 L 1278 720" stroke="#9AA2A6" stroke-width="4.5" />
+      <ellipse cx="1264" cy="656" rx="44" ry="12" fill="none" stroke="#B6BEC2" stroke-width="4" />
+      <ellipse cx="1262" cy="494" rx="40" ry="12" fill="#9E221E" />
+      <rect x="1222" y="494" width="60" height="20" fill="url(#counterChrome)" />
+    </g>
+  </g>
+
+  
+  <g id="left-booths-and-stools">
+    
+    <path d="M 162 414 C 195 386 245 380 302 380 L 478 380 C 488 380 494 386 494 396 L 494 494 L 162 494 Z" fill="url(#boothTeal)" stroke="#D9B63A" stroke-width="2.5" />
+    
+    <polygon points="348,426 484,426 456,448 330,448" fill="#C9D0D4" stroke="#8C9498" stroke-width="2" />
+
+    
+    <g id="main-booth">
+      
+      <path d="M 0 434 C 32 414 90 408 175 408 L 418 408 C 428 408 434 414 434 424 L 434 590 L 0 590 Z" fill="url(#boothTeal)" />
+      
+      <path d="M 0 438 C 32 418 90 412 175 412 L 418 412 C 425 412 430 416 430 424 L 430 582" fill="none" stroke="#DFBD3B" stroke-width="3" />
+      
+      <path d="M 178 552 L 424 552 L 385 606 L 178 606 Z" fill="url(#boothSeat)" />
+      <path d="M 178 606 L 385 606 L 385 642 L 178 642 Z" fill="#083D43" />
+    </g>
+
+    
+    <g id="main-table">
+      
+      <rect x="242" y="556" width="16" height="118" fill="url(#chromeLeg)" />
+      
+      <polygon points="150,475 398,475 292,552 80,552" fill="#DCE4E8" />
+      <g clip-path="url(#tablePattern1)" opacity="0.65">
+        <polygon points="150,475 240,475 210,515 120,515" fill="#E8A298" />
+        <polygon points="240,475 330,475 290,520 205,515" fill="#8CCBD4" />
+        <polygon points="330,475 398,475 340,545 270,530" fill="#E8D38A" />
+        <circle cx="265" cy="512" r="24" fill="#D47E7E" />
+        <circle cx="195" cy="528" r="22" fill="#7AB7C4" />
+        <path d="M 140 500 L 350 510 M 160 535 L 310 490" stroke="#FFFFFF" stroke-width="3" opacity="0.5" />
+      </g>
+      
+      <polygon points="80,552 292,552 292,562 80,562" fill="url(#counterChrome)" />
+      <polygon points="292,552 398,475 398,484 292,562" fill="#7D868C" />
+    </g>
+
+    
+    <g id="front-booth">
+      <path d="M 0 502 L 185 502 C 198 502 204 510 204 522 L 222 720 L 0 720 Z" fill="url(#boothTeal)" />
+      <path d="M 0 510 L 180 510 C 190 510 195 516 196 526 L 212 720" fill="none" stroke="#DFBD3B" stroke-width="3.5" />
+      
+      <path d="M 212 662 L 278 662 C 288 662 292 674 288 720 L 216 720 Z" fill="url(#boothSeat)" />
+    </g>
+
+    
+    
+    <g transform="translate(518,476)">
+      <rect x="-8" y="16" width="16" height="58" fill="url(#chromeLeg)" />
+      <ellipse cx="0" cy="74" rx="22" ry="7" fill="#7C848A" />
+      <ellipse cx="0" cy="8" rx="34" ry="11" fill="#0B5056" />
+      <ellipse cx="0" cy="0" rx="34" ry="11" fill="url(#stoolTop)" stroke="#DFBD3B" stroke-width="2" />
+    </g>
+    
+    <g transform="translate(502,494)">
+      <rect x="-10" y="18" width="20" height="68" fill="url(#chromeLeg)" />
+      <ellipse cx="0" cy="86" rx="26" ry="8" fill="#788086" />
+      <ellipse cx="0" cy="10" rx="40" ry="13" fill="#0A4C52" />
+      <ellipse cx="0" cy="0" rx="40" ry="13" fill="url(#stoolTop)" stroke="#DFBD3B" stroke-width="2.2" />
+    </g>
+    
+    <g transform="translate(440,576)">
+      <rect x="-13" y="22" width="26" height="86" fill="url(#chromeLeg)" />
+      <ellipse cx="0" cy="108" rx="34" ry="11" fill="#747C82" />
+      <ellipse cx="0" cy="14" rx="54" ry="17" fill="#09464C" />
+      <ellipse cx="0" cy="0" rx="54" ry="17" fill="url(#stoolTop)" stroke="#DFBD3B" stroke-width="2.5" />
+    </g>
+    
+    <g transform="translate(396,626)">
+      <rect x="-16" y="26" width="32" height="72" fill="url(#chromeLeg)" />
+      <ellipse cx="0" cy="96" rx="42" ry="14" fill="#6E767C" />
+      <ellipse cx="0" cy="18" rx="68" ry="22" fill="#084046" />
+      <ellipse cx="0" cy="0" rx="68" ry="22" fill="url(#stoolTop)" stroke="#DFBD3B" stroke-width="3" />
+    </g>
+  </g>
+
+  
+  <g id="lighting-and-vignette" pointer-events="none">
+    <rect x="0" y="0" width="1280" height="720" fill="url(#windowGlow)" />
+    <rect x="0" y="0" width="1280" height="720" fill="url(#vignette)" />
+  </g>
+</svg>

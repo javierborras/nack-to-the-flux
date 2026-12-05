@@ -88,6 +88,7 @@ const mkPal = (): RuntimePalette => ({
 
 export const PAL = { cur: mkPal(), tgt: mkPal() };
 let envTimer = -1;
+let pendingEnvEraId = ERAS[0].id;
 let skyFlash = 0;
 let cosmicBlend = 0;
 
@@ -116,9 +117,11 @@ export function setEraVisuals(idx: number, instant: boolean): void {
   t.wet = p.wet;
   t.grade.set(...p.grade);
   backdropMat.map = BACKDROPS[idx];
-  backdropMat.needsUpdate = true;
   if (instant) {
-    PAL_KEYS.forEach((k) => PAL.cur[k].copy(t[k]));
+    for (let i = 0; i < PAL_KEYS.length; i++) {
+      const k = PAL_KEYS[i];
+      PAL.cur[k].copy(t[k]);
+    }
     Object.assign(PAL.cur, {
       fogDensity: t.fogDensity,
       moon: t.moon,
@@ -128,10 +131,11 @@ export function setEraVisuals(idx: number, instant: boolean): void {
     });
     PAL.cur.grade.copy(t.grade);
     moon.color.copy(t.stars < 0.05 ? _sunCol : _moonCol);
-    rebuildEnv(t);
+    rebuildEnv(t, ERAS[idx].id);
     resetCosmicPalette();
     envTimer = -1;
   } else {
+    pendingEnvEraId = ERAS[idx].id;
     envTimer = 0.8;
   }
 }
@@ -140,7 +144,10 @@ export function updatePalette(dt: number, cosmic = false, overdriveK = 0): void 
   const c = PAL.cur;
   const t = PAL.tgt;
   const k = 1 - Math.exp(-2.4 * dt);
-  PAL_KEYS.forEach((key) => c[key].lerp(t[key], k));
+  for (let i = 0; i < PAL_KEYS.length; i++) {
+    const key = PAL_KEYS[i];
+    c[key].lerp(t[key], k);
+  }
   c.fogDensity = U.lerp(c.fogDensity, t.fogDensity, k);
   c.moon = U.lerp(c.moon, t.moon, k);
   c.rain = U.lerp(c.rain, t.rain, k);
@@ -149,7 +156,7 @@ export function updatePalette(dt: number, cosmic = false, overdriveK = 0): void 
   c.grade.lerp(t.grade, k);
   if (envTimer > 0) {
     envTimer -= dt;
-    if (envTimer <= 0) rebuildEnv(t);
+    if (envTimer <= 0) rebuildEnv(t, pendingEnvEraId);
   }
 
   cosmicBlend = U.damp(cosmicBlend, cosmic ? 1 : 0, cosmic ? 7.5 : 5.0, dt);

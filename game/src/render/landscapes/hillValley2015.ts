@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LORE_CONFIG } from '../../config/lore.config';
 import { PARAMS } from '../../core/params';
+import { bakeVertexColor, optimizeStaticSubtree } from '../mergeStatic';
 import { createSignTexture, loadForgedTexture, TEX } from '../textures';
 import { create2015HoverVehicle, createFlyingFleet2015, type VehicleId } from './flyingFleet2015';
 import { type EraLandscape } from './western1885';
@@ -218,6 +219,37 @@ export function createHillValley2015Landscape(): EraLandscape {
     new THREE.MeshStandardMaterial({ color: 0x2c5227, roughness: 0.88 }),
   ];
 
+  const wallPlainMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.78,
+    metalness: 0.08,
+  });
+  const wallBrickMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: TEX.brickWall,
+    vertexColors: true,
+    roughness: 0.78,
+    metalness: 0.08,
+  });
+  const trimSharedMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.5,
+    metalness: 0.35,
+  });
+  const neonBandSharedMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(0xffffff).multiplyScalar(1.45),
+    vertexColors: true,
+    toneMapped: false,
+  });
+  const hillMoundMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.95,
+    metalness: 0,
+  });
+
   // =========================================================================
   // 1. WET POST-RAIN 2015 MAIN STREET, "NO LANDING" & NEON REFLECTIONS
   // =========================================================================
@@ -350,7 +382,6 @@ export function createHillValley2015Landscape(): EraLandscape {
     boulder.scale.set(1.3, 0.65, 1.1);
     boulder.rotation.set(i * 0.4, i * 0.9, 0);
     boulder.position.set(rx, 0.48, rz);
-    boulder.castShadow = true;
     parkGroup.add(boulder);
 
     if (i % 3 === 0) {
@@ -365,7 +396,6 @@ export function createHillValley2015Landscape(): EraLandscape {
   [-1, 1].forEach((side) => {
     const hedge = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.72, 1.1), hedgeMat);
     hedge.position.set(side * 12.2, 0.6, -110.5);
-    hedge.castShadow = true;
     parkGroup.add(hedge);
   });
 
@@ -381,7 +411,6 @@ export function createHillValley2015Landscape(): EraLandscape {
       const plank = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.18, 2.0), bridgeWoodMat);
       plank.position.set(0, by, bz);
       plank.rotation.x = Math.sin(u * Math.PI) * 0.2;
-      plank.castShadow = true;
       bridge.add(plank);
 
       if (i % 2 === 0) {
@@ -431,7 +460,6 @@ export function createHillValley2015Landscape(): EraLandscape {
     tree.position.set(x, 0.25, z);
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * scale, 0.38 * scale, 3.8 * scale, 8), trunkMat);
     trunk.position.y = 1.9 * scale;
-    trunk.castShadow = true;
     tree.add(trunk);
     const fMat = foliageMats[matIdx % foliageMats.length];
     [
@@ -441,7 +469,6 @@ export function createHillValley2015Landscape(): EraLandscape {
     ].forEach((c) => {
       const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(c.r * scale, 1), fMat);
       crown.position.set(c.ox * scale, c.oy * scale, c.oz * scale);
-      crown.castShadow = true;
       tree.add(crown);
     });
     parkGroup.add(tree);
@@ -619,40 +646,40 @@ export function createHillValley2015Landscape(): EraLandscape {
     if (spec.facing === -1) b.rotation.y = Math.PI;
     else if (spec.facing === 0) b.rotation.y = -Math.PI * 0.5;
 
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: spec.wallColor,
-      map: spec.brick ? TEX.brickWall : undefined,
-      roughness: 0.78,
-      metalness: 0.08,
-    });
-    const trimMat = new THREE.MeshStandardMaterial({
-      color: spec.trimColor ?? 0xb8c2ce,
-      roughness: 0.5,
-      metalness: 0.35,
-    });
+    const wallMat = spec.brick ? wallBrickMat : wallPlainMat;
+    const trimMat = trimSharedMat;
+    const trimHex = spec.trimColor ?? 0xb8c2ce;
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(spec.d, spec.h, spec.w), wallMat);
+    const body = new THREE.Mesh(
+      bakeVertexColor(new THREE.BoxGeometry(spec.d, spec.h, spec.w), spec.wallColor),
+      wallMat
+    );
     body.position.set(0, spec.h * 0.5, 0);
     body.castShadow = true;
     body.receiveShadow = true;
     b.add(body);
 
-    const cornice = new THREE.Mesh(new THREE.BoxGeometry(spec.d + 0.45, 0.48, spec.w + 0.45), trimMat);
+    const cornice = new THREE.Mesh(
+      bakeVertexColor(new THREE.BoxGeometry(spec.d + 0.45, 0.48, spec.w + 0.45), trimHex),
+      trimMat
+    );
     cornice.position.set(0.15, spec.h + 0.15, 0);
     b.add(cornice);
 
     // Neon architectural fascia strips
     if (spec.neonBandColor !== undefined) {
-      const stripMat = new THREE.MeshBasicMaterial({ color: spec.neonBandColor, toneMapped: false });
-      stripMat.color.multiplyScalar(1.45);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, spec.w + 0.3), stripMat);
+      const strip = new THREE.Mesh(
+        bakeVertexColor(new THREE.BoxGeometry(0.16, 0.14, spec.w + 0.3), spec.neonBandColor),
+        neonBandSharedMat
+      );
       strip.position.set(spec.d * 0.5 + 0.24, 3.65, 0);
       b.add(strip);
     }
     if (spec.neonBandColor2 !== undefined) {
-      const stripMat2 = new THREE.MeshBasicMaterial({ color: spec.neonBandColor2, toneMapped: false });
-      stripMat2.color.multiplyScalar(1.45);
-      const strip2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, spec.w + 0.3), stripMat2);
+      const strip2 = new THREE.Mesh(
+        bakeVertexColor(new THREE.BoxGeometry(0.16, 0.14, spec.w + 0.3), spec.neonBandColor2),
+        neonBandSharedMat
+      );
       strip2.position.set(spec.d * 0.5 + 0.24, 4.05, 0);
       b.add(strip2);
     }
@@ -672,7 +699,10 @@ export function createHillValley2015Landscape(): EraLandscape {
       const wy = 4.9 + (st - 2) * 3.4;
       for (let wi = 0; wi < winCount; wi++) {
         const wz = -spec.w * 0.36 + (wi / Math.max(1, winCount - 1)) * (spec.w * 0.72);
-        const wFrame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.9, 1.45), trimMat);
+        const wFrame = new THREE.Mesh(
+          bakeVertexColor(new THREE.BoxGeometry(0.2, 1.9, 1.45), trimHex),
+          trimMat
+        );
         wFrame.position.set(spec.d * 0.5 + 0.08, wy, wz);
         const wGlass = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.55, 1.15), glass2015Mat);
         wGlass.position.set(spec.d * 0.5 + 0.1, wy, wz);
@@ -1153,7 +1183,7 @@ export function createHillValley2015Landscape(): EraLandscape {
   jawPivot.add(lowerJaw);
   sharkRig.add(sharkBody, sharkDorsal, sharkTail, jawPivot);
 
-  // High-detail forged shark sprite angled 3/4 toward the main chase camera
+  // High-detail forged shark sprite + prebuilt flash sprite (avoids shader/texture swap stutter)
   const sharkSpriteMat = new THREE.MeshBasicMaterial({
     map: jawsSharkTex,
     transparent: true,
@@ -1165,7 +1195,20 @@ export function createHillValley2015Landscape(): EraLandscape {
   const sharkSprite = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 9.2), sharkSpriteMat);
   sharkSprite.rotation.y = Math.PI * 0.78;
   sharkSprite.position.set(1.4, 0.4, -0.6);
-  sharkRig.add(sharkSprite);
+
+  const sharkFlashMat = new THREE.MeshBasicMaterial({
+    map: jawsFlashTex,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const sharkFlashSprite = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 9.2), sharkFlashMat);
+  sharkFlashSprite.rotation.y = Math.PI * 0.78;
+  sharkFlashSprite.position.set(1.4, 0.4, -0.6);
+  sharkFlashSprite.visible = false;
+  sharkRig.add(sharkSprite, sharkFlashSprite);
 
   // Pre-allocated 32 digital glitch voxels for paso3 dispersion
   const VOXEL_COUNT = 32;
@@ -1295,8 +1338,8 @@ export function createHillValley2015Landscape(): EraLandscape {
     { x: 0, z: -280, rx: 145, ry: 48, col: 0x556b64 },
   ].forEach((hill) => {
     const mound = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 16, 12),
-      new THREE.MeshStandardMaterial({ color: hill.col, roughness: 0.95, metalness: 0 })
+      bakeVertexColor(new THREE.SphereGeometry(1, 16, 12), hill.col),
+      hillMoundMat
     );
     mound.scale.set(hill.rx, hill.ry, 55);
     mound.position.set(hill.x, -4, hill.z);
@@ -1318,7 +1361,18 @@ export function createHillValley2015Landscape(): EraLandscape {
   const flyingFleet2015 = createFlyingFleet2015();
   group.add(flyingFleet2015.group);
 
-  let holoFlashSwapped = false;
+  // Batch all static 2015 geometry by material/shadow flags while preserving animated nodes
+  const skipStatic = new Set<THREE.Object3D>([
+    showroomCar,
+    portalGroup,
+    subtleEmblem,
+    sharkRig,
+    dispersionCubes,
+    flyingFleet2015.group,
+  ]);
+  for (let i = 0; i < parkedSlots.length; i++) skipStatic.add(parkedSlots[i].root);
+  for (let i = 0; i < robotArms.length; i++) skipStatic.add(robotArms[i]);
+  optimizeStaticSubtree(group, skipStatic);
 
   return {
     group,
@@ -1384,11 +1438,8 @@ export function createHillValley2015Landscape(): EraLandscape {
         portalSpriteMat.opacity = 0.85;
 
         sharkRig.visible = true;
-        if (holoFlashSwapped) {
-          sharkSpriteMat.map = jawsSharkTex;
-          sharkSpriteMat.needsUpdate = true;
-          holoFlashSwapped = false;
-        }
+        sharkSprite.visible = true;
+        sharkFlashSprite.visible = false;
         sharkRig.position.set(7.6 + lunge * 3.8, 9.2 - lunge * 2.0, -1.5 - lunge * 2.2);
         sharkRig.scale.setScalar(0.45 + lunge * 0.85);
         sharkRig.rotation.y = Math.sin(p * 5.0) * 0.12;
@@ -1407,12 +1458,9 @@ export function createHillValley2015Landscape(): EraLandscape {
 
         if (dp < 0.2) {
           sharkRig.visible = true;
-          if (!holoFlashSwapped) {
-            sharkSpriteMat.map = jawsFlashTex;
-            sharkSpriteMat.needsUpdate = true;
-            holoFlashSwapped = true;
-          }
-          sharkSpriteMat.opacity = 0.9 * (1 - dp / 0.2);
+          sharkSprite.visible = false;
+          sharkFlashSprite.visible = true;
+          sharkFlashMat.opacity = 0.9 * (1 - dp / 0.2);
         } else {
           sharkRig.visible = false;
         }

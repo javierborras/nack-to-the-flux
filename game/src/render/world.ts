@@ -307,29 +307,28 @@ export const aviationMat = new THREE.MeshBasicMaterial({
   cityLandscape.add(bm, av);
 }
 
-// Era-specific 3D landscapes (1885 Old West, 1985 Hill Valley, + modular slots for future eras)
-const western1885 = createWestern1885Landscape();
-western1885.group.visible = false;
-world.add(western1885.group);
-
-const hillValley1985 = createHillValley1985Landscape();
-hillValley1985.group.visible = false;
-world.add(hillValley1985.group);
-
-const hillValley2015 = createHillValley2015Landscape();
-hillValley2015.group.visible = false;
-world.add(hillValley2015.group);
-
-const eraLandscapes: Partial<Record<EraConfig['landmarkType'], EraLandscape>> = {
-  canyon_viaduct: western1885,
-  commercial_plaza: hillValley1985,
-  elevated_neon: hillValley2015,
+// Era-specific 3D landscapes built lazily on first visit and cached
+const landscapeFactories: Partial<Record<EraConfig['landmarkType'], () => EraLandscape>> = {
+  canyon_viaduct: createWestern1885Landscape,
+  commercial_plaza: createHillValley1985Landscape,
+  elevated_neon: createHillValley2015Landscape,
 };
+
+const eraLandscapes: Partial<Record<EraConfig['landmarkType'], EraLandscape>> = {};
 
 let activeLandscape: EraLandscape | null = null;
 
 export function setActiveLandscape(landmarkType: EraConfig['landmarkType']): void {
-  const matched = eraLandscapes[landmarkType] ?? null;
+  let matched = eraLandscapes[landmarkType] ?? null;
+  if (!matched) {
+    const factory = landscapeFactories[landmarkType];
+    if (factory) {
+      matched = factory();
+      matched.group.visible = false;
+      world.add(matched.group);
+      eraLandscapes[landmarkType] = matched;
+    }
+  }
   for (const landscape of Object.values(eraLandscapes)) {
     if (landscape) landscape.group.visible = landscape === matched;
   }
@@ -375,7 +374,9 @@ envTop.position.set(0, 40, 0);
 envTop.rotation.x = Math.PI / 2;
 envScene.add(envTop);
 
+const pmremCache = new Map<string, THREE.WebGLRenderTarget>();
 let envRT: THREE.WebGLRenderTarget | null = null;
+let envRTIsCached = false;
 let cosmicEnvActive = false;
 
 // Pre-bake dark cosmic PMREM once at init to avoid daylight reflections washing out the train
@@ -393,14 +394,26 @@ export function setCosmicEnvironment(active: boolean): void {
   scene.environment = active ? cosmicEnvRT.texture : (envRT?.texture ?? null);
 }
 
-export function rebuildEnv(pal: EnvPaletteColors): void {
+export function rebuildEnv(pal: EnvPaletteColors, cacheKey?: string): void {
+  if (cacheKey) {
+    const cached = pmremCache.get(cacheKey);
+    if (cached) {
+      if (!cosmicEnvActive) scene.environment = cached.texture;
+      if (envRT && !envRTIsCached) envRT.dispose();
+      envRT = cached;
+      envRTIsCached = true;
+      return;
+    }
+  }
   envU.uTop.value.copy(pal.skyTop).multiplyScalar(2.2);
   envU.uBot.value.copy(pal.skyBot).multiplyScalar(1.6);
   envU.uGlow.value.copy(pal.lamp).multiplyScalar(0.35);
   envU.uFog.value.copy(pal.fog).multiplyScalar(1.4);
   envStripMat.color.copy(pal.lamp).multiplyScalar(2.4);
   const next = pmrem.fromScene(envScene, 0.035);
+  if (cacheKey) pmremCache.set(cacheKey, next);
   if (!cosmicEnvActive) scene.environment = next.texture;
-  if (envRT) envRT.dispose();
+  if (envRT && !envRTIsCached) envRT.dispose();
   envRT = next;
+  envRTIsCached = Boolean(cacheKey);
 }

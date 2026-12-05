@@ -3,7 +3,7 @@ import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
 import { $, noise1, U, V3 } from '../core/math';
 import { PARAMS } from '../core/params';
-import { resize } from '../core/quality';
+import { resize, setComposerSamples } from '../core/quality';
 import { G, MODE } from '../core/state';
 import { vehicle } from '../models/interceptor';
 import { updateFxLight } from '../render/lights';
@@ -31,8 +31,10 @@ import { sky, updateActiveLandscape } from '../render/world';
 import { _a, _b, updatePlayCamera } from '../sim/camera';
 import { car } from '../sim/drivetrain';
 import { updatePlaying } from '../sim/gameCycle';
+import { updateCafeArcade } from '../arcade/cafeArcadeController';
 import { drawOverlay, tickToast, updateHUD } from '../ui/hud';
 import { updateIntro, updateTitle } from '../ui/intro';
+import { updateShowcase } from '../ui/showcase';
 
 let last = 0;
 let fpsS = 60;
@@ -64,6 +66,20 @@ function step(dt: number): void {
     case MODE.PLAYING:
       fxDt = updatePlaying(dt);
       break;
+    case MODE.SHOWCASE:
+      updateShowcase(dt);
+      updateFxLight(fxDt);
+      glow.update(fxDt);
+      updateRain(dt, 0, PAL.cur.lamp);
+      AudioFX.ambience(0, 0);
+      return;
+    case MODE.ARCADE:
+      updateCafeArcade(dt);
+      updateFxLight(fxDt);
+      glow.update(fxDt);
+      updateRain(dt, 0, PAL.cur.lamp);
+      AudioFX.ambience(0, 0);
+      return;
     default:
       break;
   }
@@ -194,7 +210,7 @@ function step(dt: number): void {
 }
 
 function render(): void {
-  sky.position.copy(camera.position);
+  if (sky.visible) sky.position.copy(camera.position);
   const sc =
     (viewport.DPR * viewport.H) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)));
   glow.mat.uniforms.uScale.value = sc;
@@ -230,12 +246,16 @@ export function frame(ts: number): void {
   if (PARAMS.adaptive && G.mode === MODE.PLAYING) {
     perf.t += dt;
     perf.frames++;
-    if (perf.t > 2.5) {
+    if (perf.t > 1.5) {
       const fps = perf.frames / perf.t;
-      if (fps < 44 && viewport.dprScale > 0.6) {
-        viewport.dprScale = Math.max(0.6, viewport.dprScale - 0.15);
-        resize();
-      } else if (fps > 58 && viewport.dprScale < 1) {
+      if (fps < 48) {
+        if (composer.renderTarget1.samples > 0) {
+          setComposerSamples(0);
+        } else if (viewport.dprScale > 0.55) {
+          viewport.dprScale = Math.max(0.55, viewport.dprScale - 0.15);
+          resize();
+        }
+      } else if (fps > 57 && viewport.dprScale < 1) {
         viewport.dprScale = Math.min(1, viewport.dprScale + 0.1);
         resize();
       }

@@ -1,3 +1,4 @@
+import { drawCafeArcadeOverlay } from '../arcade/cafeArcadeController';
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG, type EraConfig } from '../config/lore.config';
 import { $, U, V3 } from '../core/math';
@@ -12,6 +13,13 @@ import { fmt, setStyle, setText } from './hudStore';
 
 const _ringHudPos = V3();
 const _ringHudMeta = { scale: 1, isFlux: false };
+
+let _jumpSegs: HTMLCollection | null = null;
+let _paperSegs: HTMLCollection | null = null;
+let _cellEls: HTMLCollection | null = null;
+let _lastStab = -1;
+let _lastPapers = -1;
+let _lastLives = -1;
 
 const fmtEra = (e: EraConfig): string => e.dateLabel;
 
@@ -31,10 +39,16 @@ export function updateHUD(): void {
   setText('navOrig', fmtEra(e));
   setText('navLast', fmtEra(prev));
   setText('jumpLabel', fmt(LORE_CONFIG.hudLabels.jumpPrefix, { year: next.year }));
-  const segs = $('jumpSegs').children;
-  for (let i = 0; i < 3; i++) segs[i].classList.toggle('on', i < G.stab);
-  const paperSegs = $('paperSegs').children;
-  for (let i = 0; i < 3; i++) paperSegs[i].classList.toggle('on', i < G.newspapers);
+  if (_lastStab !== G.stab) {
+    _lastStab = G.stab;
+    _jumpSegs ??= $('jumpSegs').children;
+    for (let i = 0; i < 3; i++) _jumpSegs[i].classList.toggle('on', i < G.stab);
+  }
+  if (_lastPapers !== G.newspapers) {
+    _lastPapers = G.newspapers;
+    _paperSegs ??= $('paperSegs').children;
+    for (let i = 0; i < 3; i++) _paperSegs[i].classList.toggle('on', i < G.newspapers);
+  }
   const mph = car.active ? Math.min(THRESHOLD, Math.floor(car.mph)) : 0;
   setText('mph', String(mph).padStart(2, '0'));
   setStyle('mph', 'color', mph >= 80 ? '#ff5d73' : mph >= 65 ? '#ffb547' : '#5fd4ff');
@@ -43,8 +57,11 @@ export function updateHUD(): void {
   const rpm = car.active ? Math.round(car.rpm / 50) * 50 : 0;
   setText('rpm', String(rpm));
   setStyle('rpmBar', 'width', `${U.clamp(rpm / 7000, 0, 1) * 100}%`);
-  const rods = $('cells').children;
-  for (let i = 0; i < rods.length; i++) rods[i].classList.toggle('off', i >= G.lives);
+  if (_lastLives !== G.lives) {
+    _lastLives = G.lives;
+    _cellEls ??= $('cells').children;
+    for (let i = 0; i < _cellEls.length; i++) _cellEls[i].classList.toggle('off', i >= G.lives);
+  }
   setStyle('riftBar', 'width', `${Math.round(G.riftCharge * 100)}%`);
 }
 
@@ -187,17 +204,21 @@ function label(
 ): void {
   fxc.font = `600 ${size}px "JetBrains Mono", monospace`;
   fxc.textAlign = align;
+  fxc.fillStyle = 'rgba(0, 0, 0, 0.82)';
+  if (maxWidth !== undefined) fxc.fillText(text, x + 1, y + 1, maxWidth);
+  else fxc.fillText(text, x + 1, y + 1);
   fxc.fillStyle = color;
-  fxc.shadowColor = 'rgba(0,0,0,0.85)';
-  fxc.shadowBlur = 6;
   if (maxWidth !== undefined) fxc.fillText(text, x, y, maxWidth);
   else fxc.fillText(text, x, y);
-  fxc.shadowBlur = 0;
 }
 
 export function drawOverlay(): void {
   const { W, H } = viewport;
   fxc.clearRect(0, 0, W, H);
+  if (G.mode === MODE.ARCADE) {
+    drawCafeArcadeOverlay(fxc);
+    return;
+  }
   const playing = G.mode === MODE.PLAYING || G.mode === MODE.PAUSED;
   if (playing) {
     const L = G.lock;
@@ -639,11 +660,7 @@ export function drawOverlay(): void {
       fxc.stroke();
       fxc.strokeStyle = boilerCol;
       fxc.lineWidth = 2.0;
-      fxc.shadowColor = brightEra ? 'transparent' : boilerCol;
-      fxc.shadowBlur = brightEra ? 0 : 8;
       fxc.stroke();
-      fxc.shadowBlur = 0;
-      fxc.shadowColor = 'transparent';
       fxc.restore();
     }
 
@@ -657,35 +674,38 @@ export function drawOverlay(): void {
     fxc.arc(0, 0, 15, 0, Math.PI * 2);
     fxc.strokeStyle = caseCol;
     fxc.lineWidth = caseW;
-    if (brightEra) {
-      fxc.shadowColor = 'rgba(0,0,0,0.55)';
-      fxc.shadowBlur = 5;
-    }
     fxc.stroke();
+
+    if (!brightEra) {
+      fxc.globalAlpha = baseAlpha * 0.22;
+      fxc.strokeStyle = rc;
+      fxc.lineWidth = coreW + 5;
+      fxc.stroke();
+      fxc.globalAlpha = baseAlpha;
+    }
 
     fxc.strokeStyle = rc;
     fxc.lineWidth = coreW;
-    fxc.shadowColor = brightEra ? 'transparent' : rc;
-    fxc.shadowBlur = brightEra ? 0 : L.target ? 12 : 8;
     fxc.stroke();
     fxc.setLineDash([]);
 
     traceReticleTicks(invActive);
     fxc.strokeStyle = caseCol;
     fxc.lineWidth = caseW;
-    fxc.shadowColor = brightEra ? 'rgba(0,0,0,0.55)' : 'transparent';
-    fxc.shadowBlur = brightEra ? 4 : 0;
     fxc.stroke();
 
-    traceReticleTicks(invActive);
+    if (!brightEra) {
+      fxc.globalAlpha = baseAlpha * 0.22;
+      fxc.strokeStyle = rc;
+      fxc.lineWidth = coreW + 4;
+      fxc.stroke();
+      fxc.globalAlpha = baseAlpha;
+    }
+
     fxc.strokeStyle = rc;
     fxc.lineWidth = coreW;
-    fxc.shadowColor = brightEra ? 'transparent' : rc;
-    fxc.shadowBlur = brightEra ? 0 : L.target ? 10 : 7;
     fxc.stroke();
 
-    fxc.shadowBlur = 0;
-    fxc.shadowColor = 'transparent';
     fxc.restore();
 
     fxc.globalAlpha = baseAlpha;
@@ -695,13 +715,9 @@ export function drawOverlay(): void {
     fxc.fill();
 
     fxc.fillStyle = L.target ? '#ffffff' : rc;
-    fxc.shadowColor = brightEra ? 'transparent' : rc;
-    fxc.shadowBlur = brightEra ? 0 : 6;
     fxc.beginPath();
     fxc.arc(r.x, r.y, 2.0, 0, Math.PI * 2);
     fxc.fill();
-    fxc.shadowBlur = 0;
-    fxc.shadowColor = 'transparent';
     fxc.globalAlpha = 1;
 
     if (L.target && L.p > 0) {
@@ -714,8 +730,6 @@ export function drawOverlay(): void {
       fxc.stroke();
       fxc.strokeStyle = '#ffffff';
       fxc.lineWidth = 3.0;
-      fxc.shadowColor = brightEra ? 'transparent' : rc;
-      fxc.shadowBlur = brightEra ? 0 : 8;
       fxc.stroke();
       fxc.restore();
     }

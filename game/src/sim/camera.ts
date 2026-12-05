@@ -1,9 +1,24 @@
 import * as THREE from 'three';
 import { noise1, reducedMotion, U, V3 } from '../core/math';
 import { PARAMS } from '../core/params';
-import { G } from '../core/state';
+import { ERAS, G } from '../core/state';
 import { CAM_BASE, camera, camLook, gameCam, LOOK_BASE, viewport } from '../render/renderer';
 import { car } from './drivetrain';
+
+export function getCorridorHalfWidth(y: number, margin = 0): number {
+  const lt = ERAS[G.era]?.landmarkType;
+  let half: number;
+  if (lt === 'commercial_plaza' || lt === 'elevated_neon') {
+    half = U.lerp(11.0, 13.5, U.clamp((y - 9.5) / 2, 0, 1));
+    return Math.max(5, half - margin);
+  }
+  if (lt === 'canyon_viaduct') {
+    half = U.lerp(13.5, 16.0, U.clamp((y - 8.5) / 2, 0, 1));
+    return Math.max(6, half - margin);
+  }
+  half = U.lerp(12.5, 18.5, U.clamp((y - 9.5) / 2, 0, 1));
+  return Math.max(6, half - margin);
+}
 
 export interface ScreenProjection {
   nx: number;
@@ -29,7 +44,9 @@ export const S2: ScreenProjection = { nx: 0, ny: 0, x: 0, y: 0, on: false, d: 0,
 export function pointFromNDC(nx: number, ny: number, depth: number, out: THREE.Vector3): THREE.Vector3 {
   _a.set(nx, ny, 0.5).unproject(gameCam).sub(gameCam.position).normalize();
   out.copy(gameCam.position).addScaledVector(_a, depth);
-  out.y = U.clamp(out.y, 2.6, 26);
+  out.y = U.clamp(out.y, 2.6, 24);
+  const maxX = getCorridorHalfWidth(out.y, 1.0);
+  out.x = U.clamp(out.x, -maxX, maxX);
   return out;
 }
 
@@ -86,8 +103,11 @@ export function updatePlayCamera(dt: number): void {
     camera.rotateZ(noise1(t * 19 + 3) * sh * 0.035);
     G.fovKick = U.damp(G.fovKick, 0, 4, dt);
     const cosmicFov = Math.min(86, (viewport.W < viewport.H ? 68 : 58) + Math.min(20, boost * 9) + G.fovKick);
-    camera.fov = U.damp(camera.fov, cosmicFov, 5, dt);
-    camera.updateProjectionMatrix();
+    const nextCosmicFov = U.damp(camera.fov, cosmicFov, 5, dt);
+    if (Math.abs(nextCosmicFov - camera.fov) > 1e-4) {
+      camera.fov = nextCosmicFov;
+      camera.updateProjectionMatrix();
+    }
     return;
   }
 
@@ -108,11 +128,14 @@ export function updatePlayCamera(dt: number): void {
   camera.rotateZ(noise1(t * 19 + 3) * sh * 0.035);
   G.fovKick = U.damp(G.fovKick, 0, 4, dt);
   const bonusFov = G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 3 ? 2 : 0;
-  camera.fov = U.damp(
+  const nextFov = U.damp(
     camera.fov,
     base + car.charge * (car.active ? 6 : 0) - (G.slowMo > 0 ? 4 : 0) + bonusFov + G.fovKick,
     5,
     dt
   );
-  camera.updateProjectionMatrix();
+  if (Math.abs(nextFov - camera.fov) > 1e-4) {
+    camera.fov = nextFov;
+    camera.updateProjectionMatrix();
+  }
 }

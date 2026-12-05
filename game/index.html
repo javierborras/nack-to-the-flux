@@ -130,6 +130,7 @@
 
       <div class="actions">
         <button id="startBtn" class="cta" type="button"></button>
+        <button id="arcadeBtn" class="ghost arcade-cta" type="button"></button>
         <button id="introBtn" class="ghost" type="button"></button>
       </div>
       <div id="keysHelp" class="keys"></div>
@@ -151,6 +152,52 @@
   </div>
 
   <div id="dbg" class="glass hidden"></div>
+
+  <!-- ================= Cafe 80's · Wild Gunman HUD (Corner-only so center cabinet stays 100% open) ================= -->
+  <div id="arcadeHud" class="hidden">
+    <div class="arc-top-row">
+      <div class="arc-top-left glass">
+        <span id="arcadeBadge" class="sc-badge arc-badge hide-sm"></span>
+        <div class="arc-stat"><span id="lblArcScore" class="lbl"></span><span id="arcScore" class="mono">000000</span></div>
+        <div class="arc-stat hide-sm"><span id="lblArcBest" class="lbl"></span><span id="arcBest" class="mono accent">000000</span></div>
+        <div class="arc-stat"><span id="lblArcRound" class="lbl"></span><span id="arcRound" class="mono">1/8</span></div>
+        <div class="arc-stat"><span id="lblArcLives" class="lbl"></span><span id="arcLives" class="mono arc-lives">★★★</span></div>
+      </div>
+      <div class="arc-top-right glass">
+        <button id="arcadeStepBackBtn" type="button" class="sc-btn hidden"></button>
+        <button id="arcadeRestartBtn" type="button" class="sc-btn"></button>
+        <button id="arcadeExitBtn" type="button" class="sc-btn sc-exit"></button>
+      </div>
+    </div>
+    <div id="arcHint" class="glass arc-hint"></div>
+  </div>
+
+  <!-- ================= Secret Go-Ku 3D Studio ================= -->
+  <div id="showcaseBar" class="glass hidden">
+    <div class="sc-head">
+      <span class="sc-badge">GO-KU · STUDIO 3D</span>
+      <span class="sc-help">Arrastra: orbitar · Rueda: zoom · Click der.: mover · WASD/Flechas: rotar · R: reset · ESC: salir</span>
+    </div>
+    <div class="sc-controls">
+      <div class="sc-presets">
+        <button type="button" class="sc-btn" data-studio-bg="blanco"><i style="background:#f4f6f9"></i>Blanco</button>
+        <button type="button" class="sc-btn on" data-studio-bg="dia"><i style="background:#7cc9f5"></i>Día</button>
+        <button type="button" class="sc-btn" data-studio-bg="tarde"><i style="background:#f2994a"></i>Tarde</button>
+        <button type="button" class="sc-btn" data-studio-bg="amanecer"><i style="background:#c2453c"></i>Amanecer</button>
+        <button type="button" class="sc-btn" data-studio-bg="noche"><i style="background:#05070d"></i>Noche</button>
+      </div>
+      <div class="sc-actions">
+        <label class="sc-color-wrap" title="Elegir color liso personalizado">
+          <input id="showcaseColorPicker" type="color" value="#7cc9f5" />
+          <span>Color</span>
+        </label>
+        <button id="showcaseAutoRotBtn" type="button" class="sc-btn">Auto-giro</button>
+        <button id="showcaseChargeBtn" type="button" class="sc-btn">88 MPH</button>
+        <button id="showcaseResetCamBtn" type="button" class="sc-btn">Reset</button>
+        <button id="showcaseExitBtn" type="button" class="sc-btn sc-exit">Salir</button>
+      </div>
+    </div>
+  </div>
 
   <div id="boot">
     <div class="boot-inner">

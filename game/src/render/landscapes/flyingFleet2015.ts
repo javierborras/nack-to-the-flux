@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { optimizeStaticSubtree } from '../mergeStatic';
 import { TEX } from '../textures';
 
 export type VehicleId =
@@ -249,27 +250,18 @@ function addHoverPod(
   parent.add(pod, ring, disc);
 }
 
-/**
- * Creates a procedural 3D hover vehicle faithful to the SVG catalog in
- * `_assets/hill_valley_2015_fleet_pack`. Local forward is `+Z`.
- */
-export function create2015HoverVehicle(
-  id: VehicleId,
-  options: { allowHoverGlow?: boolean } = {}
-): { root: THREE.Group; thrusterGroup: THREE.Group; glowMesh: THREE.Mesh | null } {
-  const root = new THREE.Group();
+interface CachedVehiclePart {
+  geo: THREE.BufferGeometry;
+  mat: THREE.Material;
+}
+
+const vehiclePrototypeCache = new Map<VehicleId, CachedVehiclePart[]>();
+
+function buildHoverVehicleParts(id: VehicleId): CachedVehiclePart[] {
+  const tempRoot = new THREE.Group();
   const body = new THREE.Group();
   const thrusterGroup = new THREE.Group();
-  root.add(body, thrusterGroup);
-
-  const allowGlow = options.allowHoverGlow ?? true;
-  let glowMesh: THREE.Mesh | null = null;
-  if (allowGlow) {
-    glowMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 5.2), hoverGlowMat);
-    glowMesh.rotation.x = -Math.PI / 2;
-    glowMesh.position.set(0, -0.55, 0);
-    root.add(glowMesh);
-  }
+  tempRoot.add(body, thrusterGroup);
 
   if (id === '01_deportivo_cupe_rojo_negro') {
     const hullGeo = makeExtrudedSideBody(
@@ -599,6 +591,48 @@ export function create2015HoverVehicle(
     const tl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.08), tailLedMat);
     tl.position.set(0, 0.66, -1.24);
     thrusterGroup.add(hl, tl);
+  }
+
+  optimizeStaticSubtree(tempRoot);
+  const parts: CachedVehiclePart[] = [];
+  tempRoot.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && !Array.isArray(obj.material)) {
+      parts.push({ geo: obj.geometry, mat: obj.material });
+    }
+  });
+  return parts;
+}
+
+const hoverGlowGeo = new THREE.PlaneGeometry(3.2, 5.2);
+
+/**
+ * Creates a procedural 3D hover vehicle faithful to the SVG catalog in
+ * `_assets/hill_valley_2015_fleet_pack`. Local forward is `+Z`.
+ */
+export function create2015HoverVehicle(
+  id: VehicleId,
+  options: { allowHoverGlow?: boolean } = {}
+): { root: THREE.Group; thrusterGroup: THREE.Group; glowMesh: THREE.Mesh | null } {
+  let parts = vehiclePrototypeCache.get(id);
+  if (!parts) {
+    parts = buildHoverVehicleParts(id);
+    vehiclePrototypeCache.set(id, parts);
+  }
+
+  const root = new THREE.Group();
+  const thrusterGroup = new THREE.Group();
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    root.add(new THREE.Mesh(p.geo, p.mat));
+  }
+
+  const allowGlow = options.allowHoverGlow ?? true;
+  let glowMesh: THREE.Mesh | null = null;
+  if (allowGlow) {
+    glowMesh = new THREE.Mesh(hoverGlowGeo, hoverGlowMat);
+    glowMesh.rotation.x = -Math.PI / 2;
+    glowMesh.position.set(0, -0.55, 0);
+    root.add(glowMesh);
   }
 
   return { root, thrusterGroup, glowMesh };

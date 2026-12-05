@@ -994,21 +994,21 @@ export function createInterceptor(): VehicleRig {
   glowLight.position.set(0, -0.35, 0);
   root.add(glowLight);
 
+  const _shadowBox = new THREE.Box3();
+  const _shadowSize = new THREE.Vector3();
   root.traverse((o) => {
     if (
       o instanceof THREE.Mesh &&
-      (o.material === stainless ||
-        o.material === stainlessDark ||
-        o.material === bumperGrey ||
-        o.material === trim ||
-        o.material === glass ||
-        o.material === reactorWhite ||
-        o.material === reactorRed ||
-        o.material === tireMat ||
-        o.material === tireSideMat ||
-        o.material === rimMat)
+      (o.material === stainless || o.material === stainlessDark || o.material === glass)
     ) {
-      o.castShadow = true;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      if (o.geometry.boundingBox) {
+        _shadowBox.copy(o.geometry.boundingBox);
+        _shadowBox.getSize(_shadowSize);
+        const vol =
+          _shadowSize.x * o.scale.x * (_shadowSize.y * o.scale.y) * (_shadowSize.z * o.scale.z);
+        if (vol > 0.25) o.castShadow = true;
+      }
     }
   });
 

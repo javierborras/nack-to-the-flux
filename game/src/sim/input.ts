@@ -1,3 +1,11 @@
+import {
+  enterCafeArcade,
+  handleArcadeKeyDown,
+  handleArcadePointerDown,
+  handleArcadePointerMove,
+  handleArcadePointerUp,
+  pauseArcadeOnBlur,
+} from '../arcade/cafeArcadeController';
 import { AudioFX } from '../audio/engine';
 import { $, U } from '../core/math';
 import { PARAMS } from '../core/params';
@@ -7,12 +15,15 @@ import { canvas, viewport } from '../render/renderer';
 import { renderLogbook, setOnEraSelect } from '../ui/hud';
 import { syncInputHint } from '../ui/hydrate';
 import { endIntro, startIntro } from '../ui/intro';
+import { exitShowcase, initShowcaseUI, resetShowcaseCamera, toggleShowcase } from '../ui/showcase';
 import { pauseGame, resumeGame, startGame } from './gameCycle';
 
 let activeTouchId: number | null = null;
 let lastTouchX = 0;
 let lastTouchY = 0;
 let lastTouchTime = 0;
+let secretBuf = '';
+let secretLastTs = 0;
 
 function setPointer(x: number, y: number): void {
   G.pointer.x = x;
@@ -35,13 +46,20 @@ function releaseTouch(pointerId?: number): void {
 
 export function bindInput(beginFromBoot: () => void): void {
   setOnEraSelect((idx) => startGame(idx));
+  initShowcaseUI();
 
   window.addEventListener('resize', resize);
   window.addEventListener('pointerdown', (e: PointerEvent) => {
+    if (G.mode === MODE.SHOWCASE) return;
     setInputMode(e.pointerType === 'touch' ? 'touch' : 'pointer');
   });
 
   window.addEventListener('pointermove', (e: PointerEvent) => {
+    if (G.mode === MODE.SHOWCASE) return;
+    if (G.mode === MODE.ARCADE) {
+      handleArcadePointerMove(e);
+      return;
+    }
     if (e.pointerType === 'touch') {
       if (e.pointerId !== activeTouchId) return;
       const dx = e.clientX - lastTouchX;
@@ -64,6 +82,12 @@ export function bindInput(beginFromBoot: () => void): void {
 
   canvas.addEventListener('pointerdown', (e: PointerEvent) => {
     AudioFX.init();
+    if (G.mode === MODE.SHOWCASE) return;
+    if (G.mode === MODE.ARCADE) {
+      setInputMode(e.pointerType === 'touch' ? 'touch' : 'pointer');
+      handleArcadePointerDown(e);
+      return;
+    }
     if (e.pointerType === 'touch') {
       setInputMode('touch');
       if (activeTouchId !== null) return;
@@ -101,8 +125,14 @@ export function bindInput(beginFromBoot: () => void): void {
     setPointer(e.clientX, e.clientY);
   });
 
-  window.addEventListener('pointerup', (e: PointerEvent) => releaseTouch(e.pointerId));
-  window.addEventListener('pointercancel', (e: PointerEvent) => releaseTouch(e.pointerId));
+  window.addEventListener('pointerup', (e: PointerEvent) => {
+    releaseTouch(e.pointerId);
+    handleArcadePointerUp(e);
+  });
+  window.addEventListener('pointercancel', (e: PointerEvent) => {
+    releaseTouch(e.pointerId);
+    handleArcadePointerUp(e);
+  });
   canvas.addEventListener('lostpointercapture', (e: PointerEvent) => releaseTouch(e.pointerId));
 
   window.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -116,6 +146,41 @@ export function bindInput(beginFromBoot: () => void): void {
       $('dbg').classList.toggle('hidden', !G.debug);
       return;
     }
+
+    const inField =
+      e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLTextAreaElement ||
+      e.target instanceof HTMLSelectElement;
+
+    if (!inField && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const now = performance.now();
+      if (now - secretLastTs > 2500) secretBuf = '';
+      const ch = e.key.toLowerCase();
+      if (ch >= 'a' && ch <= 'z') {
+        secretBuf = (secretBuf + ch).slice(-8);
+        secretLastTs = now;
+        if (secretBuf.endsWith('goku')) {
+          secretBuf = '';
+          toggleShowcase();
+          return;
+        }
+      } else if (ch === '-') {
+        secretLastTs = now;
+      }
+    }
+
+    if (G.mode === MODE.SHOWCASE) {
+      if (e.code === 'Escape') exitShowcase();
+      else if (e.code === 'KeyR' && !inField) resetShowcaseCamera();
+      else if (e.code === 'KeyM' && !inField) AudioFX.toggleMute();
+      return;
+    }
+
+    if (G.mode === MODE.ARCADE) {
+      handleArcadeKeyDown(e);
+      return;
+    }
+
     if (G.mode === MODE.BOOT) {
       if ((e.code === 'Space' || e.code === 'Enter') && G.bootReady) {
         e.preventDefault();
@@ -150,12 +215,14 @@ export function bindInput(beginFromBoot: () => void): void {
     if (document.hidden) {
       releaseTouch();
       pauseGame();
+      pauseArcadeOnBlur();
     }
   });
   window.addEventListener('blur', () => {
     releaseTouch();
     G.keys.left = G.keys.right = G.keys.up = G.keys.down = false;
     pauseGame();
+    pauseArcadeOnBlur();
   });
 
   $('eraBtn').addEventListener('click', () => {
@@ -172,6 +239,11 @@ export function bindInput(beginFromBoot: () => void): void {
   $('startBtn').addEventListener('click', () => {
     AudioFX.ui();
     startGame(G.homeEra);
+  });
+  document.getElementById('arcadeBtn')?.addEventListener('click', () => {
+    AudioFX.init();
+    AudioFX.ui();
+    enterCafeArcade();
   });
   $('introBtn').addEventListener('click', () => startIntro());
   $('resumeBtn').addEventListener('click', () => resumeGame());

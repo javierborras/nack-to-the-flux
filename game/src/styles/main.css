@@ -164,8 +164,117 @@ h1 span.red { color: var(--red); }
 #bootBtn { flex: none; padding: 14px 26px; }
 
 .lil-gui.root { position: fixed !important; right: 14px !important; bottom: calc(14px + var(--safe-b)) !important; top: auto !important; z-index: 36 !important; }
+body.showcase .lil-gui.root { display: none !important; }
+body.showcase #gl:active { cursor: grabbing !important; }
+
+/* ---------- Secret Go-Ku 3D Studio ---------- */
+#showcaseBar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + var(--safe-b));
+  transform: translateX(-50%);
+  z-index: 45;
+  width: min(860px, calc(100vw - 24px));
+  border-radius: 18px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(9, 13, 22, .78);
+  color: #eef2f7;
+}
+.sc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sc-badge {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--cyan);
+}
+.sc-help {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #b6c2d2;
+}
+.sc-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sc-presets, .sc-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #dbe4ee;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .14);
+  transition: background .18s, border-color .18s, transform .15s;
+}
+.sc-btn:hover { background: rgba(255, 255, 255, .15); transform: translateY(-1px); }
+.sc-btn.on {
+  color: #ffffff;
+  background: rgba(95, 212, 255, .22);
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px rgba(95, 212, 255, .35) inset;
+}
+.sc-btn i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .45);
+  display: inline-block;
+}
+.sc-btn.sc-exit {
+  color: #ffc2cb;
+  background: rgba(255, 93, 115, .16);
+  border-color: rgba(255, 93, 115, .38);
+}
+.sc-btn.sc-exit:hover { background: rgba(255, 93, 115, .28); }
+.sc-color-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #dbe4ee;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .14);
+  cursor: pointer;
+}
+.sc-color-wrap input[type="color"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
 
 @media (max-width: 680px) {
+  .sc-help { display: none; }
   .tips { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .tele-col { width: 86px; }
@@ -182,4 +291,116 @@ h1 span.red { color: var(--red); }
   #toastYear { font-size: 11.5px; padding: 3px 7px; }
   #toastTitle { font-size: 11.5px; }
   #toastSub { font-size: 10px; }
+}
+
+/* ---------- Cafe 80's · Wild Gunman HUD ---------- */
+body.arcade .lil-gui.root { display: none !important; }
+.arcade-cta {
+  border-color: rgba(74, 222, 128, .48);
+  background: rgba(34, 197, 94, .12);
+  color: #bbf7d0;
+}
+.arcade-cta:hover {
+  background: rgba(34, 197, 94, .24);
+  border-color: #4ade80;
+}
+#arcadeHud {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  pointer-events: none;
+}
+.arc-top-row {
+  position: fixed;
+  top: calc(10px + var(--safe-t));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.arc-top-left, .arc-top-right {
+  pointer-events: auto;
+  border-radius: 14px;
+  padding: 7px 11px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-wrap: wrap;
+}
+.arc-top-right {
+  gap: 6px;
+}
+.arc-badge {
+  color: #4ade80;
+}
+.arc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.arc-stat .mono {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+.arc-lives {
+  color: var(--red);
+  letter-spacing: 0.08em;
+}
+.arc-hint {
+  position: fixed;
+  left: 12px;
+  bottom: calc(12px + var(--safe-b));
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #e2e8f0;
+  max-width: min(260px, 44vw);
+  pointer-events: none;
+}
+@media (max-width: 1360px) {
+  #arcadeBadge { display: none !important; }
+  .arc-top-left, .arc-top-right { padding: 6px 9px; gap: 8px; }
+  .arc-top-right { max-width: 220px; justify-content: flex-end; }
+  .arc-top-right .sc-btn { padding: 5px 8px; font-size: 10.5px; }
+}
+@media (max-width: 780px) {
+  .actions { flex-wrap: wrap; }
+  .arc-top-left, .arc-top-right { padding: 6px 8px; gap: 8px; }
+  .arc-hint { display: none; }
+}
+@media (max-width: 560px) {
+  .arc-top-row {
+    top: calc(6px + var(--safe-t));
+    left: 6px;
+    right: 6px;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .arc-top-left {
+    padding: 5px 8px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .arc-top-left .arc-stat:nth-of-type(2) { display: none; }
+  .arc-stat .k { font-size: 8px; }
+  .arc-stat .mono { font-size: 11px; }
+  .arc-top-right {
+    padding: 4px 6px;
+    gap: 4px;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .arc-top-right .sc-btn {
+    padding: 4px 7px;
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
 }
