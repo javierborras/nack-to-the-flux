@@ -1,5 +1,22 @@
 import * as THREE from 'three';
 import { AudioFX } from '../audio/engine';
+import {
+  type CosmicTierCounts,
+  FLUX_PROGRESS_VALUE,
+  FLUX_STREAK_STEP,
+  FLUX_TIME_BONUS,
+  getBoilerPhase,
+  getCosmicClearBonus,
+  getCosmicImpulseTier,
+  getCosmicRingScale,
+  getCosmicRingSpeed,
+  getCosmicSpawnInterval,
+  getCosmicSpeedMult,
+  getCosmicTierCounts,
+  getCosmicTierDuration,
+  TIME_BANK_MAX,
+  TIME_BANK_RATIO,
+} from '../config/cosmicImpulse.config';
 import { LORE_CONFIG } from '../config/lore.config';
 import { $, U, V3 } from '../core/math';
 import { PARAMS, THRESHOLD } from '../core/params';
@@ -11,6 +28,7 @@ import {
   type InverterEntity,
   type NewspaperEntity,
   type PowerupEntity,
+  resetTrainBonusState,
   unlocked,
 } from '../core/state';
 import { Store } from '../core/store';
@@ -26,10 +44,10 @@ import {
 } from '../models/items';
 import { loco } from '../models/locomotive';
 import { pulseLight } from '../render/lights';
-import { setEraVisuals } from '../render/palette';
+import { resetCosmicPalette, setEraVisuals } from '../render/palette';
 import { CAM_BASE, camera, camLook, gameCam, LOOK_BASE, viewport } from '../render/renderer';
-import { cosmos } from '../render/cosmos';
-import { backdrop, world } from '../render/world';
+import { cosmos, type CosmicRingKind } from '../render/cosmos';
+import { backdrop, setCosmicEnvironment, world } from '../render/world';
 import {
   burstAt,
   flares,
@@ -50,6 +68,7 @@ import {
   _o,
   addTrauma,
   flash,
+  getCorridorHalfWidth,
   panOf,
   pointFromNDC,
   popup,
@@ -62,10 +81,33 @@ const _wpBest = V3();
 const _sparkOff = V3();
 const _desired = V3();
 const _ndc = V3();
+const _missPopPos = V3();
+const _tierCounts: CosmicTierCounts = { yellow: 2, orange: 2, red: 3, total: 7 };
 export const trainCenter = V3();
 export const NEWSPAPERS_REQUIRED = 3;
 export const currentLevel = (): number => 1 + Math.floor(G.catches / 3);
 const _eligHazards: Array<'drone' | 'almanac' | 'inverter'> = [];
+const _histPool: THREE.Vector3[] = Array.from({ length: 80 }, () => V3());
+let _histPoolUsed = 0;
+
+function clearCarHist(): void {
+  car.hist.length = 0;
+  _histPoolUsed = 0;
+}
+
+function pushCarHist(pos: THREE.Vector3, maxLen: number): void {
+  const h = car.hist;
+  let v: THREE.Vector3;
+  if (h.length >= maxLen) {
+    v = h.pop()!;
+  } else if (_histPoolUsed < _histPool.length) {
+    v = _histPool[_histPoolUsed++];
+  } else {
+    v = h.pop()!;
+  }
+  v.copy(pos);
+  h.unshift(v);
+}
 
 const activeHazardCount = (): number => G.drones.length + G.inverters.length + G.almanacs.length;
 const activeCollectibleCount = (): number => G.powerups.length + G.newspaperEntities.length;
@@ -107,10 +149,19 @@ export function relocateReticleOpposite(refX: number, refY: number, color = '#7f
   G.retJumpFx.t = 0.38;
   G.retJumpFx.color = color;
 
-  G.retOffset.x = targetX - mappedX;
-  G.retOffset.y = targetY - mappedY;
+  if (G.inputMode === 'touch') {
+    G.pointer.x = inv ? W - targetX : targetX;
+    G.pointer.y = inv ? H - targetY : targetY;
+    G.retOffset.x = 0;
+    G.retOffset.y = 0;
+  } else {
+    G.retOffset.x = targetX - mappedX;
+    G.retOffset.y = targetY - mappedY;
+  }
   G.ret.x = targetX;
   G.ret.y = targetY;
+  G.retPrev.x = targetX;
+  G.retPrev.y = targetY;
 }
 
 export function orientCar(dt: number, instant: boolean): void {
@@ -210,7 +261,8 @@ export function hitDrone(d: DroneEntity): void {
     return;
   }
   AudioFX.hazard();
-  addTrauma(0.4);
+  flash('#ff5d73', 0.28);
+  addTrauma(0.22);
   G.interference = 2.6;
   G.lock.p = 0;
   G.lock.target = null;
@@ -247,6 +299,12 @@ export function updateDrones(dt: number, ts: number): void {
     _c.copy(_desired).sub(d.vel).clampLength(0, 10 + Math.min(6, G.catches * 0.4));
     d.vel.addScaledVector(_c, dt * ts);
     d.pos.addScaledVector(d.vel, dt * ts);
+    d.pos.y = U.clamp(d.pos.y, 2.4, 23);
+    const dMaxX = getCorridorHalfWidth(d.pos.y, 0.5);
+    if (Math.abs(d.pos.x) > dMaxX) {
+      d.pos.x = U.clamp(d.pos.x, -dMaxX, dMaxX);
+      if (d.pos.x * d.vel.x > 0) d.vel.x *= -0.4;
+    }
     d.mesh.position.copy(d.pos);
     d.mesh.lookAt(camera.position);
     (d.mesh.userData.ring as THREE.Mesh).rotation.z += dt * 4;
@@ -311,6 +369,8 @@ export function hitInverter(inv: InverterEntity): void {
   G.retOffset.y = 0;
   G.ret.x = invX;
   G.ret.y = invY;
+  G.retPrev.x = invX;
+  G.retPrev.y = invY;
 
   popup(inv.pos, fmt(LORE_CONFIG.popups.inversionScaled, { sec: invDur.toFixed(1) }), '#f0abfc', 14, -26);
   burstAt(inv.pos, 48, {
@@ -345,6 +405,12 @@ export function updateInverters(dt: number, ts: number): void {
     _c.copy(_desired).sub(inv.vel).clampLength(0, 14 + Math.min(6, G.catches * 0.45));
     inv.vel.addScaledVector(_c, dt * ts);
     inv.pos.addScaledVector(inv.vel, dt * ts);
+    inv.pos.y = U.clamp(inv.pos.y, 2.4, 23);
+    const invMaxX = getCorridorHalfWidth(inv.pos.y, 0.5);
+    if (Math.abs(inv.pos.x) > invMaxX) {
+      inv.pos.x = U.clamp(inv.pos.x, -invMaxX, invMaxX);
+      if (inv.pos.x * inv.vel.x > 0) inv.vel.x *= -0.4;
+    }
     inv.mesh.position.copy(inv.pos);
     inv.mesh.lookAt(camera.position);
     (inv.mesh.userData.ringA as THREE.Mesh).rotation.z += dt * 5.2;
@@ -385,7 +451,7 @@ export function spawnCar(): void {
     .set(Math.cos(a) * 0.5, U.rand(-0.12, 0.12), Math.sin(a))
     .normalize()
     .multiplyScalar(worldSpeed(c.mph, c.speedMult));
-  c.hist.length = 0;
+  clearCarHist();
   c.charge = 0;
   c.step = 0;
   c.matT = 0.4;
@@ -429,6 +495,11 @@ export function escape(): void {
   c.phase = 'escape';
   c.escT = 0.3;
   c.escOrigin.copy(c.pos);
+  // Steer escape trajectory down the open avenue (-Z / upward) so fire trails never pierce facades
+  c.vel.x = U.clamp(c.vel.x * 0.35 - c.pos.x * 0.35, -8, 8);
+  c.vel.y = U.clamp(c.vel.y, 1.5, 8);
+  c.vel.z = -Math.max(18, Math.abs(c.vel.z));
+  orientCar(0, true);
   G.lives -= 1;
   G.combo = 1;
   G.hitStop = 0.06;
@@ -473,9 +544,8 @@ function buildSideTrail(nodes: THREE.Vector3[], side: number): THREE.Vector3[] {
 
 function finishEscape(): void {
   const c = car;
-  const trail = c.hist.slice();
-  startWake(buildSideTrail(trail, 1.0));
-  startWake(buildSideTrail(trail, -1.0));
+  startWake(buildSideTrail(c.hist, 1.0));
+  startWake(buildSideTrail(c.hist, -1.0));
   rifts.spawn(c.escOrigin);
   c.active = false;
   c.phase = 'idle';
@@ -574,13 +644,24 @@ export function updateCar(dt: number, ts: number): void {
       c.evadeT = 0.45;
       if (G.lock.target === 'car' && G.lock.p > 0.12 && Math.random() < c.evasion) newWaypoint(true);
     }
+    let maxX = getCorridorHalfWidth(c.pos.y, 0);
     _ndc.copy(c.pos).project(gameCam);
-    if (c.boundT <= 0 && (Math.abs(_ndc.x) > 0.6 || _ndc.y > 0.65 || _ndc.y < -0.45)) {
+    if (
+      c.boundT <= 0 &&
+      (Math.abs(c.pos.x) > maxX - 1.4 || Math.abs(_ndc.x) > 0.6 || _ndc.y > 0.65 || _ndc.y < -0.45)
+    ) {
       c.boundT = 0.4;
       newWaypoint(false);
     }
 
     _a.copy(c.wp).sub(c.pos).normalize().multiplyScalar(spd);
+    // Soft lateral repulsion before reaching street walls/lamp posts
+    const wallDist = maxX - Math.abs(c.pos.x);
+    if (wallDist < 2.6) {
+      const push = U.clamp((2.6 - wallDist) / 2.6, 0, 1.3);
+      _a.x -= Math.sign(c.pos.x) * spd * push * 1.15;
+      _a.normalize().multiplyScalar(spd);
+    }
     _b.copy(_a).sub(c.vel);
     const maxSteer = Math.max(9.5 * c.agility * PARAMS.agility, (spd * spd) / 13);
     if (_b.length() > maxSteer) _b.setLength(maxSteer);
@@ -588,26 +669,55 @@ export function updateCar(dt: number, ts: number): void {
     c.vel.setLength(U.damp(c.vel.length(), spd, 3, sdt));
     c.pos.addScaledVector(c.vel, sdt);
 
+    const minZ = gameCam.position.z - 60;
+    const maxZ = gameCam.position.z - 12;
+    if (c.pos.z < minZ) {
+      c.pos.z = minZ;
+      if (c.vel.z < 0) c.vel.z *= -0.45;
+    } else if (c.pos.z > maxZ) {
+      c.pos.z = maxZ;
+      if (c.vel.z > 0) c.vel.z *= -0.45;
+    }
+
+    if (c.pos.y < 2.8) {
+      c.pos.y = 2.8;
+      if (c.vel.y < 0) c.vel.y *= -0.35;
+    } else if (c.pos.y > 22.0) {
+      c.pos.y = 22.0;
+      if (c.vel.y > 0) c.vel.y *= -0.35;
+    }
+
+    maxX = getCorridorHalfWidth(c.pos.y, 0);
+    if (Math.abs(c.pos.x) > maxX) {
+      c.pos.x = U.clamp(c.pos.x, -maxX, maxX);
+      if (c.pos.x * c.vel.x > 0) c.vel.x *= -0.45;
+      if (c.boundT <= 0) {
+        c.boundT = 0.4;
+        newWaypoint(false);
+      }
+    }
+
     _ndc.copy(c.pos).project(gameCam);
-    if (Math.abs(_ndc.x) > 0.85 || _ndc.y > 0.8 || _ndc.y < -0.6) {
-      _ndc.x = U.clamp(_ndc.x, -0.85, 0.85);
-      _ndc.y = U.clamp(_ndc.y, -0.6, 0.8);
+    if (Math.abs(_ndc.x) > 0.84 || _ndc.y > 0.78 || _ndc.y < -0.58) {
+      const hitX = Math.abs(_ndc.x) > 0.84;
+      const hitY = _ndc.y > 0.78 || _ndc.y < -0.58;
+      _ndc.x = U.clamp(_ndc.x, -0.84, 0.84);
+      _ndc.y = U.clamp(_ndc.y, -0.58, 0.78);
       c.pos.copy(_ndc).unproject(gameCam);
+      c.pos.z = U.clamp(c.pos.z, minZ, maxZ);
+      c.pos.y = U.clamp(c.pos.y, 2.8, 22.0);
+      maxX = getCorridorHalfWidth(c.pos.y, 0);
+      c.pos.x = U.clamp(c.pos.x, -maxX, maxX);
+      if (hitX && c.pos.x * c.vel.x > 0) c.vel.x *= -0.45;
+      if (hitY && ((_ndc.y > 0 && c.vel.y > 0) || (_ndc.y < 0 && c.vel.y < 0))) c.vel.y *= -0.35;
       c.vel.multiplyScalar(0.85);
       newWaypoint(false);
     }
-    const minZ = gameCam.position.z - 60;
-    const maxZ = gameCam.position.z - 12;
-    if (c.pos.z < minZ || c.pos.z > maxZ) {
-      c.pos.z = U.clamp(c.pos.z, minZ, maxZ);
-    }
-    c.pos.y = Math.max(2.4, c.pos.y);
 
     c.histT -= dt;
     if (c.histT <= 0) {
       c.histT = 0.03;
-      c.hist.unshift(c.pos.clone());
-      if (c.hist.length > 42) c.hist.pop();
+      pushCarHist(c.pos, 42);
     }
 
     c.charge = U.clamp((c.mph - 74) / (THRESHOLD - 74), 0, 1);
@@ -656,8 +766,9 @@ export function updateCar(dt: number, ts: number): void {
     const f = 1 - Math.max(0, c.escT) / 0.3;
     _a.copy(c.vel).normalize();
     c.pos.addScaledVector(_a, (40 + f * 420) * dt);
-    c.hist.unshift(c.pos.clone());
-    if (c.hist.length > 80) c.hist.pop();
+    const escMaxX = getCorridorHalfWidth(c.pos.y, 0) + 1.5;
+    c.pos.x = U.clamp(c.pos.x, -escMaxX, escMaxX);
+    pushCarHist(c.pos, 80);
     if (c.escT <= 0) finishEscape();
   } else if (c.phase === 'captured') {
     c.capT -= dt;
@@ -957,48 +1068,205 @@ export function updateAlmanacs(dt: number, ts: number): void {
   }
 }
 
-function onCosmicRingHit(ringPos: THREE.Vector3): void {
+function onCosmicFluxSpawned(): void {
+  G.trainBonus.fluxReady = false;
+}
+
+function onCosmicRingMiss(ringPos: THREE.Vector3, kind: CosmicRingKind): void {
+  const B = G.trainBonus;
+  if (!B.active) return;
+  B.streak = 0;
+  B.fluxReady = false;
+  const tier = getCosmicImpulseTier(B.overdrive);
+  if (kind === 'log' && tier.missPenaltySec > 0) {
+    B.timeLeft = Math.max(0, B.timeLeft - tier.missPenaltySec);
+    B.missFlash = 1.0;
+    AudioFX.steamLeak(panOf(ringPos));
+    _missPopPos.set(U.clamp(ringPos.x, -9.5, 9.5), U.clamp(ringPos.y, 7.5, 17.5), -6);
+    popup(
+      _missPopPos,
+      fmt(LORE_CONFIG.popups.steamLeak, { sec: tier.missPenaltySec.toFixed(1) }),
+      '#fb923c',
+      13,
+      -18
+    );
+  }
+}
+
+function onCosmicRingHit(ringPos: THREE.Vector3, kind: CosmicRingKind): void {
   const B = G.trainBonus;
   if (!B.active) return;
   B.logs++;
-  const tier: 1 | 2 | 3 = B.logs >= 5 ? 3 : B.logs >= 3 ? 2 : 1;
-  const bonus = tier === 3 ? 750 : tier === 2 ? 500 : 350;
-  const col = tier === 3 ? '#ff6b8b' : tier === 2 ? '#fb923c' : '#fde047';
-  const popTpl =
-    tier === 3
-      ? LORE_CONFIG.popups.superLogRed
-      : tier === 2
-        ? LORE_CONFIG.popups.superLogOrange
-        : LORE_CONFIG.popups.superLogYellow;
-
-  G.score += bonus;
-  B.credits += bonus;
-  loco.setBoilerTier(tier);
-  cosmos.setTier(tier);
-  AudioFX.setBonusMusic(true, tier - 1);
+  B.streak++;
+  const streakMult = B.streak >= 6 ? 2.0 : B.streak >= 3 ? 1.5 : 1.0;
+  const hitPhase = B.phase;
+  const phaseColor = hitPhase === 3 ? '#ff6b8b' : hitPhase === 2 ? '#fb923c' : '#fde047';
+  const pan = panOf(ringPos);
 
   _a.set(B.pos.x, B.pos.y + 1.8, B.pos.z);
-  popup(_a, fmt(popTpl, { n: B.logs, bonus }), col, 16, -34);
-  flares.fire(ringPos, {
-    width: 34,
-    life: 0.55,
-    intensity: 2.4,
-    color: tier === 3 ? 0xff4560 : tier === 2 ? 0xfb923c : 0xfde047,
-  });
-  burstAt(ringPos, 46, {
-    speed: [3, 10],
-    life: [0.35, 0.65],
-    size: [0.26, 0.58],
-    colors: [
-      [2.6, 2.0, 0.7],
-      [1.8, 1.1, 2.8],
-      [2.5, 2.5, 2.5],
-    ],
-  });
-  pulseLight(ringPos, tier === 3 ? 0xff4560 : 0xffb547, 1800);
-  AudioFX.superLog(B.logs, panOf(ringPos));
-  addTrauma(0.22);
-  G.fovKick = 7;
+
+  if (kind === 'flux') {
+    B.tierProgress += FLUX_PROGRESS_VALUE;
+    if (hitPhase === 3) B.redLogs += FLUX_PROGRESS_VALUE;
+    B.timeLeft = Math.min(B.duration, B.timeLeft + FLUX_TIME_BONUS);
+    const bonus = Math.round(600 * (B.overdrive + 1) * streakMult);
+    G.score += bonus;
+    B.credits += bonus;
+    G.hitStop = 0.035;
+    addTrauma(0.32);
+    G.fovKick = 11;
+    AudioFX.fluxRing(pan);
+    flares.fire(ringPos, { width: 32, life: 0.52, intensity: 2.0, color: 0xffe066 });
+    burstAt(ringPos, 38, {
+      speed: [3, 10],
+      life: [0.3, 0.6],
+      size: [0.24, 0.52],
+      colors: [
+        [2.4, 2.0, 0.5],
+        [1.2, 2.2, 2.4],
+      ],
+    });
+    pulseLight(ringPos, 0xffe066, 1700);
+    popup(
+      _a,
+      fmt(LORE_CONFIG.popups.fluxRingHit, { sec: FLUX_TIME_BONUS.toFixed(1), bonus }),
+      '#ffe066',
+      17,
+      -38
+    );
+  } else {
+    B.tierProgress++;
+    if (hitPhase === 3) B.redLogs++;
+    if (
+      B.streak > 0 &&
+      B.streak % FLUX_STREAK_STEP === 0 &&
+      (B.overdrive >= 1 || B.tierProgress >= 2)
+    ) {
+      B.fluxReady = true;
+    }
+    const baseVal =
+      B.overdrive > 0
+        ? 550 + B.overdrive * 180
+        : hitPhase === 3
+          ? 550
+          : hitPhase === 2
+            ? 420
+            : 320;
+    const bonus = Math.round(baseVal * streakMult);
+    const popTpl =
+      hitPhase === 3
+        ? LORE_CONFIG.popups.superLogRed
+        : hitPhase === 2
+          ? LORE_CONFIG.popups.superLogOrange
+          : LORE_CONFIG.popups.superLogYellow;
+
+    G.score += bonus;
+    B.credits += bonus;
+    AudioFX.superLog(B.streak, hitPhase, pan);
+    addTrauma(0.18);
+    G.fovKick = 6;
+    flares.fire(ringPos, {
+      width: 26,
+      life: 0.45,
+      intensity: 1.45,
+      color: hitPhase === 3 ? 0xff4560 : hitPhase === 2 ? 0xfb923c : 0xfde047,
+    });
+    burstAt(ringPos, 34, {
+      speed: [3, 9],
+      life: [0.3, 0.55],
+      size: [0.22, 0.48],
+      colors: [
+        [2.1, 1.6, 0.55],
+        [1.4, 0.9, 2.2],
+      ],
+    });
+    pulseLight(ringPos, hitPhase === 3 ? 0xff4560 : 0xffb547, 1500);
+    popup(_a, fmt(popTpl, { n: B.logs, bonus }), phaseColor, 16, -34);
+  }
+
+  // Completed full Amarillo -> Naranja -> Rojo cycle -> Escalate Super Impulso!
+  if (B.tierProgress >= B.tierTotal) {
+    const timeBank = Math.min(TIME_BANK_MAX, Math.max(0, B.timeLeft) * TIME_BANK_RATIO);
+    B.overdrive++;
+    getCosmicTierCounts(B.overdrive, _tierCounts);
+    B.tierProgress = 0;
+    B.redLogs = 0;
+    B.fluxReady = false;
+    B.phase = 1;
+    B.phaseYellow = _tierCounts.yellow;
+    B.phaseOrange = _tierCounts.orange;
+    B.phaseRed = _tierCounts.red;
+    B.tierTotal = _tierCounts.total;
+    B.duration = getCosmicTierDuration(B.overdrive);
+    B.timeLeft = B.duration + timeBank;
+    B.ringScale = getCosmicRingScale(B.overdrive);
+
+    const odBonus = getCosmicClearBonus(B.overdrive);
+    const nextMult = getCosmicSpeedMult(B.overdrive).toFixed(2);
+    G.score += odBonus;
+    B.credits += odBonus;
+
+    loco.setBoilerTier(1);
+    cosmos.setPhase(1);
+    AudioFX.setBonusMusic(true, Math.min(6, B.overdrive));
+
+    flash('#ff4560', 0.3);
+    G.hitStop = 0.055;
+    addTrauma(0.45);
+    G.fovKick = 14;
+    AudioFX.whistle(Math.min(6, B.overdrive));
+    AudioFX.boilerActivate(3);
+    flares.fire(_a, { width: 38, life: 0.65, intensity: 1.9, color: 0xff4560 });
+    burstAt(_a, 44, {
+      speed: [4, 14],
+      life: [0.38, 0.72],
+      size: [0.26, 0.56],
+      colors: [
+        [1.9, 0.45, 0.55],
+        [1.8, 1.25, 0.45],
+        [1.5, 1.6, 1.9],
+      ],
+    });
+    pulseLight(_a, 0xff4560, 2200);
+    if (timeBank >= 0.1) {
+      popup(
+        _a,
+        fmt(LORE_CONFIG.popups.superLogOverdriveBank, {
+          level: B.overdrive,
+          bonus: odBonus,
+          bank: timeBank.toFixed(1),
+        }),
+        '#ff6b8b',
+        18,
+        -58
+      );
+    } else {
+      popup(
+        _a,
+        fmt(LORE_CONFIG.popups.superLogOverdrive, { level: B.overdrive, bonus: odBonus }),
+        '#ff6b8b',
+        18,
+        -58
+      );
+    }
+    showToast(
+      ERAS[G.era].year,
+      fmt(LORE_CONFIG.toasts.trainOverdriveTitle, { level: B.overdrive }),
+      fmt(LORE_CONFIG.toasts.trainOverdriveSub, {
+        total: B.tierTotal,
+        dur: B.duration.toFixed(1),
+        mult: nextMult,
+      }),
+      true,
+      true
+    );
+  } else {
+    const nextPhase = getBoilerPhase(B.tierProgress, B.phaseYellow, B.phaseOrange);
+    B.phase = nextPhase;
+    loco.setBoilerTier(nextPhase);
+    cosmos.setPhase(nextPhase);
+    AudioFX.setBonusMusic(true, Math.min(6, B.overdrive + nextPhase - 1));
+  }
   updateHUD();
 }
 
@@ -1022,26 +1290,37 @@ export function startTrainBonus(isRandom = false): void {
   G.paradoxDelay = 0;
   G.retOffset.x = 0;
   G.retOffset.y = 0;
+  if (G.inputMode === 'touch') {
+    G.pointer.x = viewport.W / 2;
+    G.pointer.y = viewport.H / 2;
+  }
   G.roundDelay = 0;
   G.lock.target = null;
   G.lock.p = 0;
 
+  resetTrainBonusState(B);
+  getCosmicTierCounts(0, _tierCounts);
+  const tier0 = getCosmicImpulseTier(0);
+  B.active = true;
+  B.duration = tier0.duration;
+  B.timeLeft = tier0.duration;
+  B.speedMult = tier0.speedMult;
+  B.ringScale = tier0.ringScale;
+  B.phaseYellow = _tierCounts.yellow;
+  B.phaseOrange = _tierCounts.orange;
+  B.phaseRed = _tierCounts.red;
+  B.tierTotal = _tierCounts.total;
+  B.phase = 1;
+  B.pos.set(0, 11.2, 0);
+  B.chuff = 0.1;
+
   world.visible = false;
   backdrop.visible = false;
-  cosmos.start();
+  setCosmicEnvironment(true);
+  loco.setCosmicContrast(true);
+  cosmos.start(tier0);
+  cosmos.setPhase(1);
   AudioFX.setBonusMusic(true, 0);
-
-  B.active = true;
-  B.duration = 15.0;
-  B.timeLeft = 15.0;
-  B.logs = 0;
-  B.credits = 0;
-  B.pos.set(0, 11.2, 0);
-  B.bank = 0;
-  B.pitch = 0;
-  B.chuff = 0.1;
-  B.smoke = 0;
-  B.gravFx = 0;
 
   loco.root.rotation.order = 'YZX';
   loco.root.rotation.set(0, Math.PI / 2, 0);
@@ -1049,7 +1328,7 @@ export function startTrainBonus(isRandom = false): void {
   loco.root.scale.setScalar(0.82);
   loco.root.visible = true;
   loco.setRailOpacity(0.88);
-  loco.setBoilerTier(0);
+  loco.setBoilerTier(1);
   trainCenter.set(B.pos.x, B.pos.y + 1.8, B.pos.z);
 
   flash('#9b5cff', 0.45);
@@ -1059,6 +1338,7 @@ export function startTrainBonus(isRandom = false): void {
     ERAS[0].year,
     isRandom ? LORE_CONFIG.toasts.trainBonusRandomTitle : LORE_CONFIG.toasts.trainBonusStartTitle,
     isRandom ? LORE_CONFIG.toasts.trainBonusRandomSub : LORE_CONFIG.toasts.trainBonusStartSub,
+    true,
     true
   );
   updateHUD();
@@ -1067,9 +1347,14 @@ export function startTrainBonus(isRandom = false): void {
 export function endTrainBonus(): void {
   const B = G.trainBonus;
   if (!B.active) return;
-  B.active = false;
+  const totalLogs = B.logs;
+  const totalCredits = B.credits;
+  const reachedOverdrive = B.overdrive;
+
+  resetTrainBonusState(B);
   world.visible = true;
   backdrop.visible = true;
+  setCosmicEnvironment(false);
   cosmos.stop();
   AudioFX.setBonusMusic(false);
 
@@ -1078,6 +1363,7 @@ export function endTrainBonus(): void {
   loco.root.rotation.set(0, 0, 0);
   loco.setRailOpacity(0);
   loco.setBoilerTier(0);
+  loco.setCosmicContrast(false);
   G.lock.target = null;
   G.lock.p = 0;
 
@@ -1085,7 +1371,7 @@ export function endTrainBonus(): void {
   camLook.copy(LOOK_BASE);
   camera.lookAt(camLook);
 
-  if (B.logs <= 0) {
+  if (totalLogs <= 0) {
     showToast(
       ERAS[G.era].year,
       LORE_CONFIG.toasts.trainBonusMissTitle,
@@ -1093,7 +1379,7 @@ export function endTrainBonus(): void {
       true
     );
   } else {
-    const tier: 1 | 2 | 3 = B.logs >= 5 ? 3 : B.logs >= 3 ? 2 : 1;
+    const tier: 1 | 2 | 3 = reachedOverdrive >= 1 || totalLogs >= 5 ? 3 : totalLogs >= 3 ? 2 : 1;
     const duration = tier === 3 ? 17 : tier === 2 ? 15 : 13;
     const perk =
       tier === 3
@@ -1123,8 +1409,8 @@ export function endTrainBonus(): void {
       ERAS[G.era].year,
       fmt(LORE_CONFIG.toasts.trainBonusEndTitle, { tier }),
       fmt(LORE_CONFIG.toasts.trainBonusEndSub, {
-        logs: B.logs,
-        credits: B.credits,
+        logs: totalLogs,
+        credits: totalCredits,
         perk,
       })
     );
@@ -1147,83 +1433,156 @@ export function updateTrainBonus(dt: number, rawDt: number): void {
     return;
   }
 
-  // Optional keyboard steering alongside mouse/touch
-  const keySpd = 540 * rawDt;
-  if (G.keys.left) G.pointer.x -= keySpd;
-  if (G.keys.right) G.pointer.x += keySpd;
-  if (G.keys.up) G.pointer.y -= keySpd;
-  if (G.keys.down) G.pointer.y += keySpd;
+  if (B.missFlash > 0) B.missFlash = Math.max(0, B.missFlash - rawDt * 3.8);
+  if (B.timeLeft < 3.5) {
+    B.clockTickT -= rawDt;
+    if (B.clockTickT <= 0) {
+      const urgent = B.timeLeft < 1.5;
+      B.clockTickT = urgent ? 0.25 : 0.5;
+      AudioFX.clockTick(urgent);
+    }
+  } else {
+    B.clockTickT = 0;
+  }
+
+  // Viewport-normalized keyboard steering scaled with impulse level alongside mouse/touch
+  const keySpdX = viewport.W * (0.52 + Math.min(6, B.overdrive) * 0.065) * rawDt;
+  const keySpdY = viewport.H * (0.62 + Math.min(6, B.overdrive) * 0.07) * rawDt;
+  if (G.keys.left) G.pointer.x -= keySpdX;
+  if (G.keys.right) G.pointer.x += keySpdX;
+  if (G.keys.up) G.pointer.y -= keySpdY;
+  if (G.keys.down) G.pointer.y += keySpdY;
   G.pointer.x = U.clamp(G.pointer.x, 0, viewport.W);
   G.pointer.y = U.clamp(G.pointer.y, 0, viewport.H);
 
   const targetX = U.clamp((G.pointer.x / viewport.W - 0.5) * 24, -11.5, 11.5);
   const targetY = U.clamp(11.5 - (G.pointer.y / viewport.H - 0.5) * 14, 5.5, 17.5);
 
+  const tier = getCosmicImpulseTier(B.overdrive);
+  const od = B.overdrive > 0;
+  const targetSpeed = getCosmicSpeedMult(B.overdrive);
+  B.speedMult = U.damp(B.speedMult, targetSpeed, 3.2, rawDt);
+
   const prevX = B.pos.x;
   const prevY = B.pos.y;
-  B.pos.x = U.damp(B.pos.x, targetX, 8.5, rawDt);
-  B.pos.y = U.damp(B.pos.y, targetY, 8.5, rawDt);
+  B.pos.x = U.damp(B.pos.x, targetX, tier.steerDamp, rawDt);
+  B.pos.y = U.damp(B.pos.y, targetY, tier.steerDamp, rawDt);
 
   const invDt = 1 / Math.max(rawDt, 0.001);
   const vx = (B.pos.x - prevX) * invDt;
   const vy = (B.pos.y - prevY) * invDt;
+  if (Math.hypot(vx, vy) < 1.2) B.idleTime += rawDt;
+  else B.idleTime = 0;
 
-  B.bank = U.damp(B.bank, U.clamp(vx * 0.026, -0.42, 0.42), 10, rawDt);
-  B.pitch = U.damp(B.pitch, U.clamp(vy * 0.022, -0.28, 0.28), 10, rawDt);
-  const yaw = Math.PI / 2 - U.clamp(vx * 0.012, -0.18, 0.18);
+  B.bank = U.damp(B.bank, U.clamp(vx * 0.026, -0.45, 0.45), 10, rawDt);
+  B.pitch = U.damp(B.pitch, U.clamp(vy * 0.022, -0.3, 0.3), 10, rawDt);
+  const yaw = Math.PI / 2 - U.clamp(vx * 0.012, -0.2, 0.2);
 
-  const bobY = B.pos.y + Math.sin(G.t * 4.5) * 0.16;
+  const bobY =
+    B.pos.y + Math.sin(G.t * (od ? Math.min(16, 8 + B.overdrive * 1.8) : 4.5)) * (od ? 0.22 : 0.16);
   loco.root.position.set(B.pos.x, bobY, B.pos.z);
   loco.root.rotation.set(B.bank, yaw, B.pitch);
   loco.root.scale.setScalar(0.82);
-  loco.setRailOpacity(0.88);
-  loco.update(dt, 32, G.t);
+  loco.setRailOpacity(od ? 1.0 : 0.88);
+  loco.update(dt, 32 * B.speedMult, G.t);
   trainCenter.set(B.pos.x, bobY + 1.8, B.pos.z);
 
-  cosmos.update(dt, G.t, B.pos, onCosmicRingHit);
+  cosmos.update(
+    dt,
+    G.t,
+    B.pos,
+    tier,
+    B.speedMult,
+    getCosmicRingSpeed(B.overdrive),
+    getCosmicSpawnInterval(B.overdrive),
+    B.ringScale,
+    B.idleTime,
+    G.inputMode === 'touch',
+    B.fluxReady,
+    onCosmicFluxSpawned,
+    onCosmicRingHit,
+    onCosmicRingMiss
+  );
 
   B.gravFx -= dt;
   if (B.gravFx <= 0) {
-    B.gravFx = 0.04;
-    glow.spawn(
-      B.pos.x + U.rand(-1.2, 1.2),
-      bobY - 1.0,
-      B.pos.z + U.rand(-3.5, 4.5),
-      U.rand(-0.5, 0.5),
-      U.rand(-0.8, 0.4),
-      18,
-      0.45,
-      U.rand(0.22, 0.42),
-      1.1,
-      1.0,
-      2.6,
-      0,
-      1
-    );
+    if (od) {
+      B.gravFx = Math.max(0.026, 0.036 - Math.min(B.overdrive, 5) * 0.002);
+      const exhaustVz = Math.min(68, 28 + Math.max(0, B.speedMult - 1) * 14);
+      const side = Math.random() < 0.5 ? -1 : 1;
+      // Twin-nozzle lateral/lower plasma plumes that decay before reaching camera lens
+      glow.spawn(
+        B.pos.x + side * U.rand(0.95, 1.45),
+        bobY - U.rand(0.35, 0.85),
+        B.pos.z + U.rand(4.2, 5.6),
+        side * U.rand(0.4, 1.2),
+        U.rand(-0.6, 0.3),
+        exhaustVz,
+        U.rand(0.18, 0.24),
+        U.rand(0.24, 0.44),
+        1.65,
+        U.rand(0.32, 0.78),
+        0.22,
+        0,
+        1
+      );
+      glow.spawn(
+        B.pos.x - side * U.rand(0.85, 1.25),
+        bobY - U.rand(0.25, 0.7),
+        B.pos.z + U.rand(4.2, 5.4),
+        -side * U.rand(0.3, 0.8),
+        U.rand(-0.4, 0.3),
+        exhaustVz,
+        U.rand(0.18, 0.22),
+        U.rand(0.16, 0.28),
+        1.85,
+        1.15,
+        0.42,
+        0,
+        1
+      );
+    } else {
+      B.gravFx = 0.04;
+      glow.spawn(
+        B.pos.x + U.rand(-1.2, 1.2),
+        bobY - 1.0,
+        B.pos.z + U.rand(-3.5, 4.5),
+        U.rand(-0.5, 0.5),
+        U.rand(-0.8, 0.4),
+        18,
+        0.45,
+        U.rand(0.22, 0.42),
+        1.1,
+        1.0,
+        2.6,
+        0,
+        1
+      );
+    }
   }
 
   B.smoke -= dt;
   if (B.smoke <= 0) {
-    B.smoke = 0.045;
+    B.smoke = od ? 0.045 : 0.045;
     loco.root.updateMatrixWorld(false);
     const stackIdx = Math.random() < 0.5 ? 0 : 1;
     loco.root.localToWorld(_sparkOff.copy(loco.stackOffsets[stackIdx]));
-    const sr = B.logs >= 5 ? 0.95 : B.logs >= 3 ? 0.95 : B.logs >= 1 ? 0.92 : 0.55;
-    const sg = B.logs >= 5 ? 0.38 : B.logs >= 3 ? 0.65 : B.logs >= 1 ? 0.85 : 0.78;
-    const sb = B.logs >= 1 ? 0.24 : 0.95;
+    const sr = od ? 0.95 : B.phase === 3 ? 0.95 : B.phase === 2 ? 0.95 : B.logs >= 1 ? 0.92 : 0.55;
+    const sg = od ? 0.36 : B.phase === 3 ? 0.38 : B.phase === 2 ? 0.65 : B.logs >= 1 ? 0.85 : 0.78;
+    const sb = od ? 0.2 : B.logs >= 1 ? 0.24 : 0.95;
     smoke.spawn(
       _sparkOff.x,
       _sparkOff.y,
       _sparkOff.z,
       U.rand(-1.2, 1.2),
       U.rand(1.6, 2.8),
-      18,
-      U.rand(1.2, 2.0),
-      U.rand(0.8, 1.4),
+      od ? 22 : 18,
+      od ? U.rand(0.75, 1.15) : U.rand(1.2, 2.0),
+      od ? U.rand(0.55, 0.95) : U.rand(0.8, 1.4),
       sr,
       sg,
       sb,
-      0.25,
+      od ? 0.24 : 0.25,
       0.4,
       2.0
     );
@@ -1231,7 +1590,7 @@ export function updateTrainBonus(dt: number, rawDt: number): void {
 
   B.chuff -= dt;
   if (B.chuff <= 0) {
-    B.chuff = 0.22;
+    B.chuff = Math.max(0.06, 0.22 / B.speedMult);
     AudioFX.chuff(panOf(trainCenter));
   }
 }
@@ -1250,9 +1609,11 @@ export function clearWorldFx(): void {
   G.inverters.slice().forEach(removeInverter);
   G.newspapers = 0;
   G.paradoxDelay = 0;
-  G.trainBonus.active = false;
+  resetTrainBonusState(G.trainBonus);
   world.visible = true;
   backdrop.visible = true;
+  setCosmicEnvironment(false);
+  resetCosmicPalette();
   cosmos.stop();
   AudioFX.setBonusMusic(false);
   G.superBoiler.tier = 0;
@@ -1263,5 +1624,6 @@ export function clearWorldFx(): void {
   loco.root.rotation.set(0, 0, 0);
   loco.setRailOpacity(0);
   loco.setBoilerTier(0);
+  loco.setCosmicContrast(false);
   G.popups.length = 0;
 }

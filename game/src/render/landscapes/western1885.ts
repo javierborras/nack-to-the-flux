@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { U } from '../../core/math';
+import { bakeVertexColor, optimizeStaticSubtree } from '../mergeStatic';
 import { TEX } from '../textures';
 
 export interface EraLandscape {
@@ -47,6 +48,13 @@ export function createWestern1885Landscape(): EraLandscape {
   const woodMat = new THREE.MeshStandardMaterial({
     color: 0xc29a76,
     map: TEX.woodPlanks,
+    roughness: 0.86,
+    metalness: 0.02,
+  });
+  const woodTintedMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: TEX.woodPlanks,
+    vertexColors: true,
     roughness: 0.86,
     metalness: 0.02,
   });
@@ -335,7 +343,6 @@ export function createWestern1885Landscape(): EraLandscape {
 
   const scafInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), scaffoldMat, scafMatrices.length);
   scafMatrices.forEach((m, i) => scafInst.setMatrixAt(i, m));
-  scafInst.castShadow = true;
   courthouse.add(scafInst);
 
   // Construction material piles at base (bricks, lumber, barrels)
@@ -414,17 +421,12 @@ export function createWestern1885Landscape(): EraLandscape {
     b.position.set(opts.x, 0, opts.z);
     if (opts.facing < 0) b.rotation.y = Math.PI;
 
-    const wallMat = opts.tint
-      ? new THREE.MeshStandardMaterial({
-          color: opts.tint,
-          map: TEX.woodPlanks,
-          roughness: 0.86,
-          metalness: 0.02,
-        })
-      : woodMat;
+    const wallMat = opts.tint ? woodTintedMat : woodMat;
 
     // Main timber cabin box (local +X faces the street)
-    const body = new THREE.Mesh(new THREE.BoxGeometry(opts.d, opts.h, opts.w), wallMat);
+    const bodyGeo = new THREE.BoxGeometry(opts.d, opts.h, opts.w);
+    if (opts.tint) bakeVertexColor(bodyGeo, opts.tint);
+    const body = new THREE.Mesh(bodyGeo, wallMat);
     body.position.set(0, opts.h * 0.5, 0);
     body.castShadow = true;
     body.receiveShadow = true;
@@ -441,7 +443,9 @@ export function createWestern1885Landscape(): EraLandscape {
     // Signature Old West stepped false-front facade facing the street (+X)
     if (opts.falseFront !== false) {
       const ffH = opts.h + 2.2;
-      const ff = new THREE.Mesh(new THREE.BoxGeometry(0.45, ffH, opts.w + 0.3), wallMat);
+      const ffGeo = new THREE.BoxGeometry(0.45, ffH, opts.w + 0.3);
+      if (opts.tint) bakeVertexColor(ffGeo, opts.tint);
+      const ff = new THREE.Mesh(ffGeo, wallMat);
       ff.position.set(opts.d * 0.5 + 0.1, ffH * 0.5, 0);
       ff.castShadow = true;
       const crest = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, opts.w * 0.58), woodDarkMat);
@@ -519,7 +523,6 @@ export function createWestern1885Landscape(): EraLandscape {
     const tent = new THREE.Mesh(new THREE.ConeGeometry(2.6 * t.s, 3.2 * t.s, 4), canvasMat);
     tent.position.set(t.x, 1.5 * t.s, t.z);
     tent.rotation.y = Math.PI / 4 + t.r;
-    tent.castShadow = true;
     group.add(tent);
   });
   // Firewood log pile + warm campfire embers near settler camp
@@ -540,12 +543,10 @@ export function createWestern1885Landscape(): EraLandscape {
     wagon.rotation.y = -0.35;
     const bed = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 4.2), woodDarkMat);
     bed.position.set(0, 1.15, 0);
-    bed.castShadow = true;
     const hoop = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 4.1, 14, 1, false, 0, Math.PI), canvasMat);
     hoop.rotation.z = Math.PI / 2;
     hoop.rotation.y = Math.PI / 2;
     hoop.position.set(0, 1.58, 0);
-    hoop.castShadow = true;
     wagon.add(bed, hoop);
     [-1.12, 1.12].forEach((wx) => {
       [-1.35, 1.35].forEach((wz) => {
@@ -591,7 +592,6 @@ export function createWestern1885Landscape(): EraLandscape {
     });
     const corralMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), woodDarkMat, fenceMats.length);
     fenceMats.forEach((m, i) => corralMesh.setMatrixAt(i, m));
-    corralMesh.castShadow = true;
     group.add(corralMesh);
 
     const trough = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.6, 3.6), woodDarkMat);
@@ -612,7 +612,6 @@ export function createWestern1885Landscape(): EraLandscape {
     });
     const tank = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 3.8, 16), woodMat);
     tank.position.set(0, 9.4, 0);
-    tank.castShadow = true;
     const cap = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.6, 16), shingleMat);
     cap.position.set(0, 12.1, 0);
     tower.add(tank, cap);
@@ -648,7 +647,6 @@ export function createWestern1885Landscape(): EraLandscape {
     }
     const trestleInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), woodDarkMat, trestleMats.length);
     trestleMats.forEach((m, i) => trestleInst.setMatrixAt(i, m));
-    trestleInst.castShadow = true;
     group.add(trestleInst);
 
     // Twin steel railway tracks atop the viaduct
@@ -824,6 +822,10 @@ export function createWestern1885Landscape(): EraLandscape {
       range: 130,
     });
   }
+
+  const skipStatic = new Set<THREE.Object3D>();
+  for (let i = 0; i < dustSprites.length; i++) skipStatic.add(dustSprites[i].mesh);
+  optimizeStaticSubtree(group, skipStatic);
 
   return {
     group,

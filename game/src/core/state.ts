@@ -10,6 +10,8 @@ export const MODE = {
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
   OVER: 'OVER',
+  SHOWCASE: 'SHOWCASE',
+  ARCADE: 'ARCADE',
 } as const;
 
 export type GameMode = (typeof MODE)[keyof typeof MODE];
@@ -19,12 +21,15 @@ export const ERAS: readonly EraConfig[] = LORE_CONFIG.eras;
 const resolvedBase = ERAS.findIndex((e) => e.id === LORE_CONFIG.baseEraId);
 export const BASE_ERA = resolvedBase >= 0 ? resolvedBase : ERAS.length - 1;
 
-export const unlocked = new Set<string>(Store.get<string[]>('unlocked', [ERAS[BASE_ERA].id, '1885']));
+export const unlocked = new Set<string>(Store.get<string[]>('unlocked', [ERAS[BASE_ERA].id, '1885', '1985_plaza', '2015_neon']));
 unlocked.add(ERAS[BASE_ERA].id);
 unlocked.add('1885');
+unlocked.add('1985_plaza');
+unlocked.add('2015_neon');
 
 export type LockTarget = 'car' | 'train' | PowerupEntity | NewspaperEntity | null;
 export type HazardKind = '' | 'drone' | 'almanac' | 'inverter';
+export type InputMode = 'pointer' | 'touch';
 
 export interface PowerupEntity {
   type: 'cell' | 'aero';
@@ -77,7 +82,22 @@ export interface TrainBonusState {
   timeLeft: number;
   duration: number;
   logs: number;
+  redLogs: number;
+  overdrive: number;
+  speedMult: number;
   credits: number;
+  tierProgress: number;
+  tierTotal: number;
+  phaseYellow: number;
+  phaseOrange: number;
+  phaseRed: number;
+  phase: 1 | 2 | 3;
+  streak: number;
+  fluxReady: boolean;
+  ringScale: number;
+  idleTime: number;
+  missFlash: number;
+  clockTickT: number;
   pos: THREE.Vector3;
   bank: number;
   pitch: number;
@@ -135,9 +155,12 @@ export interface GameState {
   jumpTimer: number;
   stormT: number;
   firstCatch: boolean;
+  inputMode: InputMode;
+  touchActive: boolean;
   pointer: { x: number; y: number };
   keys: { left: boolean; right: boolean; up: boolean; down: boolean };
   ret: { x: number; y: number };
+  retPrev: { x: number; y: number };
   retGhost: { x: number; y: number };
   retOffset: { x: number; y: number };
   retJumpFx: { fromX: number; fromY: number; toX: number; toY: number; t: number; color: string };
@@ -198,9 +221,15 @@ export const G: GameState = {
   jumpTimer: -1,
   stormT: 6,
   firstCatch: false,
+  inputMode:
+    typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+      ? 'touch'
+      : 'pointer',
+  touchActive: false,
   pointer: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
   keys: { left: false, right: false, up: false, down: false },
   ret: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+  retPrev: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
   retGhost: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
   retOffset: { x: 0, y: 0 },
   retJumpFx: { fromX: 0, fromY: 0, toX: 0, toY: 0, t: 0, color: '#7fe0ff' },
@@ -216,7 +245,22 @@ export const G: GameState = {
     timeLeft: 0,
     duration: 15,
     logs: 0,
+    redLogs: 0,
+    overdrive: 0,
+    speedMult: 1,
     credits: 0,
+    tierProgress: 0,
+    tierTotal: 7,
+    phaseYellow: 2,
+    phaseOrange: 2,
+    phaseRed: 3,
+    phase: 1,
+    streak: 0,
+    fluxReady: false,
+    ringScale: 1,
+    idleTime: 0,
+    missFlash: 0,
+    clockTickT: 0,
     pos: new THREE.Vector3(),
     bank: 0,
     pitch: 0,
@@ -238,10 +282,41 @@ export const G: GameState = {
   bootReady: false,
 };
 
+/** Resets transient cosmic train bonus fields in-place (zero-GC). */
+export function resetTrainBonusState(b: TrainBonusState): void {
+  b.active = false;
+  b.timeLeft = 0;
+  b.duration = 15;
+  b.logs = 0;
+  b.redLogs = 0;
+  b.overdrive = 0;
+  b.speedMult = 1;
+  b.credits = 0;
+  b.tierProgress = 0;
+  b.tierTotal = 7;
+  b.phaseYellow = 2;
+  b.phaseOrange = 2;
+  b.phaseRed = 3;
+  b.phase = 1;
+  b.streak = 0;
+  b.fluxReady = false;
+  b.ringScale = 1;
+  b.idleTime = 0;
+  b.missFlash = 0;
+  b.clockTickT = 0;
+  b.bank = 0;
+  b.pitch = 0;
+  b.chuff = 0;
+  b.smoke = 0;
+  b.gravFx = 0;
+}
+
 /** Centralized FSM transition handler. */
 export function setMode(m: GameMode, canvasEl: HTMLCanvasElement): void {
   G.mode = m;
   document.body.classList.toggle('cine', m === MODE.INTRO);
+  document.body.classList.toggle('showcase', m === MODE.SHOWCASE);
+  document.body.classList.toggle('arcade', m === MODE.ARCADE);
   $('intro').classList.toggle('hidden', m !== MODE.INTRO);
   $('hud').classList.toggle('dim', !(m === MODE.PLAYING || m === MODE.PAUSED));
   $('jumpMeter').classList.toggle('dim', !(m === MODE.PLAYING || m === MODE.PAUSED));
@@ -249,6 +324,10 @@ export function setMode(m: GameMode, canvasEl: HTMLCanvasElement): void {
   if (pm) pm.classList.toggle('dim', !(m === MODE.PLAYING || m === MODE.PAUSED));
   $('menu').classList.toggle('hidden', !(m === MODE.TITLE || m === MODE.OVER));
   $('pause').classList.toggle('hidden', m !== MODE.PAUSED);
-  canvasEl.style.cursor = m === MODE.PLAYING ? 'none' : 'default';
+  const sb = document.getElementById('showcaseBar');
+  if (sb) sb.classList.toggle('hidden', m !== MODE.SHOWCASE);
+  const ah = document.getElementById('arcadeHud');
+  if (ah) ah.classList.toggle('hidden', m !== MODE.ARCADE);
+  canvasEl.style.cursor = m === MODE.PLAYING ? 'none' : m === MODE.SHOWCASE ? 'grab' : 'default';
   if (m !== MODE.PLAYING && m !== MODE.PAUSED) $('hint').classList.add('dim');
 }

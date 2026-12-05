@@ -15,12 +15,17 @@ function Invoke-Native {
 }
 
 $Domain = 'volveralfuturo.javierborras.ar'
-$SourceDist = if (Test-Path 'r:\back-to-the-flux\game\dist') {
+$LocalDist = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\dist'))
+$SourceDist = if (Test-Path $LocalDist) {
+    $LocalDist
+} elseif (Test-Path 'r:\back-to-the-flux\game\dist') {
     'r:\back-to-the-flux\game\dist'
 } else {
     '\\NBJAVIGALAXY\Repo\back-to-the-flux\game\dist'
 }
-$LogDir = if (Test-Path 'r:\back-to-the-flux\game\scripts') {
+$LogDir = if (Test-Path $PSScriptRoot) {
+    $PSScriptRoot
+} elseif (Test-Path 'r:\back-to-the-flux\game\scripts') {
     'r:\back-to-the-flux\game\scripts'
 } else {
     '\\NBJAVIGALAXY\Repo\back-to-the-flux\game\scripts'
@@ -33,6 +38,7 @@ $LogPath = Join-Path $LogDir 'deploy-iis-le.log'
 Start-Transcript -Path $LogPath -Force | Out-Null
 try {
     Write-Output "=== Deploy $Domain started at $(Get-Date -Format o) ==="
+    Write-Output "Source dist: $SourceDist"
 
     # 1. Admin check
     $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" width="360" height="180">
+  <defs>
+    <linearGradient id="c08-matte" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="45%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <radialGradient id="c08-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a5f3fc" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#0ea5e9" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#0369a1" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="c08-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <g id="hover-glow">
+    <ellipse cx="110" cy="147" rx="36" ry="10" fill="url(#c08-glow)" filter="url(#c08-blur)"/>
+    <ellipse cx="254" cy="147" rx="36" ry="10" fill="url(#c08-glow)" filter="url(#c08-blur)"/>
+  </g>
+
+  <g id="chassis">
+    <!-- Carroceria trapezoidal angular negro mate -->
+    <polygon points="48,116 66,76 98,50 286,50 314,70 316,118 304,132 58,132" fill="url(#c08-matte)" stroke="#475569" stroke-width="1.2"/>
+
+    <!-- Parabrisas y ventanillas oscuras angulares -->
+    <polygon points="74,84 102,58 152,58 152,84" fill="#020617" stroke="#475569" stroke-width="1"/>
+    <polygon points="160,58 238,58 238,84 160,84" fill="#020617" stroke="#475569" stroke-width="1"/>
+    <polygon points="246,58 282,58 300,74 300,84 246,84" fill="#020617" stroke="#475569" stroke-width="1"/>
+
+    <!-- Pliegues y paneles blindados -->
+    <line x1="60" y1="96" x2="314" y2="96" stroke="#475569" stroke-width="1.4"/>
+    <line x1="156" y1="58" x2="156" y2="120" stroke="#020617" stroke-width="1.6"/>
+    <line x1="242" y1="58" x2="242" y2="120" stroke="#020617" stroke-width="1.6"/>
+
+    <!-- Modulos propulsores trapezoidales -->
+    <polygon points="80,122 140,122 134,135 86,135" fill="#020617" stroke="#475569" stroke-width="1.2"/>
+    <polygon points="224,122 284,122 278,135 230,135" fill="#020617" stroke="#475569" stroke-width="1.2"/>
+  </g>
+
+  <g id="thrusters">
+    <polygon points="50,104 68,100 68,107 49,110" fill="#e0f2fe"/>
+    <rect x="309" y="97" width="7" height="14" rx="1" fill="#ef4444"/>
+    <rect x="90" y="134" width="40" height="4" rx="1.5" fill="#22d3ee"/>
+    <rect x="234" y="134" width="40" height="4" rx="1.5" fill="#22d3ee"/>
+  </g>
+</svg>

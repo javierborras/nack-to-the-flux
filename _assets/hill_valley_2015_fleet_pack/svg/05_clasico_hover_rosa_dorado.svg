@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" width="360" height="180">
+  <defs>
+    <linearGradient id="c05-pink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f9a8d4"/>
+      <stop offset="55%" stop-color="#f472b6"/>
+      <stop offset="100%" stop-color="#9d174d"/>
+    </linearGradient>
+    <linearGradient id="c05-gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#78350f"/>
+      <stop offset="30%" stop-color="#f59e0b"/>
+      <stop offset="55%" stop-color="#fde68a"/>
+      <stop offset="80%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+    <linearGradient id="c05-chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="50%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <radialGradient id="c05-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+      <stop offset="40%" stop-color="#38bdf8" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="c05-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <g id="hover-glow">
+    <ellipse cx="180" cy="148" rx="95" ry="9" fill="#38bdf8" opacity="0.16" filter="url(#c05-blur)"/>
+    <ellipse cx="98" cy="146" rx="34" ry="10" fill="url(#c05-glow)" filter="url(#c05-blur)"/>
+    <ellipse cx="262" cy="146" rx="34" ry="10" fill="url(#c05-glow)" filter="url(#c05-blur)"/>
+  </g>
+
+  <g id="chassis">
+    <!-- Chasis inferior dorado (Hover Conversion) -->
+    <rect x="108" y="114" width="144" height="9" rx="2" fill="url(#c05-gold)" stroke="#451a03" stroke-width="1"/>
+    <line x1="118" y1="118.5" x2="242" y2="118.5" stroke="#451a03" stroke-width="1.6" stroke-dasharray="6,4"/>
+
+    <!-- Propulsor delantero dorado -->
+    <polygon points="84,112 112,112 118,128 78,128" fill="url(#c05-gold)" stroke="#451a03" stroke-width="1"/>
+    <ellipse cx="98" cy="129" rx="24" ry="6" fill="url(#c05-gold)" stroke="#451a03" stroke-width="1.2"/>
+
+    <!-- Propulsor trasero dorado -->
+    <polygon points="248,112 276,112 282,128 242,128" fill="url(#c05-gold)" stroke="#451a03" stroke-width="1"/>
+    <ellipse cx="262" cy="129" rx="24" ry="6" fill="url(#c05-gold)" stroke="#451a03" stroke-width="1.2"/>
+
+    <!-- Techo negro clasico -->
+    <path d="M 110,77 C 122,50 156,43 184,43 C 216,43 244,52 258,77 Z" fill="#090d16"/>
+    <!-- Ventanillas con marco cromado -->
+    <path d="M 122,74 C 132,56 156,50 183,50 L 183,74 Z" fill="#1e293b" stroke="#e2e8f0" stroke-width="1.8"/>
+    <path d="M 190,50 C 215,50 236,57 246,74 L 190,74 Z" fill="#1e293b" stroke="#e2e8f0" stroke-width="1.8"/>
+
+    <!-- Carroceria rosa pastel con aleta trasera anos 50 -->
+    <path d="M 40,94 C 42,81 58,76 88,76 L 260,76 L 322,68 C 328,68 330,74 328,84 L 320,108 C 314,114 304,116 292,116 L 56,116 C 44,116 38,108 40,94 Z" fill="url(#c05-pink)" stroke="#831843" stroke-width="1.1"/>
+
+    <!-- Moldura cromada lateral -->
+    <polygon points="44,92 315,87 312,92 44,96" fill="url(#c05-chrome)"/>
+
+    <!-- Insignia dorada delantera -->
+    <rect x="66" y="81" width="22" height="4.5" rx="1.5" fill="url(#c05-gold)"/>
+
+    <!-- Cortes de puerta y manija cromada -->
+    <line x1="138" y1="77" x2="138" y2="115" stroke="#831843" stroke-width="1.1"/>
+    <line x1="216" y1="77" x2="216" y2="115" stroke="#831843" stroke-width="1.1"/>
+    <rect x="200" y="83" width="11" height="3" rx="1.5" fill="url(#c05-chrome)"/>
+
+    <!-- Huecos de guardabarros oscuros con ribete cromado -->
+    <path d="M 70,116 C 72,98 124,98 126,116 Z" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.6"/>
+    <path d="M 234,116 C 236,98 288,98 290,116 Z" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.6"/>
+
+    <!-- Paragolpes cromados -->
+    <path d="M 32,102 C 32,96 42,95 54,96 L 56,110 L 36,110 C 33,108 32,105 32,102 Z" fill="url(#c05-chrome)" stroke="#475569" stroke-width="1"/>
+    <path d="M 308,96 L 326,96 C 331,97 332,104 328,110 L 306,110 Z" fill="url(#c05-chrome)" stroke="#475569" stroke-width="1"/>
+  </g>
+
+  <g id="thrusters">
+    <!-- Faro redondo clasico -->
+    <ellipse cx="45" cy="89" rx="4.5" ry="6.5" fill="#fefce8" stroke="#cbd5e1" stroke-width="1"/>
+    <!-- Luz trasera de aleta -->
+    <polygon points="318,73 329,72 328,84 316,84" fill="#ff2a2a"/>
+    <!-- Nucleos emisivos dorado/cian -->
+    <ellipse cx="98" cy="130" rx="16" ry="3.5" fill="#083344" stroke="#22d3ee" stroke-width="1.6"/>
+    <ellipse cx="98" cy="130" rx="11" ry="2" fill="#fef08a"/>
+    <ellipse cx="262" cy="130" rx="16" ry="3.5" fill="#083344" stroke="#22d3ee" stroke-width="1.6"/>
+    <ellipse cx="262" cy="130" rx="11" ry="2" fill="#fef08a"/>
+  </g>
+</svg>

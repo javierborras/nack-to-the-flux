@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "skills-graph": {
+      "command": "node",
+      "args": [
+        "<installRoot>/mcp/server.js",
+        "--root",
+        "c:\\Repo\\back-to-the-flux"
+      ],
+      "env": {
+        "SKILLS_GRAPH_ROOT": "c:\\Repo\\back-to-the-flux"
+      }
+    }
+  }
+}

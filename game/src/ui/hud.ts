@@ -1,3 +1,4 @@
+import { drawCafeArcadeOverlay } from '../arcade/cafeArcadeController';
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG, type EraConfig } from '../config/lore.config';
 import { $, U, V3 } from '../core/math';
@@ -11,6 +12,14 @@ import { car } from '../sim/drivetrain';
 import { fmt, setStyle, setText } from './hudStore';
 
 const _ringHudPos = V3();
+const _ringHudMeta = { scale: 1, isFlux: false };
+
+let _jumpSegs: HTMLCollection | null = null;
+let _paperSegs: HTMLCollection | null = null;
+let _cellEls: HTMLCollection | null = null;
+let _lastStab = -1;
+let _lastPapers = -1;
+let _lastLives = -1;
 
 const fmtEra = (e: EraConfig): string => e.dateLabel;
 
@@ -30,10 +39,16 @@ export function updateHUD(): void {
   setText('navOrig', fmtEra(e));
   setText('navLast', fmtEra(prev));
   setText('jumpLabel', fmt(LORE_CONFIG.hudLabels.jumpPrefix, { year: next.year }));
-  const segs = $('jumpSegs').children;
-  for (let i = 0; i < 3; i++) segs[i].classList.toggle('on', i < G.stab);
-  const paperSegs = $('paperSegs').children;
-  for (let i = 0; i < 3; i++) paperSegs[i].classList.toggle('on', i < G.newspapers);
+  if (_lastStab !== G.stab) {
+    _lastStab = G.stab;
+    _jumpSegs ??= $('jumpSegs').children;
+    for (let i = 0; i < 3; i++) _jumpSegs[i].classList.toggle('on', i < G.stab);
+  }
+  if (_lastPapers !== G.newspapers) {
+    _lastPapers = G.newspapers;
+    _paperSegs ??= $('paperSegs').children;
+    for (let i = 0; i < 3; i++) _paperSegs[i].classList.toggle('on', i < G.newspapers);
+  }
   const mph = car.active ? Math.min(THRESHOLD, Math.floor(car.mph)) : 0;
   setText('mph', String(mph).padStart(2, '0'));
   setStyle('mph', 'color', mph >= 80 ? '#ff5d73' : mph >= 65 ? '#ffb547' : '#5fd4ff');
@@ -42,8 +57,11 @@ export function updateHUD(): void {
   const rpm = car.active ? Math.round(car.rpm / 50) * 50 : 0;
   setText('rpm', String(rpm));
   setStyle('rpmBar', 'width', `${U.clamp(rpm / 7000, 0, 1) * 100}%`);
-  const rods = $('cells').children;
-  for (let i = 0; i < rods.length; i++) rods[i].classList.toggle('off', i >= G.lives);
+  if (_lastLives !== G.lives) {
+    _lastLives = G.lives;
+    _cellEls ??= $('cells').children;
+    for (let i = 0; i < _cellEls.length; i++) _cellEls[i].classList.toggle('off', i >= G.lives);
+  }
   setStyle('riftBar', 'width', `${Math.round(G.riftCharge * 100)}%`);
 }
 
@@ -106,13 +124,14 @@ export function renderMenu(kind: 'title' | 'over'): void {
 }
 
 let toastTimer = 0;
-export function showToast(year: string, title: string, sub: string, warn = false): void {
+export function showToast(year: string, title: string, sub: string, warn = false, top = false): void {
   $('toastYear').textContent = year;
   $('toastTitle').textContent = title;
   $('toastSub').textContent = sub;
   $('toast').classList.toggle('warn', warn);
+  $('toast').classList.toggle('top', top);
   $('toast').classList.add('show');
-  toastTimer = 3.4;
+  toastTimer = top ? 2.3 : 2.6;
 }
 
 export function tickToast(dt: number): void {
@@ -129,11 +148,18 @@ const BRACKET_CORNERS: ReadonlyArray<[number, number]> = [
   [-1, 1],
 ];
 
+function isBrightEra(hex: number): boolean {
+  const r = (hex >> 16) & 255;
+  const g = (hex >> 8) & 255;
+  const b = hex & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.42;
+}
+
 function brackets(x: number, y: number, half: number, color: string, alpha = 1): void {
   const l = Math.max(7, half * 0.38);
-  fxc.strokeStyle = color;
-  fxc.globalAlpha = alpha;
-  fxc.lineWidth = 1.6;
+  fxc.save();
+  fxc.lineJoin = 'miter';
+  fxc.lineCap = 'square';
   fxc.beginPath();
   for (let i = 0; i < 4; i++) {
     const sx = BRACKET_CORNERS[i][0];
@@ -142,8 +168,29 @@ function brackets(x: number, y: number, half: number, color: string, alpha = 1):
     fxc.lineTo(x + sx * half, y + sy * half);
     fxc.lineTo(x + sx * (half - l), y + sy * half);
   }
+  fxc.globalAlpha = alpha * 0.82;
+  fxc.strokeStyle = 'rgba(3, 6, 12, 0.85)';
+  fxc.lineWidth = 3.6;
   fxc.stroke();
-  fxc.globalAlpha = 1;
+  fxc.globalAlpha = alpha;
+  fxc.strokeStyle = color;
+  fxc.lineWidth = 1.8;
+  fxc.stroke();
+  fxc.restore();
+}
+
+function traceReticleTicks(invActive: boolean): void {
+  fxc.beginPath();
+  for (let i = 0; i < 4; i++) {
+    fxc.rotate(Math.PI / 2);
+    fxc.moveTo(20, 0);
+    fxc.lineTo(28, 0);
+    if (invActive) {
+      fxc.moveTo(22, -4);
+      fxc.lineTo(17, 0);
+      fxc.lineTo(22, 4);
+    }
+  }
 }
 
 function label(
@@ -152,20 +199,26 @@ function label(
   text: string,
   color: string,
   size = 11,
-  align: CanvasTextAlign = 'left'
+  align: CanvasTextAlign = 'left',
+  maxWidth?: number
 ): void {
   fxc.font = `600 ${size}px "JetBrains Mono", monospace`;
   fxc.textAlign = align;
+  fxc.fillStyle = 'rgba(0, 0, 0, 0.82)';
+  if (maxWidth !== undefined) fxc.fillText(text, x + 1, y + 1, maxWidth);
+  else fxc.fillText(text, x + 1, y + 1);
   fxc.fillStyle = color;
-  fxc.shadowColor = 'rgba(0,0,0,0.85)';
-  fxc.shadowBlur = 6;
-  fxc.fillText(text, x, y);
-  fxc.shadowBlur = 0;
+  if (maxWidth !== undefined) fxc.fillText(text, x, y, maxWidth);
+  else fxc.fillText(text, x, y);
 }
 
 export function drawOverlay(): void {
   const { W, H } = viewport;
   fxc.clearRect(0, 0, W, H);
+  if (G.mode === MODE.ARCADE) {
+    drawCafeArcadeOverlay(fxc);
+    return;
+  }
   const playing = G.mode === MODE.PLAYING || G.mode === MODE.PAUSED;
   if (playing) {
     const L = G.lock;
@@ -205,64 +258,215 @@ export function drawOverlay(): void {
     }
     if (G.trainBonus.active) {
       const B = G.trainBonus;
-      const tierCol = B.logs >= 5 ? '#ff6b8b' : B.logs >= 3 ? '#fb923c' : B.logs >= 1 ? '#fde047' : '#c48bff';
-      fxc.strokeStyle = 'rgba(155, 92, 255, 0.36)';
-      fxc.lineWidth = 10;
+      const od = B.overdrive > 0;
+      const phaseCol = B.phase === 3 ? '#ff5d73' : B.phase === 2 ? '#fb923c' : '#fde047';
+      const urgentClock = B.timeLeft < 3.5;
+
+      fxc.strokeStyle = od
+        ? `rgba(255, 69, 96, ${0.38 + Math.sin(G.t * 14) * 0.14})`
+        : 'rgba(155, 92, 255, 0.34)';
+      fxc.lineWidth = od ? 12 : 10;
       fxc.strokeRect(0, 0, W, H);
 
-      const cw = Math.min(330, W - 32);
+      if (B.missFlash > 0) {
+        fxc.strokeStyle = `rgba(251, 146, 60, ${B.missFlash * 0.42})`;
+        fxc.lineWidth = 18;
+        fxc.strokeRect(0, 0, W, H);
+      }
+
+      if (od) {
+        // Hyperspace radial speed streaks around viewport perimeter
+        fxc.save();
+        fxc.strokeStyle = 'rgba(255, 130, 145, 0.22)';
+        fxc.lineWidth = 1.5;
+        const cx0 = W * 0.5;
+        const cy0 = H * 0.5;
+        const maxR = Math.hypot(cx0, cy0);
+        const streakCount = Math.min(22, 12 + B.overdrive * 2);
+        for (let i = 0; i < streakCount; i++) {
+          const ang = (i / streakCount) * Math.PI * 2 + Math.sin(G.t * 4 + i) * 0.06;
+          const phase = (G.t * 2.8 + i * 0.37) % 1;
+          const r0 = maxR * (0.62 + phase * 0.22);
+          const r1 = maxR * (0.8 + phase * 0.24);
+          fxc.beginPath();
+          fxc.moveTo(cx0 + Math.cos(ang) * r0, cy0 + Math.sin(ang) * r0);
+          fxc.lineTo(cx0 + Math.cos(ang) * r1, cy0 + Math.sin(ang) * r1);
+          fxc.stroke();
+        }
+        fxc.restore();
+      }
+
+      const cw = Math.min(440, W - 24);
       const cx = (W - cw) * 0.5;
       const cy = 66;
-      fxc.fillStyle = 'rgba(10, 12, 24, 0.78)';
-      fxc.strokeStyle = 'rgba(196, 139, 255, 0.48)';
-      fxc.lineWidth = 1.4;
+      const stacked = cw < 370;
+      const ch = stacked ? 76 : 62;
+
+      fxc.fillStyle = od ? 'rgba(24, 8, 16, 0.84)' : 'rgba(10, 12, 24, 0.8)';
+      fxc.strokeStyle = urgentClock
+        ? `rgba(255, 93, 115, ${0.62 + Math.sin(G.t * 14) * 0.32})`
+        : od
+          ? 'rgba(255, 93, 115, 0.72)'
+          : 'rgba(196, 139, 255, 0.48)';
+      fxc.lineWidth = urgentClock ? 2.0 : od ? 1.8 : 1.4;
       fxc.beginPath();
-      fxc.roundRect(cx, cy, cw, 56, 14);
+      fxc.roundRect(cx, cy, cw, ch, 14);
       fxc.fill();
       fxc.stroke();
 
-      label(cx + 14, cy + 20, LORE_CONFIG.overlayLabels.bonusBannerTitle, '#e5d0ff', 11, 'left');
-      label(cx + cw - 14, cy + 20, `${Math.max(0, B.timeLeft).toFixed(1)} s`, '#7fe0ff', 12, 'right');
       label(
         cx + 14,
-        cy + 39,
-        `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs}`,
-        tierCol,
+        cy + 19,
+        od
+          ? fmt(LORE_CONFIG.overlayLabels.bonusOverdriveTitle, {
+              level: B.overdrive,
+              mult: B.speedMult.toFixed(1),
+            })
+          : LORE_CONFIG.overlayLabels.bonusBannerTitle,
+        od ? '#ff99a8' : '#e5d0ff',
         11,
-        'left'
+        'left',
+        cw - 96
       );
+      const timerCol = urgentClock
+        ? Math.sin(G.t * 16) > 0
+          ? '#ff5d73'
+          : '#fde047'
+        : od
+          ? '#fde047'
+          : '#7fe0ff';
+      label(cx + cw - 14, cy + 19, `${Math.max(0, B.timeLeft).toFixed(1)} s`, timerCol, 12, 'right');
+
+      // 3-segment Boiler Phase pips (Amarillo -> Naranja -> Rojo)
+      const pipW = 14;
+      const pipGap = 3;
+      const pipY = cy + 30;
+      for (let pIdx = 1; pIdx <= 3; pIdx++) {
+        const px = cx + 14 + (pIdx - 1) * (pipW + pipGap);
+        const pipCol = pIdx === 3 ? '#ff5d73' : pIdx === 2 ? '#fb923c' : '#fde047';
+        if (B.phase > pIdx) {
+          fxc.fillStyle = pipCol;
+        } else if (B.phase === pIdx) {
+          fxc.fillStyle = pipCol;
+        } else {
+          fxc.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        }
+        fxc.fillRect(px, pipY, pipW, 5);
+        if (B.phase === pIdx) {
+          fxc.strokeStyle = '#ffffff';
+          fxc.lineWidth = 1;
+          fxc.strokeRect(px - 0.5, pipY - 0.5, pipW + 1, 6);
+        }
+      }
+
+      const phaseName =
+        B.phase === 3
+          ? LORE_CONFIG.overlayLabels.phaseRed
+          : B.phase === 2
+            ? LORE_CONFIG.overlayLabels.phaseOrange
+            : LORE_CONFIG.overlayLabels.phaseYellow;
+      const phaseCount =
+        B.phase === 1
+          ? Math.min(B.tierProgress, B.phaseYellow)
+          : B.phase === 2
+            ? Math.min(Math.max(0, B.tierProgress - B.phaseYellow), B.phaseOrange)
+            : Math.min(Math.max(0, B.tierProgress - B.phaseYellow - B.phaseOrange), B.phaseRed);
+      const phaseCap = B.phase === 1 ? B.phaseYellow : B.phase === 2 ? B.phaseOrange : B.phaseRed;
+      const extraBadge = B.fluxReady
+        ? ` · ${LORE_CONFIG.overlayLabels.fluxReadyBadge}`
+        : B.streak >= 2
+          ? ` · ${fmt(LORE_CONFIG.overlayLabels.streakBadge, { streak: B.streak })}`
+          : '';
+      const phaseText = `${phaseName} ${phaseCount}/${phaseCap}${extraBadge}`;
       label(
-        cx + cw - 14,
-        cy + 39,
-        `${LORE_CONFIG.overlayLabels.bonusCreditsLabel}: +${B.credits}`,
-        '#ffd08a',
-        11,
-        'right'
+        cx + 68,
+        cy + 36,
+        phaseText,
+        B.fluxReady ? '#ffe066' : phaseCol,
+        10.5,
+        'left',
+        stacked ? cw - 82 : cw * 0.52
       );
+
+      if (stacked) {
+        label(
+          cx + 14,
+          cy + 54,
+          `${LORE_CONFIG.overlayLabels.bonusLogsLabel}: ${B.logs}`,
+          '#cbd5e1',
+          10.5,
+          'left',
+          cw * 0.45
+        );
+        label(
+          cx + cw - 14,
+          cy + 54,
+          `${LORE_CONFIG.overlayLabels.bonusCreditsLabel}: +${B.credits}`,
+          '#ffd08a',
+          10.5,
+          'right',
+          cw * 0.48
+        );
+      } else {
+        label(
+          cx + cw - 14,
+          cy + 36,
+          `${LORE_CONFIG.overlayLabels.bonusCreditsLabel}: +${B.credits}`,
+          '#ffd08a',
+          11,
+          'right',
+          cw * 0.3
+        );
+      }
 
       const bx = cx + 14;
       const bw = cw - 28;
       fxc.fillStyle = 'rgba(255, 255, 255, 0.12)';
-      fxc.fillRect(bx, cy + 46, bw, 4);
-      fxc.fillStyle = tierCol;
-      fxc.fillRect(bx, cy + 46, bw * U.clamp(B.timeLeft / B.duration, 0, 1), 4);
+      fxc.fillRect(bx, cy + ch - 10, bw, 4);
+      fxc.fillStyle = urgentClock ? timerCol : phaseCol;
+      fxc.fillRect(
+        bx,
+        cy + ch - 10,
+        bw * U.clamp(B.timeLeft / Math.max(1, B.duration), 0, 1),
+        4
+      );
 
-      if (cosmos.getNextRing(_ringHudPos)) {
-        toScreen(_ringHudPos, 4.4, S1);
+      if (cosmos.getNextRing(_ringHudPos, _ringHudMeta)) {
+        toScreen(_ringHudPos, 4.4 * _ringHudMeta.scale, S1);
         if (S1.on) {
           const half = Math.max(18, Math.min(54, S1.r));
-          brackets(S1.x, S1.y, half, '#7fe0ff', 0.68);
-          label(
-            S1.x,
-            S1.y - half - 8,
-            fmt(LORE_CONFIG.overlayLabels.cosmicRingTag, { next: B.logs + 1 }),
-            '#7fe0ff',
-            10,
-            'center'
-          );
+          if (_ringHudMeta.isFlux) {
+            const pulse = 1 + Math.sin(G.t * 14) * 0.08;
+            brackets(S1.x, S1.y, half * pulse, '#ffe066', 0.95);
+            brackets(S1.x, S1.y, half * 0.78 * pulse, '#5ef2ff', 0.85);
+            label(
+              S1.x,
+              S1.y - half - 10,
+              LORE_CONFIG.overlayLabels.cosmicFluxTag,
+              '#ffe066',
+              10.5,
+              'center'
+            );
+          } else {
+            brackets(S1.x, S1.y, half, phaseCol, 0.72);
+            label(
+              S1.x,
+              S1.y - half - 8,
+              fmt(LORE_CONFIG.overlayLabels.cosmicRingTag, { next: B.logs + 1 }),
+              phaseCol,
+              10,
+              'center'
+            );
+          }
         }
       }
-      label(W / 2, H - 72, LORE_CONFIG.overlayLabels.bonusFlightHint, '#cbd5e1', 11, 'center');
+      if (toastTimer <= 0) {
+        const hintText =
+          G.inputMode === 'touch'
+            ? LORE_CONFIG.overlayLabels.bonusFlightHintTouch
+            : LORE_CONFIG.overlayLabels.bonusFlightHint;
+        label(W / 2, cy + ch + 18, hintText, '#cbd5e1', W < 460 ? 10 : 11, 'center');
+      }
     }
     for (const d of G.drones) {
       toScreen(d.pos, 1.1, S1);
@@ -324,17 +528,23 @@ export function drawOverlay(): void {
           10
         );
         if (locking) {
-          fxc.strokeStyle = col;
-          fxc.lineWidth = 2.5;
+          fxc.lineCap = 'round';
           fxc.beginPath();
           fxc.arc(S1.x, S1.y, half * 1.25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * L.p);
+          fxc.strokeStyle = 'rgba(3, 6, 12, 0.82)';
+          fxc.lineWidth = 5.0;
           fxc.stroke();
+          fxc.strokeStyle = col;
+          fxc.lineWidth = 2.6;
+          fxc.stroke();
+          fxc.lineCap = 'butt';
         }
         if (PARAMS.showHitboxes) {
+          const vpScale = U.clamp(Math.min(W, H) / 800, 0.55, 1.0);
           fxc.strokeStyle = 'rgba(74,222,128,0.8)';
           fxc.lineWidth = 1;
           fxc.beginPath();
-          fxc.arc(S1.x, S1.y, Math.max(S1.r, 18) + 14, 0, Math.PI * 2);
+          fxc.arc(S1.x, S1.y, Math.max(S1.r, 18 * vpScale) + 14 * vpScale, 0, Math.PI * 2);
           fxc.stroke();
         }
       }
@@ -381,6 +591,7 @@ export function drawOverlay(): void {
       fxc.stroke();
       fxc.restore();
     }
+    const touchStandby = G.inputMode === 'touch' && !G.touchActive;
     const boilerCol =
       G.superBoiler.tier >= 3 ? '#ff6b8b' : G.superBoiler.tier === 2 ? '#fb923c' : '#fde047';
     const rc = invActive
@@ -392,56 +603,152 @@ export function drawOverlay(): void {
           : boilerActive
             ? boilerCol
             : '#7fe0ff';
+    if (inter) {
+      const gx = Math.sin(G.t * 47) * 5.5;
+      const gy = Math.cos(G.t * 53) * 3.5;
+      fxc.save();
+      fxc.globalAlpha = 0.55;
+      fxc.lineWidth = 1.5;
+      fxc.strokeStyle = '#5fd4ff';
+      fxc.beginPath();
+      fxc.arc(r.x - gx, r.y - gy, 15, 0, Math.PI * 2);
+      fxc.stroke();
+      fxc.strokeStyle = '#ff5d73';
+      fxc.beginPath();
+      fxc.arc(r.x + gx, r.y + gy, 15, 0, Math.PI * 2);
+      fxc.stroke();
+      // Electric EMP static sparks around reticle
+      for (let s = 0; s < 3; s++) {
+        const ang = G.t * 9 + s * 2.1 + Math.sin(G.t * 31 + s) * 0.8;
+        const r0 = 17;
+        const r1 = 26 + ((s * 7 + Math.floor(G.t * 24)) % 10);
+        const mx = r.x + Math.cos(ang + 0.14) * ((r0 + r1) * 0.5);
+        const my = r.y + Math.sin(ang - 0.14) * ((r0 + r1) * 0.5);
+        fxc.strokeStyle = s === 0 ? '#7fe0ff' : '#ff6b8b';
+        fxc.globalAlpha = 0.78;
+        fxc.lineWidth = 1.4;
+        fxc.beginPath();
+        fxc.moveTo(r.x + Math.cos(ang) * r0, r.y + Math.sin(ang) * r0);
+        fxc.lineTo(mx, my);
+        fxc.lineTo(r.x + Math.cos(ang + 0.08) * r1, r.y + Math.sin(ang + 0.08) * r1);
+        fxc.stroke();
+      }
+      fxc.restore();
+    }
+    const brightEra = isBrightEra(ERAS[G.era].palette.fog);
+    const baseAlpha = touchStandby ? (brightEra ? 0.65 : 0.55) : 1;
     fxc.save();
     fxc.translate(r.x, r.y);
+    fxc.globalAlpha = baseAlpha;
+    fxc.lineCap = 'round';
+    fxc.lineJoin = 'round';
+
+    fxc.fillStyle = brightEra ? 'rgba(3, 6, 12, 0.22)' : 'rgba(3, 6, 12, 0.14)';
+    fxc.beginPath();
+    fxc.arc(0, 0, 15, 0, Math.PI * 2);
+    fxc.fill();
+
     if (boilerActive && G.superBoiler.tier >= 2) {
       fxc.save();
       fxc.rotate(-G.t * 1.6);
-      fxc.strokeStyle = boilerCol;
-      fxc.globalAlpha = 0.65;
-      fxc.lineWidth = 1.6;
+      fxc.globalAlpha = baseAlpha * (touchStandby ? 0.55 : 0.72);
       fxc.setLineDash([7, 5]);
       fxc.beginPath();
       fxc.arc(0, 0, 29, 0, Math.PI * 2);
+      fxc.strokeStyle = 'rgba(3, 6, 12, 0.82)';
+      fxc.lineWidth = 4.2;
+      fxc.stroke();
+      fxc.strokeStyle = boilerCol;
+      fxc.lineWidth = 2.0;
       fxc.stroke();
       fxc.restore();
     }
+
     fxc.rotate(invActive ? -G.t * 2.4 : G.t * 0.6);
-    fxc.strokeStyle = rc;
-    fxc.lineWidth = invActive ? 2 : 1.5;
+    const coreW = invActive ? 2.4 : 2.0;
+    const caseW = coreW + (brightEra ? 3.2 : 2.6);
+    const caseCol = brightEra ? 'rgba(3, 6, 12, 0.95)' : 'rgba(3, 6, 12, 0.85)';
+
+    if (touchStandby) fxc.setLineDash([5, 4]);
     fxc.beginPath();
     fxc.arc(0, 0, 15, 0, Math.PI * 2);
+    fxc.strokeStyle = caseCol;
+    fxc.lineWidth = caseW;
     fxc.stroke();
-    for (let i = 0; i < 4; i++) {
-      fxc.rotate(Math.PI / 2);
-      fxc.beginPath();
-      fxc.moveTo(20, 0);
-      fxc.lineTo(28, 0);
-      if (invActive) {
-        fxc.moveTo(22, -4);
-        fxc.lineTo(17, 0);
-        fxc.lineTo(22, 4);
-      }
+
+    if (!brightEra) {
+      fxc.globalAlpha = baseAlpha * 0.22;
+      fxc.strokeStyle = rc;
+      fxc.lineWidth = coreW + 5;
       fxc.stroke();
+      fxc.globalAlpha = baseAlpha;
     }
+
+    fxc.strokeStyle = rc;
+    fxc.lineWidth = coreW;
+    fxc.stroke();
+    fxc.setLineDash([]);
+
+    traceReticleTicks(invActive);
+    fxc.strokeStyle = caseCol;
+    fxc.lineWidth = caseW;
+    fxc.stroke();
+
+    if (!brightEra) {
+      fxc.globalAlpha = baseAlpha * 0.22;
+      fxc.strokeStyle = rc;
+      fxc.lineWidth = coreW + 4;
+      fxc.stroke();
+      fxc.globalAlpha = baseAlpha;
+    }
+
+    fxc.strokeStyle = rc;
+    fxc.lineWidth = coreW;
+    fxc.stroke();
+
     fxc.restore();
-    fxc.fillStyle = rc;
+
+    fxc.globalAlpha = baseAlpha;
+    fxc.fillStyle = 'rgba(3, 6, 12, 0.94)';
     fxc.beginPath();
-    fxc.arc(r.x, r.y, 2, 0, Math.PI * 2);
+    fxc.arc(r.x, r.y, 3.5, 0, Math.PI * 2);
     fxc.fill();
+
+    fxc.fillStyle = L.target ? '#ffffff' : rc;
+    fxc.beginPath();
+    fxc.arc(r.x, r.y, 2.0, 0, Math.PI * 2);
+    fxc.fill();
+    fxc.globalAlpha = 1;
+
     if (L.target && L.p > 0) {
-      fxc.strokeStyle = '#ffffff';
-      fxc.lineWidth = 3;
+      fxc.save();
+      fxc.lineCap = 'round';
       fxc.beginPath();
       fxc.arc(r.x, r.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * L.p);
+      fxc.strokeStyle = 'rgba(3, 6, 12, 0.88)';
+      fxc.lineWidth = 6.0;
       fxc.stroke();
+      fxc.strokeStyle = '#ffffff';
+      fxc.lineWidth = 3.0;
+      fxc.stroke();
+      fxc.restore();
     }
     let retLblY = r.y + 44;
     if (inter) {
-      for (let i = 0; i < 6; i++) {
+      const pulse = 0.24 + Math.sin(G.t * 18) * 0.12;
+      fxc.strokeStyle = `rgba(255,93,115,${pulse})`;
+      fxc.lineWidth = 8;
+      fxc.strokeRect(0, 0, W, H);
+      // Chromatic CRT / VHS horizontal signal-tear bands
+      for (let i = 0; i < 5; i++) {
         const y = Math.random() * H;
-        fxc.fillStyle = `rgba(255,${Math.random() < 0.5 ? 93 : 255},115,${0.04 + Math.random() * 0.06})`;
-        fxc.fillRect(0, y, W, 1 + Math.random() * 3);
+        const h = 1.5 + Math.random() * 3.5;
+        const segW = W * (0.28 + Math.random() * 0.55);
+        const segX = Math.random() * (W - segW);
+        fxc.fillStyle = `rgba(255,93,115,${0.12 + Math.random() * 0.14})`;
+        fxc.fillRect(segX, y, segW, h);
+        fxc.fillStyle = `rgba(95,212,255,${0.09 + Math.random() * 0.11})`;
+        fxc.fillRect(segX + 5, y + 1, segW * 0.85, Math.max(1, h - 1));
       }
       label(r.x, retLblY, LORE_CONFIG.overlayLabels.interference, '#ff8c9c', 10, 'center');
       retLblY += 14;
@@ -463,9 +770,30 @@ export function drawOverlay(): void {
       fxc.lineWidth = 8;
       fxc.strokeRect(0, 0, W, H);
       label(r.x, retLblY, LORE_CONFIG.overlayLabels.paradoxTag, '#fcd34d', 10, 'center');
+      retLblY += 14;
+    }
+    if (touchStandby) {
+      label(r.x, retLblY, LORE_CONFIG.overlayLabels.touchStandby, '#9fe3ff', 10, 'center');
     }
 
     let statusY = H - 70;
+    const statusSize = W < 460 ? 10 : 11;
+    if (inter) {
+      label(
+        W / 2,
+        statusY,
+        fmt(LORE_CONFIG.overlayLabels.interferenceHud, { sec: G.interference.toFixed(1) }),
+        '#ff8c9c',
+        statusSize,
+        'center'
+      );
+      const iw = Math.min(200, W - 48);
+      fxc.fillStyle = 'rgba(255,255,255,0.12)';
+      fxc.fillRect(W / 2 - iw / 2, statusY + 6, iw, 3);
+      fxc.fillStyle = '#ff5d73';
+      fxc.fillRect(W / 2 - iw / 2, statusY + 6, iw * U.clamp(G.interference / 2.6, 0, 1), 3);
+      statusY -= 24;
+    }
     if (G.slowMo > 0) {
       fxc.strokeStyle = 'rgba(127,224,255,0.28)';
       fxc.lineWidth = 8;
@@ -475,7 +803,7 @@ export function drawOverlay(): void {
         statusY,
         fmt(LORE_CONFIG.overlayLabels.slowMoHud, { sec: G.slowMo.toFixed(1) }),
         '#9fe3ff',
-        11,
+        statusSize,
         'center'
       );
       statusY -= 22;
@@ -486,7 +814,7 @@ export function drawOverlay(): void {
         statusY,
         fmt(LORE_CONFIG.overlayLabels.inversionHud, { sec: G.inversion.toFixed(1) }),
         '#f0abfc',
-        11,
+        statusSize,
         'center'
       );
       statusY -= 22;
@@ -497,7 +825,7 @@ export function drawOverlay(): void {
         statusY,
         fmt(LORE_CONFIG.overlayLabels.paradoxHud, { sec: G.paradoxDelay.toFixed(1) }),
         '#fcd34d',
-        11,
+        statusSize,
         'center'
       );
       statusY -= 22;
@@ -514,7 +842,7 @@ export function drawOverlay(): void {
         statusY,
         fmt(bTpl, { sec: G.superBoiler.timeLeft.toFixed(1) }),
         boilerCol,
-        11,
+        statusSize,
         'center'
       );
       const bw = 220;

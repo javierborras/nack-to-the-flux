@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" width="360" height="180">
+  <defs>
+    <linearGradient id="c04-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="48%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+    <linearGradient id="c04-glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <radialGradient id="c04-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a5f3fc" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#06b6d4" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="c04-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <g id="hover-glow">
+    <ellipse cx="122" cy="147" rx="32" ry="9" fill="url(#c04-glow)" filter="url(#c04-blur)"/>
+    <ellipse cx="238" cy="147" rx="32" ry="9" fill="url(#c04-glow)" filter="url(#c04-blur)"/>
+  </g>
+
+  <g id="chassis">
+    <!-- Base inferior oscura -->
+    <rect x="136" y="121" width="88" height="10" rx="3" fill="#0f172a"/>
+
+    <!-- Carroceria capsula naranja -->
+    <path d="M 86,104 C 86,62 126,44 180,44 C 234,44 274,62 274,104 C 274,121 262,128 242,128 L 118,128 C 98,128 86,121 86,104 Z" fill="url(#c04-body)" stroke="#7c2d12" stroke-width="1.4"/>
+
+    <!-- Cabina tipo burbuja negra -->
+    <path d="M 106,88 C 114,56 146,45 180,45 C 214,45 246,56 254,88 C 218,91 142,91 106,88 Z" fill="#090d16"/>
+    <path d="M 120,84 C 128,60 152,52 180,52 C 208,52 232,60 240,84 C 208,86 152,86 120,84 Z" fill="url(#c04-glass)" stroke="#334155" stroke-width="1"/>
+    <!-- Reflejo de burbuja -->
+    <path d="M 134,76 C 144,61 166,56 196,58 C 208,59 216,62 222,67 C 194,65 162,67 134,76 Z" fill="#94a3b8" opacity="0.28"/>
+
+    <!-- Cortes de puerta y manija -->
+    <line x1="158" y1="89" x2="158" y2="127" stroke="#7c2d12" stroke-width="1.3"/>
+    <line x1="205" y1="89" x2="205" y2="127" stroke="#7c2d12" stroke-width="1.3"/>
+    <rect x="190" y="98" width="10" height="3" rx="1.5" fill="#0f172a"/>
+
+    <!-- Puerto de carga Texaco -->
+    <rect x="213" y="95" width="11" height="8" rx="2" fill="#0f172a" stroke="#475569" stroke-width="0.9"/>
+
+    <!-- Modulos circulares de levitacion (corregido: base achatada en y=132 para efecto hover) -->
+    <!-- Modulo delantero -->
+    <path d="M 97,120 A 26,26 0 1,1 147,120 L 143,132 L 101,132 Z" fill="#111827" stroke="#fb923c" stroke-width="2.2"/>
+    <circle cx="122" cy="116" r="18" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <circle cx="122" cy="116" r="6" fill="#ea580c"/>
+
+    <!-- Modulo trasero -->
+    <path d="M 213,120 A 26,26 0 1,1 263,120 L 259,132 L 217,132 Z" fill="#111827" stroke="#fb923c" stroke-width="2.2"/>
+    <circle cx="238" cy="116" r="18" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <circle cx="238" cy="116" r="6" fill="#ea580c"/>
+  </g>
+
+  <g id="thrusters">
+    <!-- Faro delantero redondo -->
+    <ellipse cx="91" cy="101" rx="4.5" ry="7" fill="#f0fdfa"/>
+    <!-- Luz trasera -->
+    <ellipse cx="268" cy="101" rx="4.5" ry="7" fill="#ef4444"/>
+    <!-- LED puerto de carga -->
+    <circle cx="218.5" cy="99" r="1.8" fill="#22d3ee"/>
+    <!-- Anillos cian en los modulos -->
+    <circle cx="122" cy="116" r="11.5" fill="none" stroke="#22d3ee" stroke-width="2"/>
+    <circle cx="238" cy="116" r="11.5" fill="none" stroke="#22d3ee" stroke-width="2"/>
+    <!-- Emisores inferiores planos -->
+    <ellipse cx="122" cy="133.5" rx="18" ry="3" fill="#22d3ee"/>
+    <ellipse cx="122" cy="133.5" rx="11" ry="1.5" fill="#e0f2fe"/>
+    <ellipse cx="238" cy="133.5" rx="18" ry="3" fill="#22d3ee"/>
+    <ellipse cx="238" cy="133.5" rx="11" ry="1.5" fill="#e0f2fe"/>
+  </g>
+</svg>

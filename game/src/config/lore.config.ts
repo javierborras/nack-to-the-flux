@@ -35,12 +35,12 @@ export interface EraConfig {
   title: string;
   event: string;
   landmarkType:
-    | 'canyon_viaduct'
-    | 'suburban_night'
-    | 'civic_storm'
-    | 'commercial_plaza'
-    | 'elevated_neon'
-    | 'horizon_stable';
+  | 'canyon_viaduct'
+  | 'suburban_night'
+  | 'civic_storm'
+  | 'commercial_plaza'
+  | 'elevated_neon'
+  | 'horizon_stable';
   palette: EraPaletteConfig;
   backdrop: EraBackdropColors;
 }
@@ -55,6 +55,34 @@ export interface MenuTipConfig {
   title: string;
   body: string;
   color: string;
+}
+
+export interface World2015LoreConfig {
+  noLanding: string;
+  welcomeTop: string;
+  welcomeMain: string;
+  welcomeSub: string;
+  welcomeRule: string;
+  courthouseMall: string;
+  courthouseSub: string;
+  cafe80s: string;
+  cafe80sSub: string;
+  cafe80sBlade: string;
+  blastPast: string;
+  blastPastSub: string;
+  blastBlade: string;
+  goldieHover: string;
+  goldieHoverSub: string;
+  statlerHover: string;
+  statlerHoverSub: string;
+  texaco: string;
+  texacoSub: string;
+  holomax: string;
+  jawsTitle: string;
+  jawsSub: string;
+  bank2015: string;
+  fusionCorp: string;
+  skywayTag: string;
 }
 
 export interface GameLoreConfig {
@@ -100,6 +128,7 @@ export interface GameLoreConfig {
     eraChipTitle: string;
     muteTitle: string;
     hint: string;
+    hintTouch: string;
     skipIntro: string;
     skipKey: string;
     startCta: string;
@@ -150,6 +179,8 @@ export interface GameLoreConfig {
     trainBonusMissSub: string;
     trainBonusRandomTitle: string;
     trainBonusRandomSub: string;
+    trainOverdriveTitle: string;
+    trainOverdriveSub: string;
   };
   popups: {
     escape88: string;
@@ -169,6 +200,10 @@ export interface GameLoreConfig {
     superLogYellow: string;
     superLogOrange: string;
     superLogRed: string;
+    superLogOverdrive: string;
+    superLogOverdriveBank: string;
+    fluxRingHit: string;
+    steamLeak: string;
     shieldBlocked: string;
     boilerDouble: string;
     boilerCellRestored: string;
@@ -183,6 +218,7 @@ export interface GameLoreConfig {
     avoidInverter: string;
     avoidAlmanac: string;
     interference: string;
+    interferenceHud: string;
     inversionTag: string;
     paradoxTag: string;
     inversionHud: string;
@@ -193,8 +229,17 @@ export interface GameLoreConfig {
     newspaperTag: string;
     ghostTrainTag: string;
     bonusBannerTitle: string;
+    bonusOverdriveTitle: string;
     bonusFlightHint: string;
+    bonusFlightHintTouch: string;
+    touchStandby: string;
     cosmicRingTag: string;
+    cosmicFluxTag: string;
+    phaseYellow: string;
+    phaseOrange: string;
+    phaseRed: string;
+    streakBadge: string;
+    fluxReadyBadge: string;
     bonusLogsLabel: string;
     bonusCreditsLabel: string;
     boilerHudT1: string;
@@ -218,12 +263,19 @@ export interface GameLoreConfig {
     exposure: string;
     grain: string;
     rainDensity: string;
+    holomaxMode: string;
+    holomaxOptions: {
+      full: string;
+      subtle: string;
+      off: string;
+    };
     gameplayFolder: string;
     powerBase: string;
     lockTime: string;
     agility: string;
     riftRate: string;
     shake: string;
+    touchSensitivity: string;
     showHitboxes: string;
   };
   debugLabels: {
@@ -245,8 +297,55 @@ export interface GameLoreConfig {
   };
   storagePrefix: string;
   baseEraId: string;
+  world2015: World2015LoreConfig;
+  cafeArcade: CafeArcadeLoreConfig;
   eras: EraConfig[];
   introActs: [IntroActConfig, IntroActConfig, IntroActConfig, IntroActConfig];
+}
+
+export interface CafeArcadeLoreConfig {
+  menuBtnLabel: string;
+  menuBtnTitle: string;
+  hudBadge: string;
+  lblScore: string;
+  lblBest: string;
+  lblRound: string;
+  lblLives: string;
+  walkHint: string;
+  walkHintTouch: string;
+  cabinetHint: string;
+  cabinetHintTouch: string;
+  stepBackBtn: string;
+  restartBtn: string;
+  exitBtn: string;
+  floorPrompt: string;
+  crtGameA: string;
+  crtGameB: string;
+  crtPressFire: string;
+  crtTopScore: string;
+  crtReady: string;
+  crtScoreLabel: string;
+  crtRoundLabel: string;
+  crtTimeLabel: string;
+  crtGunmanLabel: string;
+  crtYouLabel: string;
+  crtRewardLabel: string;
+  crtWin: string;
+  crtLose: string;
+  crtFoul: string;
+  crtOutBullets: string;
+  crtVictoryTitle: string;
+  crtVictorySub: string;
+  crtGameOverTitle: string;
+  crtBabyToyQuote: string;
+  crtPlayAgain: string;
+  crtOutlawNames: {
+    Billy: string;
+    Bob: string;
+    Mark: string;
+    Sheffer: string;
+    Randy: string;
+  };
 }
 
 export const LORE_CONFIG: GameLoreConfig = {
@@ -294,6 +393,8 @@ export const LORE_CONFIG: GameLoreConfig = {
     eraChipTitle: 'Coordenadas Temporales y bitácora',
     muteTitle: 'Audio [M]',
     hint: 'Mantén la mira sobre el interceptor hasta cerrar el anillo de fijación — antes de que alcance las 88 MPH.',
+    hintTouch:
+      'Desliza el dedo como un trackpad para mover la mira y mantenlo apoyado sobre el interceptor antes de 88 MPH.',
     skipIntro: 'Saltar intro',
     skipKey: 'ESPACIO',
     startCta: 'Iniciar persecución',
@@ -361,6 +462,8 @@ export const LORE_CONFIG: GameLoreConfig = {
     trainBonusMissSub: 'No atravesaste anillos temporales esta vez',
     trainBonusRandomTitle: '¡Portal Cósmico Aleatorio!',
     trainBonusRandomSub: 'Pilota la locomotora por los anillos del cosmos para cargar Super Leños',
+    trainOverdriveTitle: '¡SUPER IMPULSO NV.{level}!',
+    trainOverdriveSub: '{total} Super Leños · {dur}s · Vel. ×{mult}',
   },
   popups: {
     escape88: '88 MPH · SALTO TEMPORAL',
@@ -380,6 +483,10 @@ export const LORE_CONFIG: GameLoreConfig = {
     superLogYellow: 'SUPER LEÑO #{n} · AMARILLO · +{bonus}',
     superLogOrange: 'SUPER LEÑO #{n} · NARANJA · +{bonus}',
     superLogRed: 'SUPER LEÑO #{n} · ROJO · +{bonus}',
+    superLogOverdrive: '¡SUPER IMPULSO NV.{level}! · +{bonus} · TIEMPO REINICIADO',
+    superLogOverdriveBank: '¡SUPER IMPULSO NV.{level}! · +{bonus} · +{bank}s BANCO',
+    fluxRingHit: 'ANILLO DE FLUJO · +2 LEÑOS · +{sec}s · +{bonus}',
+    steamLeak: '-{sec}s · FUGA DE VAPOR',
     shieldBlocked: 'ESCUDO CALDERA · +{bonus}',
     boilerDouble: 'CALDERA ×2',
     boilerCellRestored: 'SUPER CALDERA · +1 CELDA',
@@ -393,7 +500,8 @@ export const LORE_CONFIG: GameLoreConfig = {
     avoidDrone: 'EVITAR DRON',
     avoidInverter: 'INVERSIÓN TEMPORAL',
     avoidAlmanac: 'EVITAR ALMANAQUE',
-    interference: 'INTERFERENCIA',
+    interference: 'INTERFERENCIA EMP',
+    interferenceHud: 'INTERFERENCIA EMP · MIRA INESTABLE · {sec} s',
     inversionTag: 'MIRA INVERTIDA',
     paradoxTag: 'DELAY TEMPORAL',
     inversionHud: 'INVERSIÓN TEMPORAL · CONTROLES INVERTIDOS · {sec} s',
@@ -404,8 +512,17 @@ export const LORE_CONFIG: GameLoreConfig = {
     newspaperTag: 'PERIÓDICO {count}/3',
     ghostTrainTag: 'SUPER LEÑO #{next} · FIJAR',
     bonusBannerTitle: 'VUELO CÓSMICO · ANILLOS TEMPORALES',
+    bonusOverdriveTitle: 'SUPER IMPULSO NV.{level} · ×{mult}',
     bonusFlightHint: 'Mueve el cursor o flechas para pilotar el tren por los anillos',
+    bonusFlightHintTouch: 'Desliza para pilotar el tren por los anillos',
+    touchStandby: 'DESLIZA PARA APUNTAR',
     cosmicRingTag: 'ANILLO #{next}',
+    cosmicFluxTag: 'FLUJO +1.8s · ×2',
+    phaseYellow: 'AMARILLO',
+    phaseOrange: 'NARANJA',
+    phaseRed: 'ROJO',
+    streakBadge: 'RACHA ×{streak}',
+    fluxReadyBadge: '★ FLUJO LISTO',
     bonusLogsLabel: 'SUPER LEÑOS',
     bonusCreditsLabel: 'CRÉDITOS',
     boilerHudT1: 'SUPER CALDERA NV.1 · FIJACIÓN TURBO · {sec} s',
@@ -429,12 +546,19 @@ export const LORE_CONFIG: GameLoreConfig = {
     exposure: 'Exposición',
     grain: 'Grano de película',
     rainDensity: 'Densidad de lluvia',
+    holomaxMode: 'Holograma Holomax (2015)',
+    holomaxOptions: {
+      full: 'Completo (Tiburón)',
+      subtle: 'Sutil (Fachada)',
+      off: 'Apagado',
+    },
     gameplayFolder: 'Jugabilidad',
     powerBase: 'Potencia base (mph/s)',
     lockTime: 'Tiempo de fijación (s)',
     agility: 'Agilidad del objetivo',
     riftRate: 'Absorción de grieta',
     shake: 'Vibración de cámara',
+    touchSensitivity: 'Sensibilidad táctil',
     showHitboxes: 'Ver hitboxes',
   },
   debugLabels: {
@@ -456,6 +580,33 @@ export const LORE_CONFIG: GameLoreConfig = {
   },
   storagePrefix: 'fluxchase.v3.',
   baseEraId: '2026_horizon',
+  world2015: {
+    noLanding: 'NO LANDING',
+    welcomeTop: 'WELCOME TO',
+    welcomeMain: 'HILL VALLEY 2015',
+    welcomeSub: '"A Nice Place To Hover"',
+    welcomeRule: 'SKYWAY ALTITUDE ENFORCED · NO GROUND LANDING',
+    courthouseMall: 'COURTHOUSE MALL',
+    courthouseSub: 'CIVIC ATRIUM & HOVER PLAZA',
+    cafe80s: "CAFE 80'S",
+    cafe80sSub: 'RETRO DINER · AUTO-CHEF',
+    cafe80sBlade: '80s',
+    blastPast: 'BLAST FROM THE PAST',
+    blastPastSub: '20TH CENTURY ANTIQUES',
+    blastBlade: 'BLAST',
+    goldieHover: 'GOLDIE WILSON III',
+    goldieHoverSub: 'HOVER CONVERSION SYSTEMS',
+    statlerHover: 'STATLER PONTIAC',
+    statlerHoverSub: '2015 HOVER SHOWROOM',
+    texaco: 'TEXACO',
+    texacoSub: 'AUTOMATED HOVER SERVICE',
+    holomax: 'HOLOMAX',
+    jawsTitle: 'JAWS 19',
+    jawsSub: "THIS TIME IT'S REALLY REALLY PERSONAL",
+    bank2015: 'BANK OF AMERICA · 2015',
+    fusionCorp: 'FUSION HOME ENERGETICS',
+    skywayTag: 'HV-2015',
+  },
   eras: [
     {
       id: '1885',
@@ -581,29 +732,29 @@ export const LORE_CONFIG: GameLoreConfig = {
       id: '2015_neon',
       year: '2015',
       dateLabel: 'OCT 21 2015 · 16:29',
-      place: 'Autopista Elevada Neón',
-      title: 'Metrópolis Neón',
-      event: 'Metrópolis nocturna cian y magenta con carriles de tráfico aéreo',
+      place: 'Hill Valley 2015',
+      title: 'Plaza Courthouse Mall · 2015',
+      event: 'Tarde nublada post-lluvia (16:29), Courthouse Mall, estanque, cine Holomax y tráfico aéreo',
       landmarkType: 'elevated_neon',
       palette: {
-        skyTop: 0x060314,
-        skyBot: 0x2c124a,
-        fog: 0x190c30,
-        fogDensity: 0.0122,
+        skyTop: 0x6d87a6,
+        skyBot: 0xcad6e3,
+        fog: 0xbac8d8,
+        fogDensity: 0.0026,
         window: 0x67e8f9,
-        lamp: 0xf472b6,
-        ambient: 0x4c2d73,
-        moon: 0.7,
-        rain: 0.85,
-        stars: 0.12,
-        wet: 1.0,
-        grade: [1.02, 0.95, 1.08],
+        lamp: 0x38bdf8,
+        ambient: 0xb8c9dc,
+        moon: 1.55,
+        rain: 0.06,
+        stars: 0.0,
+        wet: 0.95,
+        grade: [1.0, 1.01, 1.04],
       },
       backdrop: {
-        far: '#22103b',
-        near: '#0c0518',
-        lit: '#f472b6',
-        haze: 'rgba(110, 35, 145, 0.48)',
+        far: '#798da2',
+        near: '#556867',
+        lit: '#67e8f9',
+        haze: 'rgba(186, 200, 216, 0.46)',
         accent: '#22d3ee',
       },
     },
@@ -660,4 +811,48 @@ export const LORE_CONFIG: GameLoreConfig = {
       eraIndex: 3,
     },
   ],
+  cafeArcade: {
+    menuBtnLabel: "Cafe 80's · Wild Gunman",
+    menuBtnTitle: 'Explora el Cafe 80\'s (2015) en 3D y juega al arcade Wild Gunman',
+    hudBadge: "CAFE 80'S · HILL VALLEY 2015",
+    lblScore: 'PUNTOS',
+    lblBest: 'RÉCORD',
+    lblRound: 'RONDA',
+    lblLives: 'VIDAS',
+    walkHint: 'Arrastra en pantalla para caminar (o haz clic en el piso) · Acércate al arcade Wild Gunman',
+    walkHintTouch: 'Desliza con el dedo para caminar por el Cafe 80\'s o toca el piso hacia el arcade',
+    cabinetHint: 'Mueve el ratón para inclinar la palanca y guiar la mira · Clic para disparar',
+    cabinetHintTouch: 'Desliza para mover la palanca y guiar la mira · Toca el botón rojo o haz tap para disparar',
+    stepBackBtn: 'Alejarse',
+    restartBtn: 'Reiniciar',
+    exitBtn: 'Volver a 88 MPH',
+    floorPrompt: 'WILD GUNMAN · ACÉRCATE',
+    crtGameA: 'GAME A   1 OUTLAW',
+    crtGameB: 'GAME B   2 OUTLAWS',
+    crtPressFire: 'PRESS FIRE TO START',
+    crtTopScore: 'TOP SCORE',
+    crtReady: 'READY',
+    crtScoreLabel: 'SCORE',
+    crtRoundLabel: 'ROUND',
+    crtTimeLabel: 'TIME',
+    crtGunmanLabel: 'GUNMAN',
+    crtYouLabel: 'YOU',
+    crtRewardLabel: 'REWARD',
+    crtWin: 'YOU WON!',
+    crtLose: 'YOU LOSE!',
+    crtFoul: 'FOUL!!',
+    crtOutBullets: 'OUT OF BULLETS!',
+    crtVictoryTitle: 'YOU WON!',
+    crtVictorySub: 'SHARPSHOOTER!',
+    crtGameOverTitle: 'GAME OVER',
+    crtBabyToyQuote: '"THAT\'S LIKE A BABY\'S TOY!"',
+    crtPlayAgain: 'PRESS FIRE TO PLAY AGAIN',
+    crtOutlawNames: {
+      Billy: 'BILLY',
+      Bob: 'BOB',
+      Mark: 'MARK',
+      Sheffer: 'SHEFFER',
+      Randy: 'RANDY',
+    },
+  },
 };

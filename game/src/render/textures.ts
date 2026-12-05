@@ -5,6 +5,22 @@ import { ERAS } from '../core/state';
 import { renderer } from './renderer';
 
 const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const texLoader = new THREE.TextureLoader();
+
+/** Loads a forged texture from public/assets via relative URL with sRGB & anisotropy setup. */
+export function loadForgedTexture(
+  relUrl: string,
+  { srgb = true, repeat = null }: { srgb?: boolean; repeat?: [number, number] | null } = {}
+): THREE.Texture {
+  const t = texLoader.load(relUrl);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat[0], repeat[1]);
+  }
+  t.anisotropy = maxAniso;
+  return t;
+}
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -1136,6 +1152,89 @@ export const TEX = {
     }
     return canvasTex(c);
   })(),
+  noLanding2015: (() => {
+    const [c, g] = makeCanvas(512, 512);
+    g.clearRect(0, 0, 512, 512);
+    // Crisp weathered painted "NO LANDING" road lettering (subdued luminance to avoid bloom washout)
+    g.fillStyle = 'rgba(206, 214, 224, 0.78)';
+    g.font = '900 72px "Arial Black", Impact, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(LORE_CONFIG.world2015.noLanding, 256, 112);
+
+    // Red circle-slash hover restriction emblem
+    g.fillStyle = 'rgba(196, 204, 216, 0.72)';
+    g.beginPath();
+    g.arc(256, 336, 128, 0, Math.PI * 2);
+    g.fill();
+
+    g.strokeStyle = 'rgba(198, 42, 46, 0.88)';
+    g.lineWidth = 28;
+    g.beginPath();
+    g.arc(256, 336, 116, 0, Math.PI * 2);
+    g.stroke();
+
+    g.beginPath();
+    g.moveTo(174, 254);
+    g.lineTo(338, 418);
+    g.stroke();
+    return canvasTex(c);
+  })(),
+  welcomeSign2015: (() => {
+    const [c, g] = makeCanvas(1024, 512);
+    const W = LORE_CONFIG.world2015;
+    const bg = g.createLinearGradient(0, 0, 1024, 512);
+    bg.addColorStop(0, '#0f2035');
+    bg.addColorStop(0.55, '#16324d');
+    bg.addColorStop(1, '#0c192b');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 1024, 512);
+
+    g.strokeStyle = '#22d3ee';
+    g.lineWidth = 10;
+    g.strokeRect(18, 18, 988, 476);
+    g.strokeStyle = '#f472b6';
+    g.lineWidth = 4;
+    g.strokeRect(34, 34, 956, 444);
+
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#a5f3fc';
+    g.font = '800 38px "JetBrains Mono", monospace';
+    g.fillText(W.welcomeTop, 512, 104);
+
+    g.fillStyle = '#f8fafc';
+    g.font = '900 76px "Arial Black", sans-serif';
+    g.fillText(W.welcomeMain, 512, 206);
+
+    g.fillStyle = '#f9a8d4';
+    g.font = 'italic 700 38px Georgia, serif';
+    g.fillText(W.welcomeSub, 512, 296);
+
+    g.fillStyle = '#082f49';
+    g.fillRect(96, 362, 832, 68);
+    g.strokeStyle = '#38bdf8';
+    g.lineWidth = 3;
+    g.strokeRect(96, 362, 832, 68);
+    g.fillStyle = '#67e8f9';
+    g.font = '800 24px "JetBrains Mono", monospace';
+    g.fillText(W.welcomeRule, 512, 396);
+    return canvasTex(c);
+  })(),
+  holoScanlines: (() => {
+    const [c, g] = makeCanvas(256, 256);
+    g.fillStyle = 'rgba(14, 165, 233, 0.28)';
+    g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 6) {
+      g.fillStyle = y % 12 === 0 ? 'rgba(103, 232, 249, 0.85)' : 'rgba(56, 189, 248, 0.35)';
+      g.fillRect(0, y, 256, 2);
+    }
+    for (let x = 0; x < 256; x += 32) {
+      g.fillStyle = 'rgba(165, 243, 252, 0.16)';
+      g.fillRect(x, 0, 1, 256);
+    }
+    return canvasTex(c, { repeat: [2, 2] });
+  })(),
 };
 
 /** Procedural panoramic skyline backdrop per era (zero external assets or brand names). */
@@ -1329,31 +1428,65 @@ export function makeBackdrop(era: EraConfig): THREE.CanvasTexture {
     g.fillStyle = valleyHaze;
     g.fillRect(0, 300, 2048, 212);
   } else if (L === 'elevated_neon') {
-    skyline(P.far, 90, 270, 0.16, 45, 110);
-    // Elevated skyway arches and aerial traffic trails
+    // 16:29 overcast post-rain California 2015 horizon: bright layered clouds, foothills, glass towers & skyway arcs
+    g.fillStyle = 'rgba(235, 242, 248, 0.45)';
+    for (let i = 0; i < 16; i++) {
+      const cx = 64 + i * 130 + U.rand(-24, 24);
+      const cy = U.rand(85, 200);
+      const rw = U.rand(90, 175);
+      const rh = U.rand(22, 44);
+      g.beginPath();
+      g.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    g.fillStyle = P.far;
+    g.beginPath();
+    g.moveTo(0, 512);
+    g.lineTo(0, 340);
+    for (let x = 0; x <= 2048; x += 64) {
+      const y = 326 + Math.sin(x * 0.0042) * 32 + Math.cos(x * 0.011) * 14;
+      g.lineTo(x, y);
+    }
+    g.lineTo(2048, 512);
+    g.closePath();
+    g.fill();
+
+    // Sleek distant 2015 glass towers rising from the valley floor
+    skyline('#51647a', 45, 130, 0.2, 34, 72);
+
+    g.fillStyle = P.near;
+    g.beginPath();
+    g.moveTo(0, 512);
+    g.lineTo(0, 412);
+    for (let x = 0; x <= 2048; x += 36) {
+      const y = 398 + Math.sin(x * 0.0065 + 1.1) * 20 + Math.cos(x * 0.019) * 8;
+      g.lineTo(x, y);
+    }
+    g.lineTo(2048, 512);
+    g.closePath();
+    g.fill();
+
+    // Subtle elevated skyway arcs & hover-traffic streaks
     g.save();
-    g.shadowColor = '#22d3ee';
-    g.shadowBlur = 16;
-    g.strokeStyle = 'rgba(34, 211, 238, 0.8)';
-    g.lineWidth = 3;
+    g.strokeStyle = 'rgba(34, 211, 238, 0.42)';
+    g.lineWidth = 2.5;
     g.beginPath();
-    g.moveTo(0, 310);
-    g.quadraticCurveTo(1024, 240, 2048, 310);
+    g.moveTo(0, 322);
+    g.quadraticCurveTo(1024, 268, 2048, 322);
     g.stroke();
-    g.shadowColor = '#f472b6';
-    g.strokeStyle = 'rgba(244, 114, 182, 0.78)';
+    g.strokeStyle = 'rgba(244, 114, 182, 0.36)';
     g.beginPath();
-    g.moveTo(0, 350);
-    g.quadraticCurveTo(1024, 290, 2048, 350);
+    g.moveTo(0, 354);
+    g.quadraticCurveTo(1024, 306, 2048, 354);
     g.stroke();
     g.restore();
-    for (let i = 0; i < 16; i++) {
-      const tx = U.rand(80, 1900);
-      const ty = U.rand(255, 345);
-      g.fillStyle = i % 2 === 0 ? '#22d3ee' : '#f472b6';
-      g.fillRect(tx, ty, U.rand(30, 80), 3);
-    }
-    skyline(P.near, 45, 155, 0.22, 40, 100);
+
+    const haze2015 = g.createLinearGradient(0, 290, 0, 512);
+    haze2015.addColorStop(0, 'rgba(186, 200, 216, 0)');
+    haze2015.addColorStop(1, P.haze);
+    g.fillStyle = haze2015;
+    g.fillRect(0, 290, 2048, 222);
   } else {
     // horizon_stable: clean present-day skyline
     skyline(P.far, 75, 240, 0.14, 45, 105);

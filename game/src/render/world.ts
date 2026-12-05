@@ -3,6 +3,7 @@ import { type EraConfig } from '../config/lore.config';
 import { U } from '../core/math';
 import { BASE_ERA } from '../core/state';
 import { createHillValley1985Landscape } from './landscapes/hillValley1985';
+import { createHillValley2015Landscape } from './landscapes/hillValley2015';
 import { createWestern1885Landscape, type EraLandscape } from './landscapes/western1885';
 import { renderer, scene } from './renderer';
 import { BACKDROPS, TEX } from './textures';
@@ -306,24 +307,28 @@ export const aviationMat = new THREE.MeshBasicMaterial({
   cityLandscape.add(bm, av);
 }
 
-// Era-specific 3D landscapes (1885 Old West, 1985 Hill Valley, + modular slots for future eras)
-const western1885 = createWestern1885Landscape();
-western1885.group.visible = false;
-world.add(western1885.group);
-
-const hillValley1985 = createHillValley1985Landscape();
-hillValley1985.group.visible = false;
-world.add(hillValley1985.group);
-
-const eraLandscapes: Partial<Record<EraConfig['landmarkType'], EraLandscape>> = {
-  canyon_viaduct: western1885,
-  commercial_plaza: hillValley1985,
+// Era-specific 3D landscapes built lazily on first visit and cached
+const landscapeFactories: Partial<Record<EraConfig['landmarkType'], () => EraLandscape>> = {
+  canyon_viaduct: createWestern1885Landscape,
+  commercial_plaza: createHillValley1985Landscape,
+  elevated_neon: createHillValley2015Landscape,
 };
+
+const eraLandscapes: Partial<Record<EraConfig['landmarkType'], EraLandscape>> = {};
 
 let activeLandscape: EraLandscape | null = null;
 
 export function setActiveLandscape(landmarkType: EraConfig['landmarkType']): void {
-  const matched = eraLandscapes[landmarkType] ?? null;
+  let matched = eraLandscapes[landmarkType] ?? null;
+  if (!matched) {
+    const factory = landscapeFactories[landmarkType];
+    if (factory) {
+      matched = factory();
+      matched.group.visible = false;
+      world.add(matched.group);
+      eraLandscapes[landmarkType] = matched;
+    }
+  }
   for (const landscape of Object.values(eraLandscapes)) {
     if (landscape) landscape.group.visible = landscape === matched;
   }
@@ -360,24 +365,55 @@ for (let i = 0; i < 8; i++) {
   m.lookAt(0, 8, 0);
   envScene.add(m);
 }
+const envTopMat = new THREE.MeshBasicMaterial({ color: 0x9fb8d8, side: THREE.DoubleSide });
 const envTop = new THREE.Mesh(
   new THREE.PlaneGeometry(26, 6),
-  new THREE.MeshBasicMaterial({ color: 0x9fb8d8, side: THREE.DoubleSide })
+  envTopMat
 );
 envTop.position.set(0, 40, 0);
 envTop.rotation.x = Math.PI / 2;
 envScene.add(envTop);
 
+const pmremCache = new Map<string, THREE.WebGLRenderTarget>();
 let envRT: THREE.WebGLRenderTarget | null = null;
+let envRTIsCached = false;
+let cosmicEnvActive = false;
 
-export function rebuildEnv(pal: EnvPaletteColors): void {
+// Pre-bake dark cosmic PMREM once at init to avoid daylight reflections washing out the train
+envU.uTop.value.setHex(0x050a1c);
+envU.uBot.value.setHex(0x101c3d);
+envU.uGlow.value.setHex(0x3a2470);
+envU.uFog.value.setHex(0x091024);
+envStripMat.color.setHex(0x7fd8ff).multiplyScalar(1.9);
+envTopMat.color.setHex(0xffd6a0);
+const cosmicEnvRT: THREE.WebGLRenderTarget = pmrem.fromScene(envScene, 0.035);
+envTopMat.color.setHex(0x9fb8d8);
+
+export function setCosmicEnvironment(active: boolean): void {
+  cosmicEnvActive = active;
+  scene.environment = active ? cosmicEnvRT.texture : (envRT?.texture ?? null);
+}
+
+export function rebuildEnv(pal: EnvPaletteColors, cacheKey?: string): void {
+  if (cacheKey) {
+    const cached = pmremCache.get(cacheKey);
+    if (cached) {
+      if (!cosmicEnvActive) scene.environment = cached.texture;
+      if (envRT && !envRTIsCached) envRT.dispose();
+      envRT = cached;
+      envRTIsCached = true;
+      return;
+    }
+  }
   envU.uTop.value.copy(pal.skyTop).multiplyScalar(2.2);
   envU.uBot.value.copy(pal.skyBot).multiplyScalar(1.6);
   envU.uGlow.value.copy(pal.lamp).multiplyScalar(0.35);
   envU.uFog.value.copy(pal.fog).multiplyScalar(1.4);
   envStripMat.color.copy(pal.lamp).multiplyScalar(2.4);
   const next = pmrem.fromScene(envScene, 0.035);
-  scene.environment = next.texture;
-  if (envRT) envRT.dispose();
+  if (cacheKey) pmremCache.set(cacheKey, next);
+  if (!cosmicEnvActive) scene.environment = next.texture;
+  if (envRT && !envRTIsCached) envRT.dispose();
   envRT = next;
+  envRTIsCached = Boolean(cacheKey);
 }

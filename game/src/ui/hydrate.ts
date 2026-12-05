@@ -1,5 +1,12 @@
 import { LORE_CONFIG } from '../config/lore.config';
 import { $ } from '../core/math';
+import { G } from '../core/state';
+
+/** Syncs the on-screen hint text to the active input mode (pointer vs touch trackpad). */
+export function syncInputHint(): void {
+  $('hint').textContent =
+    G.inputMode === 'touch' ? LORE_CONFIG.hudLabels.hintTouch : LORE_CONFIG.hudLabels.hint;
+}
 
 /** Hydrates all static DOM text, tooltips, and document.title from LORE_CONFIG at startup. */
 export function hydrateUI(): void {
@@ -21,7 +28,7 @@ export function hydrateUI(): void {
   $('cellsBox').title = LORE_CONFIG.fuelHudLabel;
   $('muteBtn').title = LORE_CONFIG.hudLabels.muteTitle;
 
-  $('hint').textContent = LORE_CONFIG.hudLabels.hint;
+  syncInputHint();
   $('paperLabel').textContent = LORE_CONFIG.hudLabels.paperLabel;
   $('skipBtnLabel').textContent = LORE_CONFIG.hudLabels.skipIntro;
   $('skipBtnKey').textContent = LORE_CONFIG.hudLabels.skipKey;
@@ -54,4 +61,22 @@ export function hydrateUI(): void {
   $('bootLogo').innerHTML = `${LORE_CONFIG.heroTitleMain} <span>${LORE_CONFIG.heroTitleAccent}</span>`;
   $('bootMsg').textContent = LORE_CONFIG.bootScreen.loadingMsg;
   $('bootBtn').textContent = LORE_CONFIG.bootScreen.startBtn;
+
+  const arcBtn = document.getElementById('arcadeBtn');
+  if (arcBtn) {
+    arcBtn.textContent = LORE_CONFIG.cafeArcade.menuBtnLabel;
+    arcBtn.title = LORE_CONFIG.cafeArcade.menuBtnTitle;
+  }
+  const setOptional = (id: string, val: string): void => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setOptional('arcadeBadge', LORE_CONFIG.cafeArcade.hudBadge);
+  setOptional('lblArcScore', LORE_CONFIG.cafeArcade.lblScore);
+  setOptional('lblArcBest', LORE_CONFIG.cafeArcade.lblBest);
+  setOptional('lblArcRound', LORE_CONFIG.cafeArcade.lblRound);
+  setOptional('lblArcLives', LORE_CONFIG.cafeArcade.lblLives);
+  setOptional('arcadeStepBackBtn', LORE_CONFIG.cafeArcade.stepBackBtn);
+  setOptional('arcadeRestartBtn', LORE_CONFIG.cafeArcade.restartBtn);
+  setOptional('arcadeExitBtn', LORE_CONFIG.cafeArcade.exitBtn);
 }

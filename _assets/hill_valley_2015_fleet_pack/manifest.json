@@ -1,0 +1,248 @@
+{
+  "pack": "hill-valley-2015-flying-fleet",
+  "version": "1.1.0",
+  "svgContract": {
+    "viewBox": "0 0 360 180",
+    "width": 360,
+    "height": 180,
+    "pivot": {
+      "x": 180,
+      "y": 90
+    },
+    "nativeDirection": -1,
+    "safeHorizontalFlip": true,
+    "layers": [
+      "hover-glow",
+      "chassis",
+      "thrusters"
+    ]
+  },
+  "lanes": [
+    {
+      "id": "FAR",
+      "scaleRange": [
+        0.28,
+        0.4
+      ],
+      "baseSpeed": 70,
+      "ambientAlpha": 0.75,
+      "allowHoverGlow": false,
+      "zIndex": 10
+    },
+    {
+      "id": "MID",
+      "scaleRange": [
+        0.55,
+        0.72
+      ],
+      "baseSpeed": 145,
+      "ambientAlpha": 1.0,
+      "allowHoverGlow": true,
+      "zIndex": 30
+    },
+    {
+      "id": "NEAR",
+      "scaleRange": [
+        0.9,
+        1.15
+      ],
+      "baseSpeed": 260,
+      "ambientAlpha": 1.0,
+      "allowHoverGlow": true,
+      "zIndex": 50
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "01_deportivo_cupe_rojo_negro",
+      "file": "svg/01_deportivo_cupe_rojo_negro.svg",
+      "name": "Deportivo cupé de perfil bajo",
+      "group": "core",
+      "clipRef": "00:19",
+      "palette": [
+        "#c1121f",
+        "#14161f",
+        "#22d3ee"
+      ],
+      "speedMultiplier": 1.4,
+      "allowedLanes": [
+        "MID",
+        "NEAR"
+      ],
+      "hoverAmplitude": 2.5,
+      "hoverFrequency": 4.2,
+      "spawnWeight": 14,
+      "naturalScaleRatio": 1.0
+    },
+    {
+      "id": "02_furgoneta_aerea_petroleo",
+      "file": "svg/02_furgoneta_aerea_petroleo.svg",
+      "name": "Furgoneta aérea utilitaria",
+      "group": "core",
+      "clipRef": "00:24",
+      "palette": [
+        "#115e59",
+        "#ca8a04",
+        "#f59e0b"
+      ],
+      "speedMultiplier": 0.75,
+      "allowedLanes": [
+        "FAR",
+        "MID"
+      ],
+      "hoverAmplitude": 6.0,
+      "hoverFrequency": 1.8,
+      "spawnWeight": 16,
+      "naturalScaleRatio": 1.15
+    },
+    {
+      "id": "03_sedan_monolitico_plateado",
+      "file": "svg/03_sedan_monolitico_plateado.svg",
+      "name": "Sedán monolítico en cuña",
+      "group": "core",
+      "clipRef": "00:26",
+      "palette": [
+        "#94a3b8",
+        "#0f172a",
+        "#38bdf8"
+      ],
+      "speedMultiplier": 1.15,
+      "allowedLanes": [
+        "FAR",
+        "MID",
+        "NEAR"
+      ],
+      "hoverAmplitude": 3.5,
+      "hoverFrequency": 2.6,
+      "spawnWeight": 24,
+      "naturalScaleRatio": 1.0
+    },
+    {
+      "id": "04_microcoche_capsula_naranja",
+      "file": "svg/04_microcoche_capsula_naranja.svg",
+      "name": "Microcoche cápsula urbano",
+      "group": "core",
+      "clipRef": "01:02",
+      "palette": [
+        "#ea580c",
+        "#090d16",
+        "#22d3ee"
+      ],
+      "speedMultiplier": 1.0,
+      "allowedLanes": [
+        "FAR",
+        "MID"
+      ],
+      "hoverAmplitude": 3.0,
+      "hoverFrequency": 4.8,
+      "spawnWeight": 18,
+      "naturalScaleRatio": 0.88
+    },
+    {
+      "id": "05_clasico_hover_rosa_dorado",
+      "file": "svg/05_clasico_hover_rosa_dorado.svg",
+      "name": "Clásico retrofuturista Hover-Converted",
+      "group": "core",
+      "clipRef": "01:34",
+      "palette": [
+        "#f472b6",
+        "#090d16",
+        "#f59e0b"
+      ],
+      "speedMultiplier": 0.9,
+      "allowedLanes": [
+        "MID",
+        "NEAR"
+      ],
+      "hoverAmplitude": 7.0,
+      "hoverFrequency": 2.1,
+      "spawnWeight": 8,
+      "naturalScaleRatio": 1.05
+    },
+    {
+      "id": "06_descapotable_deportivo_rojo",
+      "file": "svg/06_descapotable_deportivo_rojo.svg",
+      "name": "Descapotable deportivo rojo con alerón",
+      "group": "extra",
+      "clipRef": "00:52",
+      "palette": [
+        "#dc2626",
+        "#1e293b",
+        "#22d3ee"
+      ],
+      "speedMultiplier": 1.35,
+      "allowedLanes": [
+        "MID",
+        "NEAR"
+      ],
+      "hoverAmplitude": 2.8,
+      "hoverFrequency": 4.0,
+      "spawnWeight": 10,
+      "naturalScaleRatio": 0.98
+    },
+    {
+      "id": "07_cupe_blanco_aerodinamico",
+      "file": "svg/07_cupe_blanco_aerodinamico.svg",
+      "name": "Cupé blanco aerodinámico",
+      "group": "extra",
+      "clipRef": "01:41",
+      "palette": [
+        "#e2e8f0",
+        "#0f172a",
+        "#38bdf8"
+      ],
+      "speedMultiplier": 1.2,
+      "allowedLanes": [
+        "FAR",
+        "MID",
+        "NEAR"
+      ],
+      "hoverAmplitude": 3.2,
+      "hoverFrequency": 2.9,
+      "spawnWeight": 14,
+      "naturalScaleRatio": 1.0
+    },
+    {
+      "id": "08_furgon_negro_angular",
+      "file": "svg/08_furgon_negro_angular.svg",
+      "name": "Furgón negro angular",
+      "group": "extra",
+      "clipRef": "01:41",
+      "palette": [
+        "#1e293b",
+        "#090d16",
+        "#22d3ee"
+      ],
+      "speedMultiplier": 0.72,
+      "allowedLanes": [
+        "FAR",
+        "MID"
+      ],
+      "hoverAmplitude": 5.5,
+      "hoverFrequency": 1.7,
+      "spawnWeight": 10,
+      "naturalScaleRatio": 1.18
+    },
+    {
+      "id": "09_scooter_futurista_blanco",
+      "file": "svg/09_scooter_futurista_blanco.svg",
+      "name": "Moto / scooter futurista blanca",
+      "group": "extra",
+      "clipRef": "01:44",
+      "palette": [
+        "#f8fafc",
+        "#ef4444",
+        "#22d3ee"
+      ],
+      "speedMultiplier": 1.55,
+      "allowedLanes": [
+        "MID",
+        "NEAR"
+      ],
+      "hoverAmplitude": 2.2,
+      "hoverFrequency": 5.6,
+      "spawnWeight": 12,
+      "naturalScaleRatio": 0.72
+    }
+  ]
+}

@@ -9,6 +9,7 @@ export interface LocomotiveRig {
   stackOffsets: readonly [THREE.Vector3, THREE.Vector3];
   setRailOpacity: (opacity: number) => void;
   setBoilerTier: (tier: 0 | 1 | 2 | 3) => void;
+  setCosmicContrast: (active: boolean) => void;
   update: (dt: number, speed: number, time?: number) => void;
 }
 
@@ -57,16 +58,16 @@ const GRAVITON_FIELD_FS = /* glsl */ `
 
 const TIER_FLUX_COLORS = [
   new THREE.Color(0xffb830).multiplyScalar(1.45),
-  new THREE.Color(0xfde047).multiplyScalar(1.6),
-  new THREE.Color(0xfb923c).multiplyScalar(1.8),
-  new THREE.Color(0xff4058).multiplyScalar(2.05),
+  new THREE.Color(0xfde047).multiplyScalar(1.55),
+  new THREE.Color(0xfb923c).multiplyScalar(1.6),
+  new THREE.Color(0xff4058).multiplyScalar(1.65),
 ];
 
 const TIER_JET_COLORS = [
   new THREE.Color(0xff9436).multiplyScalar(1.05),
-  new THREE.Color(0xfde047).multiplyScalar(1.15),
-  new THREE.Color(0xfb923c).multiplyScalar(1.28),
-  new THREE.Color(0xff4560).multiplyScalar(1.45),
+  new THREE.Color(0xfde047).multiplyScalar(1.1),
+  new THREE.Color(0xfb923c).multiplyScalar(1.15),
+  new THREE.Color(0xff4560).multiplyScalar(1.15),
 ];
 
 const PLASMA_BASE_COLOR = new THREE.Color(0x9d7bff).multiplyScalar(1.35);
@@ -612,6 +613,11 @@ export function createLocomotive(): LocomotiveRig {
       fluxCoreMat.color.copy(TIER_FLUX_COLORS[tier]);
       fluxSpriteMat.color.copy(TIER_FLUX_COLORS[tier]);
       hoverJetMat.color.copy(TIER_JET_COLORS[tier]);
+    },
+    setCosmicContrast(active: boolean) {
+      iron.emissive.setHex(active ? 0x162844 : 0x0e1a2e);
+      iron.emissiveIntensity = active ? 0.72 : 0.55;
+      brass.emissiveIntensity = active ? 0.5 : 0.35;
     },
     update(dt: number, speed: number, time = 0) {
       const spin = (speed * dt) / 0.78;

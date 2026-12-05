@@ -3,7 +3,7 @@ import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
 import { $, noise1, U, V3 } from '../core/math';
 import { PARAMS } from '../core/params';
-import { resize } from '../core/quality';
+import { resize, setComposerSamples } from '../core/quality';
 import { G, MODE } from '../core/state';
 import { vehicle } from '../models/interceptor';
 import { updateFxLight } from '../render/lights';
@@ -27,12 +27,14 @@ import {
   updateWakes,
   wakes,
 } from '../render/vfx';
-import { sky, starsMat, updateActiveLandscape } from '../render/world';
+import { sky, updateActiveLandscape } from '../render/world';
 import { _a, _b, updatePlayCamera } from '../sim/camera';
 import { car } from '../sim/drivetrain';
 import { updatePlaying } from '../sim/gameCycle';
+import { updateCafeArcade } from '../arcade/cafeArcadeController';
 import { drawOverlay, tickToast, updateHUD } from '../ui/hud';
 import { updateIntro, updateTitle } from '../ui/intro';
+import { updateShowcase } from '../ui/showcase';
 
 let last = 0;
 let fpsS = 60;
@@ -64,6 +66,20 @@ function step(dt: number): void {
     case MODE.PLAYING:
       fxDt = updatePlaying(dt);
       break;
+    case MODE.SHOWCASE:
+      updateShowcase(dt);
+      updateFxLight(fxDt);
+      glow.update(fxDt);
+      updateRain(dt, 0, PAL.cur.lamp);
+      AudioFX.ambience(0, 0);
+      return;
+    case MODE.ARCADE:
+      updateCafeArcade(dt);
+      updateFxLight(fxDt);
+      glow.update(fxDt);
+      updateRain(dt, 0, PAL.cur.lamp);
+      AudioFX.ambience(0, 0);
+      return;
     default:
       break;
   }
@@ -90,11 +106,13 @@ function step(dt: number): void {
     vehicle.root.scale.setScalar(1);
   }
 
+  const cosmic = G.mode === MODE.PLAYING && G.trainBonus.active;
+
   // Ambient storm
   G.stormT -= dt;
   if (G.stormT <= 0) {
     G.stormT = U.rand(7, 15);
-    if (PAL.cur.rain > 0.7 && G.mode !== MODE.INTRO) {
+    if (!cosmic && PAL.cur.rain > 0.7 && G.mode !== MODE.INTRO) {
       const x = U.rand(-160, 160);
       const z = U.rand(-460, -260);
       lightning.strike(
@@ -112,14 +130,8 @@ function step(dt: number): void {
   flares.update(fxDt);
   rifts.update(fxDt, G.t);
   updateWakes(fxDt);
-  updatePalette(dt);
+  updatePalette(dt, cosmic, cosmic ? U.clamp(G.trainBonus.overdrive / 4, 0, 1) : 0);
   updateActiveLandscape(fxDt, G.t);
-
-  const cosmic = G.mode === MODE.PLAYING && G.trainBonus.active;
-  if (cosmic) {
-    starsMat.opacity = 0.95;
-    if (scene.fog instanceof THREE.FogExp2) scene.fog.density = 0.0022;
-  }
 
   // Interceptor headlights illuminating rain
   rainLight.on = vehicle.root.visible;
@@ -146,10 +158,12 @@ function step(dt: number): void {
 
   const edge = 10;
   const slide = 1150 * dt;
-  if (mx <= edge && G.retOffset.x > 0) G.retOffset.x = Math.max(0, G.retOffset.x - slide);
-  else if (mx >= viewport.W - edge && G.retOffset.x < 0) G.retOffset.x = Math.min(0, G.retOffset.x + slide);
-  if (my <= edge && G.retOffset.y > 0) G.retOffset.y = Math.max(0, G.retOffset.y - slide);
-  else if (my >= viewport.H - edge && G.retOffset.y < 0) G.retOffset.y = Math.min(0, G.retOffset.y + slide);
+  if (G.inputMode !== 'touch') {
+    if (mx <= edge && G.retOffset.x > 0) G.retOffset.x = Math.max(0, G.retOffset.x - slide);
+    else if (mx >= viewport.W - edge && G.retOffset.x < 0) G.retOffset.x = Math.min(0, G.retOffset.x + slide);
+    if (my <= edge && G.retOffset.y > 0) G.retOffset.y = Math.max(0, G.retOffset.y - slide);
+    else if (my >= viewport.H - edge && G.retOffset.y < 0) G.retOffset.y = Math.min(0, G.retOffset.y + slide);
+  }
 
   G.retOffset.x = U.clamp(G.retOffset.x, -mx, viewport.W - mx);
   G.retOffset.y = U.clamp(G.retOffset.y, -my, viewport.H - my);
@@ -181,6 +195,8 @@ function step(dt: number): void {
   const targetX = paradoxActive ? delayX[lagIdx] : tx;
   const targetY = paradoxActive ? delayY[lagIdx] : ty;
   const k = 1 - Math.exp(-(paradoxActive ? 8.5 : 22) * dt);
+  G.retPrev.x = G.ret.x;
+  G.retPrev.y = G.ret.y;
   G.ret.x += (targetX - G.ret.x) * k;
   G.ret.y += (targetY - G.ret.y) * k;
   if (G.interference > 0) {
@@ -194,7 +210,7 @@ function step(dt: number): void {
 }
 
 function render(): void {
-  sky.position.copy(camera.position);
+  if (sky.visible) sky.position.copy(camera.position);
   const sc =
     (viewport.DPR * viewport.H) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)));
   glow.mat.uniforms.uScale.value = sc;
@@ -230,12 +246,16 @@ export function frame(ts: number): void {
   if (PARAMS.adaptive && G.mode === MODE.PLAYING) {
     perf.t += dt;
     perf.frames++;
-    if (perf.t > 2.5) {
+    if (perf.t > 1.5) {
       const fps = perf.frames / perf.t;
-      if (fps < 44 && viewport.dprScale > 0.6) {
-        viewport.dprScale = Math.max(0.6, viewport.dprScale - 0.15);
-        resize();
-      } else if (fps > 58 && viewport.dprScale < 1) {
+      if (fps < 48) {
+        if (composer.renderTarget1.samples > 0) {
+          setComposerSamples(0);
+        } else if (viewport.dprScale > 0.55) {
+          viewport.dprScale = Math.max(0.55, viewport.dprScale - 0.15);
+          resize();
+        }
+      } else if (fps > 57 && viewport.dprScale < 1) {
         viewport.dprScale = Math.min(1, viewport.dprScale + 0.1);
         resize();
       }
