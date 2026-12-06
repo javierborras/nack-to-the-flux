@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LORE_CONFIG, type EraConfig } from '../config/lore.config';
-import { $ } from './math';
+import { eventBus } from './eventBus';
 import { Store } from './store';
 
 export const MODE = {
@@ -312,22 +312,8 @@ export function resetTrainBonusState(b: TrainBonusState): void {
 }
 
 /** Centralized FSM transition handler. */
-export function setMode(m: GameMode, canvasEl: HTMLCanvasElement): void {
+export function setMode(m: GameMode): void {
+  const prev = G.mode;
   G.mode = m;
-  document.body.classList.toggle('cine', m === MODE.INTRO);
-  document.body.classList.toggle('showcase', m === MODE.SHOWCASE);
-  document.body.classList.toggle('arcade', m === MODE.ARCADE);
-  $('intro').classList.toggle('hidden', m !== MODE.INTRO);
-  $('hud').classList.toggle('dim', !(m === MODE.PLAYING || m === MODE.PAUSED));
-  $('jumpMeter').classList.toggle('dim', !(m === MODE.PLAYING || m === MODE.PAUSED));
-  const pm = document.getElementById('paperMeter');
-  if (pm) pm.classList.toggle('dim', !(m === MODE.PLAYING || m === MODE.PAUSED));
-  $('menu').classList.toggle('hidden', !(m === MODE.TITLE || m === MODE.OVER));
-  $('pause').classList.toggle('hidden', m !== MODE.PAUSED);
-  const sb = document.getElementById('showcaseBar');
-  if (sb) sb.classList.toggle('hidden', m !== MODE.SHOWCASE);
-  const ah = document.getElementById('arcadeHud');
-  if (ah) ah.classList.toggle('hidden', m !== MODE.ARCADE);
-  canvasEl.style.cursor = m === MODE.PLAYING ? 'none' : m === MODE.SHOWCASE ? 'grab' : 'default';
-  if (m !== MODE.PLAYING && m !== MODE.PAUSED) $('hint').classList.add('dim');
+  eventBus.emit('mode:changed', { prev, next: m });
 }

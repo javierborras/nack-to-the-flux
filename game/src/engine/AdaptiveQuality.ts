@@ -14,6 +14,8 @@ import {
 } from '../render/renderer';
 import { setRainCount } from '../render/vfx';
 
+const adaptivePerf = { t: 0, frames: 0 };
+
 export function resize(): void {
   const W = window.innerWidth;
   const H = window.innerHeight;
@@ -76,4 +78,26 @@ export function applyQuality(q: QualityPreset): void {
   viewport.maxDpr = hi ? 1.5 : lo ? 1 : 1.25;
   viewport.dprScale = 1;
   resize();
+}
+
+export function tickAdaptiveQuality(dt: number, active: boolean): void {
+  if (!PARAMS.adaptive || !active) return;
+  adaptivePerf.t += dt;
+  adaptivePerf.frames++;
+  if (adaptivePerf.t <= 1.5) return;
+
+  const fps = adaptivePerf.frames / adaptivePerf.t;
+  if (fps < 48) {
+    if (composer.renderTarget1.samples > 0) {
+      setComposerSamples(0);
+    } else if (viewport.dprScale > 0.55) {
+      viewport.dprScale = Math.max(0.55, viewport.dprScale - 0.15);
+      resize();
+    }
+  } else if (fps > 57 && viewport.dprScale < 1) {
+    viewport.dprScale = Math.min(1, viewport.dprScale + 0.1);
+    resize();
+  }
+  adaptivePerf.t = 0;
+  adaptivePerf.frames = 0;
 }

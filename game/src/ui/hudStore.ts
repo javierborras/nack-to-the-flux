@@ -1,4 +1,4 @@
-import { $ } from '../core/math';
+import { $ } from './dom';
 
 export const domCache = new Map<string, string>();
 

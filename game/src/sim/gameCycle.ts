@@ -1,32 +1,22 @@
-import * as THREE from 'three';
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
-import { $, U } from '../core/math';
+import { eventBus } from '../core/eventBus';
+import { U } from '../core/math';
 import { ERAS, G, MODE, resetTrainBonusState, setMode } from '../core/state';
 import { Store } from '../core/store';
 import { vehicle } from '../models/interceptor';
 import { setEraVisuals } from '../render/palette';
-import { CAM_BASE, camera, camLook, canvas, LOOK_BASE, viewport } from '../render/renderer';
-import { renderMenu, showToast, updateHUD } from '../ui/hud';
+import { CAM_BASE, camera, camLook, LOOK_BASE, viewport } from '../render/renderer';
+import { $ } from '../ui/dom';
 import { fmt } from '../ui/hudStore';
 import { panOf } from './camera';
 import { car } from './drivetrain';
-import {
-  clearWorldFx,
-  eraJump,
-  removePowerup,
-  spawnCar,
-  spawnNewspaper,
-  spawnNextHazard,
-  startTrainBonus,
-  updateAlmanacs,
-  updateCar,
-  updateDrones,
-  updateInverters,
-  updateNewspapers,
-  updateTrainBonus,
-} from './interceptor';
 import { updateLock } from './lock';
+import { spawnNewspaper, updateNewspapers, updatePowerups } from './systems/CollectibleSystem';
+import { startTrainBonus, updateTrainBonus } from './systems/CosmicTrainSystem';
+import { spawnNextHazard, updateHazards } from './systems/HazardSystem';
+import { eraJump, spawnCar, updateCar } from './systems/InterceptorSystem';
+import { clearWorldFx } from './worldCleanup';
 
 export function startGame(eraIdx = G.homeEra): void {
   AudioFX.init();
@@ -86,18 +76,18 @@ export function startGame(eraIdx = G.homeEra): void {
   G.retOffset.y = 0;
   G.retJumpFx.t = 0;
   $('hint').classList.remove('dim');
-  setMode(MODE.PLAYING, canvas);
-  updateHUD();
+  setMode(MODE.PLAYING);
+  eventBus.emit('hud:dirty', undefined);
   const e = ERAS[eraIdx];
-  showToast(
-    e.year,
-    fmt(LORE_CONFIG.toasts.chaseStartedTitle, { place: e.place, title: e.title }),
-    LORE_CONFIG.toasts.chaseStartedSub
-  );
+  eventBus.emit('toast:show', {
+    year: e.year,
+    title: fmt(LORE_CONFIG.toasts.chaseStartedTitle, { place: e.place, title: e.title }),
+    sub: LORE_CONFIG.toasts.chaseStartedSub,
+  });
 }
 
 export function endGame(): void {
-  setMode(MODE.OVER, canvas);
+  setMode(MODE.OVER);
   AudioFX.engine({ active: false });
   AudioFX.setBonusMusic(false);
   AudioFX.gameOver();
@@ -105,20 +95,20 @@ export function endGame(): void {
     G.best = G.score;
     Store.set('best', G.best);
   }
-  renderMenu('over');
+  eventBus.emit('menu:render', { kind: 'over' });
 }
 
 export function pauseGame(): void {
   if (G.mode !== MODE.PLAYING) return;
   G.touchActive = false;
-  setMode(MODE.PAUSED, canvas);
+  setMode(MODE.PAUSED);
   AudioFX.engine({ active: false });
   AudioFX.setBonusMusic(false);
 }
 
 export function resumeGame(): void {
   if (G.mode === MODE.PAUSED) {
-    setMode(MODE.PLAYING, canvas);
+    setMode(MODE.PLAYING);
     if (G.trainBonus.active) {
       const intensity = Math.min(6, G.trainBonus.overdrive + G.trainBonus.phase - 1);
       AudioFX.setBonusMusic(true, intensity);
@@ -200,29 +190,9 @@ export function updatePlaying(rawDt: number): number {
   }
 
   updateCar(dt, ts);
-  updateDrones(dt, ts);
-  updateInverters(dt, ts);
-  updateAlmanacs(dt, ts);
+  updateHazards(dt, ts);
   updateNewspapers(dt, ts);
-  for (let i = G.powerups.length - 1; i >= 0; i--) {
-    const p = G.powerups[i];
-    p.life -= dt;
-    p.phase += dt * 2;
-    if (p.life <= 0) {
-      removePowerup(p);
-      continue;
-    }
-    p.mesh.position.set(p.pos.x, p.pos.y + Math.sin(p.phase) * 0.25, p.pos.z);
-    p.mesh.rotation.y += dt * 1.6;
-    p.mesh.rotation.x = 0.35;
-    if (p.mesh.userData.discs) {
-      const discs = p.mesh.userData.discs as THREE.Mesh[];
-      const pulse = 0.9 + Math.sin(G.t * 14 + p.phase) * 0.14;
-      for (let d = 0; d < discs.length; d++) discs[d].scale.set(pulse, 1, pulse);
-    }
-    const blink = p.life < 2 ? (Math.sin(p.life * 20) > 0 ? 1 : 0.4) : 1;
-    p.mesh.scale.setScalar(blink);
-  }
+  updatePowerups(dt);
   updateLock(rawDt);
 
   const c = car;

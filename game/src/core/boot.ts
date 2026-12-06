@@ -1,17 +1,21 @@
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
-import { $ } from '../core/math';
 import { PARAMS } from '../core/params';
-import { applyQuality } from '../core/quality';
 import { G, MODE, setMode } from '../core/state';
+import { applyQuality } from '../engine/AdaptiveQuality';
+import { startLoop } from '../engine/GameLoop';
+import { bindInput } from '../engine/InputRouter';
 import { setEraVisuals } from '../render/palette';
 import { bloomPass, canvas } from '../render/renderer';
-import { bindInput } from '../sim/input';
+import { registerAllScenes } from '../scenes';
+import { initCosmicTrainSystem } from '../sim/systems/CosmicTrainSystem';
+import { $ } from '../ui/dom';
 import { setupGUI } from '../ui/gui';
-import { renderLogbook, updateHUD } from '../ui/hud';
+import { initHudSubscribers, renderLogbook, updateHUD } from '../ui/hud';
 import { hydrateUI } from '../ui/hydrate';
 import { startIntro } from '../ui/intro';
-import { startLoop } from './loop';
+import { initModeView } from '../ui/modeView';
+import { bindUIControls } from '../ui/uiBindings';
 
 export function beginFromBoot(): void {
   if (!G.bootReady) return;
@@ -24,6 +28,10 @@ export function beginFromBoot(): void {
 
 export function init(): void {
   hydrateUI();
+  initModeView(canvas);
+  initHudSubscribers();
+  initCosmicTrainSystem();
+  registerAllScenes(beginFromBoot);
   AudioFX.refreshIcon();
   setEraVisuals(G.homeEra, true);
   applyQuality(PARAMS.quality);
@@ -31,8 +39,9 @@ export function init(): void {
   setupGUI();
   renderLogbook();
   updateHUD();
-  setMode(MODE.BOOT, canvas);
-  bindInput(beginFromBoot);
+  setMode(MODE.BOOT);
+  bindUIControls();
+  bindInput();
   startLoop();
   G.bootReady = true;
   $('bootMsg').textContent = LORE_CONFIG.bootScreen.readyMsg;

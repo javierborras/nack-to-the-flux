@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { type EraConfig } from '../config/lore.config';
+import type { ILandscapeModule } from '../core/contracts';
 import { U } from '../core/math';
 import { BASE_ERA } from '../core/state';
 import { createHillValley1985Landscape } from './landscapes/hillValley1985';
 import { createHillValley2015Landscape } from './landscapes/hillValley2015';
-import { createWestern1885Landscape, type EraLandscape } from './landscapes/western1885';
+import { createWestern1885Landscape } from './landscapes/western1885';
 import { renderer, scene } from './renderer';
 import { BACKDROPS, TEX } from './textures';
 
@@ -307,16 +308,21 @@ export const aviationMat = new THREE.MeshBasicMaterial({
   cityLandscape.add(bm, av);
 }
 
-// Era-specific 3D landscapes built lazily on first visit and cached
-const landscapeFactories: Partial<Record<EraConfig['landmarkType'], () => EraLandscape>> = {
+// Era-specific 3D landscapes built lazily on first visit and cached (OCP registry)
+const landscapeFactories: Partial<Record<string, () => ILandscapeModule>> = {
   canyon_viaduct: createWestern1885Landscape,
   commercial_plaza: createHillValley1985Landscape,
   elevated_neon: createHillValley2015Landscape,
 };
 
-const eraLandscapes: Partial<Record<EraConfig['landmarkType'], EraLandscape>> = {};
+const eraLandscapes: Partial<Record<string, ILandscapeModule>> = {};
 
-let activeLandscape: EraLandscape | null = null;
+let activeLandscape: ILandscapeModule | null = null;
+
+/** Registers a custom landscape factory for an era landmarkType (Open/Closed). */
+export function registerLandscape(landmarkType: string, factory: () => ILandscapeModule): void {
+  landscapeFactories[landmarkType] = factory;
+}
 
 export function setActiveLandscape(landmarkType: EraConfig['landmarkType']): void {
   let matched = eraLandscapes[landmarkType] ?? null;

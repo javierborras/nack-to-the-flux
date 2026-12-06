@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
-import { $, noise1, U, V3 } from '../core/math';
+import { noise1, U, V3 } from '../core/math';
 import { PARAMS } from '../core/params';
 import { G, MODE, setMode } from '../core/state';
 import { vehicle } from '../models/interceptor';
@@ -11,7 +11,8 @@ import { setEraVisuals } from '../render/palette';
 import { bloomPass, camera, camLook, canvas, filmPass, renderer, scene, viewport } from '../render/renderer';
 import { backdrop, type EnvPaletteColors, rebuildEnv, sky, world } from '../render/world';
 import { car } from '../sim/drivetrain';
-import { clearWorldFx } from '../sim/interceptor';
+import { clearWorldFx } from '../sim/worldCleanup';
+import { $ } from '../ui/dom';
 import { renderMenu } from '../ui/hud';
 import { setText } from '../ui/hudStore';
 import { createCafe80sScene, type Cafe80sScene } from './cafe80sScene';
@@ -389,7 +390,7 @@ export function enterCafeArcade(): void {
   camera.fov = 50;
   camera.updateProjectionMatrix();
 
-  setMode(MODE.ARCADE, canvas);
+  setMode(MODE.ARCADE);
   setSubState('WALK');
   preloadWildGunmanSounds();
 }
@@ -431,7 +432,7 @@ export function exitCafeArcade(): void {
 
   setEraVisuals(G.era, true);
   renderMenu('title');
-  setMode(MODE.TITLE, canvas);
+  setMode(MODE.TITLE);
   camera.fov = 44;
   camera.updateProjectionMatrix();
 }

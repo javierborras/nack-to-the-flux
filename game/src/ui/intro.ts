@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
-import { $, noise1, U, V3 } from '../core/math';
+import { noise1, U, V3 } from '../core/math';
 import { PARAMS } from '../core/params';
 import { G, MODE, setMode } from '../core/state';
 import { vehicle } from '../models/interceptor';
 import { loco } from '../models/locomotive';
 import { setEraVisuals } from '../render/palette';
-import { camera, camLook, canvas, viewport } from '../render/renderer';
+import { camera, camLook, viewport } from '../render/renderer';
 import { burstAt, flares, lightning } from '../render/vfx';
 import { _a, _b, _c, _o, addTrauma, camTmp, flash, lookTmp } from '../sim/camera';
 import { car } from '../sim/drivetrain';
-import { clearWorldFx, dischargeFx } from '../sim/interceptor';
+import { dischargeFx } from '../sim/systems/InterceptorSystem';
+import { clearWorldFx } from '../sim/worldCleanup';
+import { $ } from './dom';
 import { renderMenu } from './hud';
 
 export const INTRO_ACTS = LORE_CONFIG.introActs;
@@ -48,7 +50,7 @@ export function startIntro(): void {
   G.intro.charge = 0;
   car.active = false;
   vehicle.root.visible = true;
-  setMode(MODE.INTRO, canvas);
+  setMode(MODE.INTRO);
 }
 
 export function endIntro(): void {
@@ -59,7 +61,7 @@ export function endIntro(): void {
   setEraVisuals(G.homeEra, true);
   G.era = G.homeEra;
   renderMenu('title');
-  setMode(MODE.TITLE, canvas);
+  setMode(MODE.TITLE);
   camera.fov = 44;
   camera.updateProjectionMatrix();
 }

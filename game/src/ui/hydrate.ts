@@ -1,6 +1,6 @@
 import { LORE_CONFIG } from '../config/lore.config';
-import { $ } from '../core/math';
 import { G } from '../core/state';
+import { $ } from './dom';
 
 /** Syncs the on-screen hint text to the active input mode (pointer vs touch trackpad). */
 export function syncInputHint(): void {

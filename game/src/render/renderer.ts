@@ -5,8 +5,9 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { LORE_CONFIG } from '../config/lore.config';
-import { $, V3 } from '../core/math';
+import { V3 } from '../core/math';
 import { PARAMS } from '../core/params';
+import { $ } from '../ui/dom';
 
 export const canvas = $('gl') as HTMLCanvasElement;
 export const fx = $('hudfx') as HTMLCanvasElement;

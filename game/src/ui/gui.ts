@@ -1,8 +1,8 @@
 import GUI from 'lil-gui';
 import { LORE_CONFIG } from '../config/lore.config';
 import { PARAMS, type HolomaxMode, type QualityPreset } from '../core/params';
-import { applyQuality } from '../core/quality';
 import { Store } from '../core/store';
+import { applyQuality } from '../engine/AdaptiveQuality';
 import { bloomPass, filmPass, renderer } from '../render/renderer';
 
 export function setupGUI(): void {
