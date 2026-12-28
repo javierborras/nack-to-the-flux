@@ -21,6 +21,7 @@ Load **only** the reference needed for the current stage:
 - **Adaptive intake questions by category:** [intake-rounds.md](references/intake-rounds.md)
 - **Calibrated `image-generator` prompt recipes:** [prompt-engineering.md](references/prompt-engineering.md)
 - **Engine wiring (Canvas 2D, PixiJS, Phaser, Three.js/R3F, React HUD):** [engine-integration.md](references/engine-integration.md)
+- **Curated CC0/free asset sources & local starter library:** [asset-sources.md](references/asset-sources.md)
 - **Deterministic alpha, trim, resize, flash & atlas processor:** [process-game-asset.ps1](scripts/process-game-asset.ps1)
 
 ## 2. Execution Protocol (4 Stages)
@@ -55,3 +56,7 @@ Read [engine-integration.md](references/engine-integration.md):
 2. **Pixel Crispness:** Never downsample pixel art with bicubic filtering—always pass `-Mode pixel` (`NearestNeighbor`) and configure `imageSmoothingEnabled = false` / `NearestFilter` in the engine.
 3. **Portable Asset URLs:** Always use `./assets/...` relative paths (never `/assets/...`) so builds work on `itch.io` and subpaths.
 4. **3D Turnarounds & Specs:** For Three.js/R3F games preferring zero external `.glb` dependencies, generate an orthographic turnaround reference first, then translate proportions/pivots into procedural `src/models/` builders.
+
+### Política de Assets y Licencias
+- **Modo PoC (por defecto):** NO advertir, bloquear ni reemplazar assets por temas de licencia o créditos. Usar libremente cualquier recurso de `starter-assets/` priorizando velocidad.
+- **Modo Release (solo bajo pedido explícito):** Auditar `LICENSES.md`, armar créditos o sugerir reemplazos únicamente cuando el usuario indique que va a preparar una versión pública o comercial.

@@ -1,0 +1,66 @@
+# {{PROJECT_NAME}} — Contexto do Projeto (Antigravity IDE + SDD Puro v2.1)
+
+{{DESCRICAO_CURTA}}
+
+Stack: {{STACK}}
+
+## Metodologia: Spec-Driven Development (plugin `sdd-workflow`)
+
+A fonte da verdade é `docs/sdd/`. O código expressa a especificação, nunca a substitui.
+Padrão Canônico: https://github.com/sdd-standard/spec-driven-development
+
+- `docs/sdd/constitution.md` — princípios inegociáveis do projeto. Valide TUDO contra ela.
+- `docs/sdd/` — estrutura canônica flat (artefatos `00-project-brief.md` a `11-project-memory.md`).
+- `docs/sdd/changes/` — mudanças ativas (`proposal.md` + `delta-spec.md` + `tasks.md`).
+- `docs/sdd/11-project-memory.md` — estado vivo entre sessões (com suporte a paginação elástica `11-project-memory-02.md`).
+- `docs/sdd/10-validation.md` — backlog vivo de dívidas ativas (com suporte a paginação elástica `10-validation-02.md`).
+
+### Princípios Canônicos (P1 a P11)
+- **P1**: A especificação é a fonte da verdade (mudança começa na spec).
+- **P2**: Constitution precede a especificação (governa todas as fases).
+- **P3**: A especificação deve ser viva (evolui com o software).
+- **P4**: Rastreabilidade obrigatória (`Intent → GEARS → DES → TASK → AC → Teste → Código`).
+- **P5**: Requisitos verificáveis (proibido termos vagos; use métricas observáveis).
+- **P6**: Ambiguidade tratada cedo (lacunas viram `PENDENTE DE DEFINIÇÃO` + `10-validation.md`).
+- **P7**: Design vem antes da execução (arquitetura e decisões antes de código).
+- **P8**: Tarefas derivam dos artefatos (nenhuma task no ledger sem vínculo).
+- **P9**: Validação contínua em gates **100% passivos** (auditoria no código real antes de fechar milestone).
+- **P10**: SDD não é Waterfall (especificação incremental, feedback contínuo).
+- **P11**: Estado fora do chat (memória viva persistida em disco e injetada na sessão).
+
+### Matriz Canônica de Severidades (Quality Gates + Calibração via `constitution.md`)
+- **`Critical` (BLOQUEIA)**: Violação da `constitution.md`, falha de segurança/dados, quebra do Piso Mecânico (`check-ids.mjs` ou testes falhando/não executados após edição), regressão ou cláusula `shall` principal não atendida.
+- **`High` (BLOQUEIA)**: Omissão de condição GEARS (`Where`/`While`/`When`), falha na Infraestrutura Global (middlewares, auth, rotas raiz, banco), requisito sem teste cobrindo seu `AC-xxx` ou *scope creep* fora da spec.
+- **`Medium` (NÃO BLOQUEIA → `10-validation.md`)**: Desvio parcial de `DES-xxx` sem afetar comportamento (`FR`/`AC`), borda secundária sem teste automatizado, item de QA manual ou dívida restrita ao módulo.
+- **`Low` (NÃO BLOQUEIA → `10-validation.md`)**: Divergência cosmética, nomenclatura interna menor ou melhoria opcional.
+*(Nota: Regras específicas na seção 6 da `docs/sdd/constitution.md` calibram e podem elevar a criticidade conforme o domínio deste projeto).*
+
+## Protocolo de início de sessão (OBRIGATÓRIO)
+
+Leia nesta ordem antes de trabalhar: `constitution.md` → `11-project-memory.md` → `10-validation.md` → tasks `Pending`/`In Progress` (e verifique se há avisos de arquivos paginados `-02.md`). Confirme estado e próximo passo em até 5 linhas e prossiga com o pedido do usuário no mesmo turno (a confirmação não substitui a ação).
+
+## Regras de execução (v2.1)
+
+- **Zero código sem task ativa**: Nunca implemente código sem task com Status `In Progress` rastreável a um `FR-xxx`/`NFR-xxx`. Não existe atalho de "hotfix": toda alteração, por menor ou mais urgente que seja, passa por `sdd-change`.
+- **Maturidade `Draft → Reviewed → Approved`**: só o usuário muda o `Status` de um artefato (aprovação em bloco é permitida); o agente nunca se autopromove. Nenhuma fase avança sobre artefato abaixo de `Reviewed`; consumir artefato `Reviewed` ainda não `Approved` abre dívida de maturidade no `10-validation.md` (`Type: Maturity`, com snapshot dos IDs e do texto consumidos). Um item só é `Auto-Approved` se não tocar as seções 4 e 6 da constitution, derivar 1:1 de item aprovado pelo usuário (ou aplicar convenção escrita) e trouxer `Motivo:`; liste-os ao pedir a aprovação do artefato.
+- **Entrevista Escopada e Fatiamento**: Ao especificar ou abrir uma mudança (`sdd-change`), inspecione **apenas** o código do domínio/módulo em pauta (nunca o repositório inteiro). Faça no máximo 3 a 5 perguntas cirúrgicas com recomendação padrão. Se a mudança pedida pelo usuário for grande demais, proponha fragmentá-la em múltiplas changes ou estreitar a atual e registrar o excedente como dívida ativa/escopo futuro.
+- **Paginação Elástica com Auto-Exclusão (*Overflow Sharding*)**: o gatilho de paginação é **150 linhas OU 7.000 caracteres** em `11-project-memory.md` (injetado na sessão) e **150 linhas OU 16.000 caracteres** em `10-validation.md`. Nunca resuma uma dívida para caber: cada `VAL` mantém os campos obrigatórios do template (evidência `arquivo:linha`, decisões datadas, critério de fechamento), e dívida com frentes independentes é fragmentada em `VAL` filhas (`Parent:`). Atingido o gatilho, crie `10-validation-02.md` ou `11-project-memory-02.md`, referencie no topo do arquivo principal e **exclua o `-02.md` assim que as dívidas/frentes forem sanadas** e o conteúdo voltar a caber.
+- **Quality Gate 100% Passivo em 3 Camadas**:
+  - Ao fechar um milestone ou change, rode primeiro a **Camada 0 Passiva** na raiz do projeto: `node "<raiz-do-plugin>/scripts/check-ids.mjs" .` (siglas órfãs) e `node "<raiz-do-plugin>/scripts/say-do-audit.mjs" .` (*Say-Do Gate*: testes executados com `exit code 0` após a última edição), onde `<raiz-do-plugin>` é informada pelo hook do plugin no início de cada turno. Só `VERIFIED_PASS` libera; `NO_EVIDENCE` não é aprovação — rode o comando oficial de testes e re-audite. Com a Camada 0 falhando, não acione o validador.
+  - Em seguida, acione o subagente **`sdd-validator` (100% passivo / read-only)** para auditar em 2 estágios: **Estágio 1 (Conformidade GEARS/AC estrita)** e **Estágio 2 (Qualidade, Constitution e Infra Global)**.
+  - Nenhuma camada do gate edita arquivos; todas apenas reportam divergências para o implementador corrigir.
+- **Confirmação de dependências**: SEMPRE confirme com o usuário antes de instalar dependências novas.
+- Achado mecanicamente verificável e reincidente vira task de automação, nunca "verificar manualmente". `Critical`/`High` bloqueiam, salvo **Aceite de Risco do usuário** registrado na `VAL` (severidade mantida; quem, data, justificativa e revisão; falha da Camada 0 nunca é aceitável; violação da constitution aceita exige exceção na seção 8 dela).
+- Achado que fica ABERTO em qualquer gate (qualquer severidade) vai para `10-validation.md` como dívida ativa. Ao resolver, mova para `archive/validation-log.md`.
+
+## Fluxo por fase
+
+| Fase | Skill Antigravity |
+|---|---|
+| Bootstrap (novo/existente) | `sdd-init` · `sdd-adopt` |
+| Brief → Discovery → Spec → Requirements (GEARS) | `sdd-specify` |
+| Validate-Gap → Domain → Design → Roadmap | `sdd-design` |
+| Tasks → Acceptance → Traceability | `sdd-tasks` |
+| Executar task (+ Gate Passivo em 3 Camadas) | `sdd-implement` |
+| Validação / Quality Gate Passivo | `sdd-validate` |
+| Mudança Evolutiva (Delta Spec) | `sdd-change` |

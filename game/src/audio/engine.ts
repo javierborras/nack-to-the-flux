@@ -1,4 +1,4 @@
-import { $, U } from '../core/math';
+import { U } from '../core/math';
 import { THRESHOLD } from '../core/params';
 import { Store } from '../core/store';
 
@@ -57,6 +57,7 @@ export const AudioFX = (() => {
   let bonusNextTime = 0;
   let bonusStep = 0;
   let bonusIntensity = 0;
+  let bgSuspended = false;
 
   // 4-bar 80s space-adventure synthwave loop (Dm -> Bb -> F -> C)
   const CHORD_BASS = [73.42, 58.27, 87.31, 65.41] as const; // D2, Bb1, F2, C2
@@ -81,8 +82,22 @@ export const AudioFX = (() => {
   ] as const;
 
   const ui = (): void => {
-    const icon = $('muteIcon');
+    const icon = document.getElementById('muteIcon');
     if (icon) icon.innerHTML = muted ? ICON_MUTE : ICON_SOUND;
+    const homeIcon = document.getElementById('homeMuteIcon');
+    if (homeIcon) homeIcon.innerHTML = muted ? ICON_MUTE : ICON_SOUND;
+    const homeLabel = document.getElementById('homeMuteLabel');
+    if (homeLabel) homeLabel.textContent = muted ? 'Silenciado' : 'Audio';
+    const muteBtn = document.getElementById('muteBtn');
+    if (muteBtn) {
+      muteBtn.classList.toggle('is-muted', muted);
+      muteBtn.setAttribute('aria-pressed', String(muted));
+    }
+    const homeBtn = document.getElementById('homeMuteBtn');
+    if (homeBtn) {
+      homeBtn.classList.toggle('is-muted', muted);
+      homeBtn.setAttribute('aria-pressed', String(muted));
+    }
   };
   ui();
 
@@ -210,8 +225,51 @@ export const AudioFX = (() => {
       buildEngine();
       buildAmbience();
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (!document.hidden && !bgSuspended && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
   }
+
+  function suspendForBackground(): void {
+    bgSuspended = true;
+    if (!ctx) return;
+    if (master) {
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(0, ctx.currentTime);
+    }
+    if (ctx.state === 'running') {
+      ctx.suspend().catch(() => {});
+    }
+  }
+
+  function resumeFromBackground(): void {
+    if (document.hidden) return;
+    bgSuspended = false;
+    if (!ctx) return;
+    if (master) {
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setTargetAtTime(muted ? 0 : 0.9, T(), 0.03);
+    }
+    if (bonusTimer !== null) {
+      bonusNextTime = ctx.currentTime + 0.05;
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) suspendForBackground();
+    else resumeFromBackground();
+  });
+  window.addEventListener('pagehide', suspendForBackground);
+  window.addEventListener('pageshow', () => {
+    if (!document.hidden) resumeFromBackground();
+  });
+  document.addEventListener('freeze', suspendForBackground);
+  document.addEventListener('resume', () => {
+    if (!document.hidden) resumeFromBackground();
+  });
 
   function engine(s: EngineTelemetryInput): void {
     if (!ctx || !E) return;
@@ -393,7 +451,7 @@ export const AudioFX = (() => {
   }
 
   function tickBonusMusic(): void {
-    if (!ctx || bonusTimer === null) return;
+    if (!ctx || bonusTimer === null || bgSuspended || document.hidden || ctx.state !== 'running') return;
     const bpm = 136 + Math.min(bonusIntensity, 6) * 5;
     const secPer16th = 60 / bpm / 4;
     while (bonusNextTime < ctx.currentTime + 0.1) {
@@ -449,6 +507,8 @@ export const AudioFX = (() => {
     engine,
     ambience,
     setBonusMusic,
+    suspendForBackground,
+    resumeFromBackground,
     refreshIcon: ui,
     get ready(): boolean {
       return !!ctx && ctx.state === 'running';
@@ -466,7 +526,9 @@ export const AudioFX = (() => {
       muted = !muted;
       Store.set('muted', muted);
       ui();
-      if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.9, T(), 0.04);
+      if (master && ctx && !bgSuspended && !document.hidden) {
+        master.gain.setTargetAtTime(muted ? 0 : 0.9, T(), 0.04);
+      }
     },
     spawn: (p: number): void => {
       tone(180, 520, 0.35, 'sawtooth', 0.05, 0, 0.4, p);

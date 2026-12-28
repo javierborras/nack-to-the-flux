@@ -5,8 +5,9 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { LORE_CONFIG } from '../config/lore.config';
-import { $, V3 } from '../core/math';
+import { V3 } from '../core/math';
 import { PARAMS } from '../core/params';
+import { $ } from '../ui/dom';
 
 export const canvas = $('gl') as HTMLCanvasElement;
 export const fx = $('hudfx') as HTMLCanvasElement;
@@ -106,7 +107,7 @@ export const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(viewport.W, viewport.H),
   PARAMS.bloom,
   0.55,
-  0.86
+  0.98
 );
 export const filmPass = new ShaderPass(FilmShader);
 composer.addPass(new RenderPass(scene, camera));

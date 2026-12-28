@@ -27,6 +27,11 @@ Run these checks before merging changes:
    npm run typecheck; if ($LASTEXITCODE -eq 0) { npm run build }
    ```
 
+   Online session and score sync tests (no API or browser needed):
+   ```powershell
+   npm test
+   ```
+
 2. **Lore Leak & Invariant Check (PowerShell):**
    ```powershell
    $files = @(Get-ChildItem -Path src -Recurse -File -Include *.ts) + @(Get-Item index.html)

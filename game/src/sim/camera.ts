@@ -8,7 +8,7 @@ import { car } from './drivetrain';
 export function getCorridorHalfWidth(y: number, margin = 0): number {
   const lt = ERAS[G.era]?.landmarkType;
   let half: number;
-  if (lt === 'commercial_plaza' || lt === 'elevated_neon') {
+  if (lt === 'commercial_plaza' || lt === 'dystopian_casino' || lt === 'elevated_neon') {
     half = U.lerp(11.0, 13.5, U.clamp((y - 9.5) / 2, 0, 1));
     return Math.max(5, half - margin);
   }

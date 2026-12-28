@@ -1,8 +1,12 @@
 # Three.js Setup, React Three Fiber (R3F) & Lifecycle Cleanup Reference
 
-## 1. Vanilla Three.js Renderer Setup
+For modern `WebGPURenderer` async setup, TSL, and `RenderPipeline` (post-r183), see [webgpu-tsl-and-pipeline.md](webgpu-tsl-and-pipeline.md).
+
+## 1. Vanilla Three.js WebGL2 Renderer Setup
 
 ```ts
+import * as THREE from 'three';
+
 const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
   antialias: !useHdrComposer, // MSAA lives on the HalfFloat WebGLRenderTarget when composer is active
@@ -24,32 +28,96 @@ When `@react-three/fiber` is in `package.json`:
 - **Pre-allocated Scratch Objects:** Declare `const _v = new THREE.Vector3()` outside components; never `new THREE.Vector3()` inside `useFrame`.
 - **Instancing:** Use `<instancedMesh>` with pre-allocated `Object3D` scratch helper (`_dummy.updateMatrix(); mesh.setMatrixAt(i, _dummy.matrix); mesh.instanceMatrix.needsUpdate = true;`).
 
-## 3. Centralized GLTF + DRACO Loader with Real Progress
+## 3. Centralized GLTF + DRACO + KTX2 + Meshopt Loader
 
-Centralize asset loading so `BOOT` / `PRELOAD` displays actual load progress before transitioning to `PLAYING`, and share `DRACOLoader` across loads:
+Always use the official `three/addons/...` import specifier (never legacy `three/examples/jsm/...`). Share decoders across loads so `BOOT` / `PRELOAD` reports real progress and GPU-compressed textures stay compact in VRAM:
 
 ```ts
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import type * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-export function createGltfLoader(dracoDecoderPath = './draco/'): {
+export function createGltfLoader(
+  renderer: THREE.WebGLRenderer,
+  options: { dracoPath?: string; basisPath?: string } = {}
+): {
   loader: GLTFLoader;
   dispose: () => void;
 } {
   const draco = new DRACOLoader();
-  draco.setDecoderPath(dracoDecoderPath);
+  draco.setDecoderPath(options.dracoPath ?? './draco/');
+
+  const ktx2 = new KTX2Loader();
+  ktx2.setTranscoderPath(options.basisPath ?? './basis/');
+  ktx2.detectSupport(renderer);
+
   const loader = new GLTFLoader();
   loader.setDRACOLoader(draco);
+  loader.setKTX2Loader(ktx2);
+  loader.setMeshoptDecoder(MeshoptDecoder);
+
   return {
     loader,
-    dispose: () => draco.dispose(),
+    dispose: () => {
+      draco.dispose();
+      ktx2.dispose();
+    },
   };
 }
 ```
 
-## 4. Complete Deterministic GPU Disposal (`disposeScene`)
+## 4. Quick Neutral IBL (`RoomEnvironment`)
 
-Calling `renderer.dispose()` alone leaks geometries, materials, and `CanvasTexture`s. Traverse the scene and free all GPU allocations on unmount or scene swap:
+For instant physically accurate PBR reflections in look-dev scenes, viewers, or configurators without authoring a custom sky rig:
+
+```ts
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+scene.environment = envRT.texture;
+// Dispose envRT and pmrem in engine.destroy()
+```
+
+## 5. Rendering On Demand (3D Viewers, Configurators & Editors)
+
+When building static technical viewers, CAD previews, or configurators (not continuous 60 FPS games), avoid burning GPU/battery on identical frames. Render only when controls, resize, or asset loads request a frame:
+
+```ts
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+let renderRequested = false;
+
+function render(): void {
+  renderRequested = false;
+  if (controls.update()) {
+    requestRenderIfNotRequested(); // Keep ticking until damping settles
+  }
+  renderer.render(scene, camera);
+}
+
+export function requestRenderIfNotRequested(): void {
+  if (!renderRequested) {
+    renderRequested = true;
+    requestAnimationFrame(render);
+  }
+}
+
+controls.addEventListener('change', requestRenderIfNotRequested);
+window.addEventListener('resize', requestRenderIfNotRequested);
+requestRenderIfNotRequested();
+```
+
+## 6. Complete Deterministic GPU Disposal (`disposeScene`)
+
+Calling `renderer.dispose()` alone leaks geometries, materials, and `CanvasTexture`s. Traverse the scene graph and free all GPU allocations on unmount or scene swap:
 
 ```ts
 const TEXTURE_SLOTS = [
@@ -72,6 +140,9 @@ export function disposeObject3D(root: THREE.Object3D): void {
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (mesh.geometry) mesh.geometry.dispose();
+    if ((obj as THREE.BatchedMesh).isBatchedMesh) {
+      (obj as THREE.BatchedMesh).dispose();
+    }
     if (mesh.material) {
       if (Array.isArray(mesh.material)) {
         for (let i = 0; i < mesh.material.length; i++) disposeMaterial(mesh.material[i]);
@@ -83,4 +154,4 @@ export function disposeObject3D(root: THREE.Object3D): void {
 }
 ```
 
-Also dispose `composer.dispose()`, `renderTarget.dispose()`, `pmremGenerator.dispose()`, `envRenderTarget?.dispose()`, and call `renderer.dispose()` inside `engine.destroy()`.
+Also dispose `renderPipeline` (or `composer.dispose()`), `renderTarget.dispose()`, `pmrem.dispose()`, `envRT?.dispose()`, `dracoLoader.dispose()`, `ktx2Loader.dispose()`, and call `renderer.dispose()` inside `engine.destroy()`.

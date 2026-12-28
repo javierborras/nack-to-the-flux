@@ -1,36 +1,29 @@
-import * as THREE from 'three';
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
-import { $, U } from '../core/math';
+import { eventBus } from '../core/eventBus';
+import { U } from '../core/math';
 import { ERAS, G, MODE, resetTrainBonusState, setMode } from '../core/state';
 import { Store } from '../core/store';
 import { vehicle } from '../models/interceptor';
 import { setEraVisuals } from '../render/palette';
-import { CAM_BASE, camera, camLook, canvas, LOOK_BASE, viewport } from '../render/renderer';
-import { renderMenu, showToast, updateHUD } from '../ui/hud';
+import { CAM_BASE, camera, camLook, LOOK_BASE, viewport } from '../render/renderer';
+import { $ } from '../ui/dom';
 import { fmt } from '../ui/hudStore';
 import { panOf } from './camera';
 import { car } from './drivetrain';
-import {
-  clearWorldFx,
-  eraJump,
-  removePowerup,
-  spawnCar,
-  spawnNewspaper,
-  spawnNextHazard,
-  startTrainBonus,
-  updateAlmanacs,
-  updateCar,
-  updateDrones,
-  updateInverters,
-  updateNewspapers,
-  updateTrainBonus,
-} from './interceptor';
 import { updateLock } from './lock';
+import { spawnNewspaper, updateNewspapers, updatePowerups } from './systems/CollectibleSystem';
+import { startTrainBonus, updateTrainBonus } from './systems/CosmicTrainSystem';
+import { spawnNextHazard, updateHazards } from './systems/HazardSystem';
+import { eraJump, spawnCar, updateCar } from './systems/InterceptorSystem';
+import { clearWorldFx } from './worldCleanup';
+
+let runStartMs = 0;
 
 export function startGame(eraIdx = G.homeEra): void {
   AudioFX.init();
   clearWorldFx();
+  runStartMs = performance.now();
   Object.assign(G, {
     score: 0,
     lives: G.maxLives,
@@ -39,6 +32,10 @@ export function startGame(eraIdx = G.homeEra): void {
     maxCombo: 1,
     stab: 0,
     slowMo: 0,
+    fluxMagnet: 0,
+    chronalShield: 0,
+    scoreBoost: 0,
+    gravityPull: 0,
     interference: 0,
     inversion: 0,
     paradoxDelay: 0,
@@ -86,18 +83,18 @@ export function startGame(eraIdx = G.homeEra): void {
   G.retOffset.y = 0;
   G.retJumpFx.t = 0;
   $('hint').classList.remove('dim');
-  setMode(MODE.PLAYING, canvas);
-  updateHUD();
+  setMode(MODE.PLAYING);
+  eventBus.emit('hud:dirty', undefined);
   const e = ERAS[eraIdx];
-  showToast(
-    e.year,
-    fmt(LORE_CONFIG.toasts.chaseStartedTitle, { place: e.place, title: e.title }),
-    LORE_CONFIG.toasts.chaseStartedSub
-  );
+  eventBus.emit('toast:show', {
+    year: e.year,
+    title: fmt(LORE_CONFIG.toasts.chaseStartedTitle, { place: e.place, title: e.title }),
+    sub: LORE_CONFIG.toasts.chaseStartedSub,
+  });
 }
 
 export function endGame(): void {
-  setMode(MODE.OVER, canvas);
+  setMode(MODE.OVER);
   AudioFX.engine({ active: false });
   AudioFX.setBonusMusic(false);
   AudioFX.gameOver();
@@ -105,20 +102,33 @@ export function endGame(): void {
     G.best = G.score;
     Store.set('best', G.best);
   }
-  renderMenu('over');
+  if (G.score > 0) {
+    const durationMs = Math.max(2500, Math.round(performance.now() - runStartMs));
+    eventBus.emit('run:finished', {
+      gameMode: 'flux_chase',
+      score: G.score,
+      durationMs,
+      meta: {
+        catches: G.catches,
+        maxCombo: G.maxCombo,
+        eraId: ERAS[G.era]?.id ?? '',
+      },
+    });
+  }
+  eventBus.emit('menu:render', { kind: 'over' });
 }
 
 export function pauseGame(): void {
   if (G.mode !== MODE.PLAYING) return;
   G.touchActive = false;
-  setMode(MODE.PAUSED, canvas);
+  setMode(MODE.PAUSED);
   AudioFX.engine({ active: false });
   AudioFX.setBonusMusic(false);
 }
 
 export function resumeGame(): void {
   if (G.mode === MODE.PAUSED) {
-    setMode(MODE.PLAYING, canvas);
+    setMode(MODE.PLAYING);
     if (G.trainBonus.active) {
       const intensity = Math.min(6, G.trainBonus.overdrive + G.trainBonus.phase - 1);
       AudioFX.setBonusMusic(true, intensity);
@@ -134,6 +144,9 @@ export function updatePlaying(rawDt: number): number {
   }
   const ts = G.slowMo > 0 ? 0.4 : 1;
   if (G.slowMo > 0) G.slowMo = Math.max(0, G.slowMo - rawDt);
+  if (G.fluxMagnet > 0) G.fluxMagnet = Math.max(0, G.fluxMagnet - rawDt);
+  if (G.scoreBoost > 0) G.scoreBoost = Math.max(0, G.scoreBoost - rawDt);
+  if (G.gravityPull > 0) G.gravityPull = Math.max(0, G.gravityPull - rawDt);
   if (G.interference > 0) G.interference = Math.max(0, G.interference - rawDt);
   if (G.inversion > 0) {
     G.inversion = Math.max(0, G.inversion - rawDt);
@@ -200,29 +213,9 @@ export function updatePlaying(rawDt: number): number {
   }
 
   updateCar(dt, ts);
-  updateDrones(dt, ts);
-  updateInverters(dt, ts);
-  updateAlmanacs(dt, ts);
+  updateHazards(dt, ts);
   updateNewspapers(dt, ts);
-  for (let i = G.powerups.length - 1; i >= 0; i--) {
-    const p = G.powerups[i];
-    p.life -= dt;
-    p.phase += dt * 2;
-    if (p.life <= 0) {
-      removePowerup(p);
-      continue;
-    }
-    p.mesh.position.set(p.pos.x, p.pos.y + Math.sin(p.phase) * 0.25, p.pos.z);
-    p.mesh.rotation.y += dt * 1.6;
-    p.mesh.rotation.x = 0.35;
-    if (p.mesh.userData.discs) {
-      const discs = p.mesh.userData.discs as THREE.Mesh[];
-      const pulse = 0.9 + Math.sin(G.t * 14 + p.phase) * 0.14;
-      for (let d = 0; d < discs.length; d++) discs[d].scale.set(pulse, 1, pulse);
-    }
-    const blink = p.life < 2 ? (Math.sin(p.life * 20) > 0 ? 1 : 0.4) : 1;
-    p.mesh.scale.setScalar(blink);
-  }
+  updatePowerups(dt);
   updateLock(rawDt);
 
   const c = car;

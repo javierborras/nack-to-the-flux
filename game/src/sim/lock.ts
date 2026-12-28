@@ -1,31 +1,17 @@
 import { AudioFX } from '../audio/engine';
 import { LORE_CONFIG } from '../config/lore.config';
+import { eventBus } from '../core/eventBus';
 import { U } from '../core/math';
 import { PARAMS } from '../core/params';
 import { G, type LockTarget } from '../core/state';
 import { camera, viewport } from '../render/renderer';
 import { flares, glow, rifts } from '../render/vfx';
-import { updateHUD } from '../ui/hud';
 import { fmt } from '../ui/hudStore';
 import { _a, popup, S1, toScreen } from './camera';
 import { car } from './drivetrain';
-import {
-  capture,
-  collectNewspaper,
-  collectPowerup,
-  hitAlmanac,
-  hitDrone,
-  hitInverter,
-} from './interceptor';
-
-function distToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
-  const vx = bx - ax;
-  const vy = by - ay;
-  const lenSq = vx * vx + vy * vy;
-  if (lenSq <= 1e-4) return Math.hypot(px - ax, py - ay);
-  const t = U.clamp(((px - ax) * vx + (py - ay) * vy) / lenSq, 0, 1);
-  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
-}
+import { collectNewspaper, collectPowerup } from './systems/CollectibleSystem';
+import { checkHazardHits } from './systems/HazardSystem';
+import { capture } from './systems/InterceptorSystem';
 
 export function updateLock(dt: number): void {
   if (G.trainBonus.active) return;
@@ -33,39 +19,21 @@ export function updateLock(dt: number): void {
   const rp = G.retPrev;
   const vpScale = U.clamp(Math.min(viewport.W, viewport.H) / 800, 0.55, 1.0);
   const canEngage = G.inputMode !== 'touch' || G.touchActive;
+  const magnetR = G.fluxMagnet > 0 ? 1.45 : 1;
   let over: LockTarget = null;
 
-  for (const d of G.drones) {
-    toScreen(d.pos, 1.1, S1);
-    if (S1.on && distToSegment(S1.x, S1.y, rp.x, rp.y, r.x, r.y) < S1.r + 8 * vpScale) {
-      hitDrone(d);
-      break;
-    }
-  }
-  for (const inv of G.inverters) {
-    toScreen(inv.pos, 1.1, S1);
-    if (S1.on && distToSegment(S1.x, S1.y, rp.x, rp.y, r.x, r.y) < S1.r + 10 * vpScale) {
-      hitInverter(inv);
-      break;
-    }
-  }
-  for (const alm of G.almanacs) {
-    toScreen(alm.pos, 1.05, S1);
-    if (S1.on && distToSegment(S1.x, S1.y, rp.x, rp.y, r.x, r.y) < S1.r + 10 * vpScale) {
-      hitAlmanac(alm);
-      break;
-    }
-  }
+  checkHazardHits(rp.x, rp.y, r.x, r.y, vpScale);
+
   if (canEngage && car.active && car.phase === 'run') {
     toScreen(car.pos, 2.6, S1);
-    if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < Math.max(S1.r, 18 * vpScale) + 14 * vpScale) {
+    if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < (Math.max(S1.r, 18 * vpScale) + 14 * vpScale) * magnetR) {
       over = 'car';
     }
   }
   if (canEngage && !over) {
     for (const p of G.powerups) {
       toScreen(p.pos, 0.9, S1);
-      if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < Math.max(S1.r, 14 * vpScale) + 14 * vpScale) {
+      if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < (Math.max(S1.r, 14 * vpScale) + 14 * vpScale) * magnetR) {
         over = p;
         break;
       }
@@ -74,7 +42,7 @@ export function updateLock(dt: number): void {
   if (canEngage && !over) {
     for (const np of G.newspaperEntities) {
       toScreen(np.pos, 1.0, S1);
-      if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < Math.max(S1.r, 16 * vpScale) + 14 * vpScale) {
+      if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < (Math.max(S1.r, 16 * vpScale) + 14 * vpScale) * magnetR) {
         over = np;
         break;
       }
@@ -123,7 +91,7 @@ export function updateLock(dt: number): void {
           flares.fire(rf.p, { width: 30, life: 0.6, intensity: 3, color: 0xc89bff });
           AudioFX.powerup();
           rifts.kill(rf);
-          updateHUD();
+          eventBus.emit('hud:dirty', undefined);
         }
       }
     }
@@ -152,7 +120,8 @@ export function updateLock(dt: number): void {
       L.p *= 0.25;
     }
     const boilerMult = G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 1 ? 1.85 : 1;
-    L.p += (dt / lt) * (G.interference > 0 ? 0.45 : 1) * boilerMult;
+    const magnetMult = G.fluxMagnet > 0 ? 1.35 : 1;
+    L.p += (dt / lt) * (G.interference > 0 ? 0.45 : 1) * boilerMult * magnetMult;
     L.tick -= dt;
     if (L.tick <= 0) {
       L.tick = 0.07;

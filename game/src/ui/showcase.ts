@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { AudioFX } from '../audio/engine';
-import { $, U, V3 } from '../core/math';
+import { U, V3 } from '../core/math';
 import { PARAMS } from '../core/params';
 import { G, MODE, setMode } from '../core/state';
 import { vehicle } from '../models/interceptor';
@@ -11,7 +11,8 @@ import { setEraVisuals } from '../render/palette';
 import { bloomPass, camera, canvas, filmPass, renderer, scene } from '../render/renderer';
 import { backdrop, type EnvPaletteColors, rebuildEnv, sky, world } from '../render/world';
 import { car } from '../sim/drivetrain';
-import { clearWorldFx } from '../sim/interceptor';
+import { clearWorldFx } from '../sim/worldCleanup';
+import { $ } from './dom';
 import { renderMenu } from './hud';
 
 export type ShowcasePresetId = 'blanco' | 'dia' | 'tarde' | 'amanecer' | 'noche';
@@ -335,7 +336,7 @@ export function enterShowcase(): void {
   vehicle.root.position.set(0, 0.2, 0);
   vehicle.root.rotation.set(0, 0, 0);
 
-  setMode(MODE.SHOWCASE, canvas);
+  setMode(MODE.SHOWCASE);
   controls.enabled = true;
   controls.autoRotate = autoRotate;
 
@@ -361,7 +362,7 @@ export function exitShowcase(): void {
 
   setEraVisuals(G.era, true);
   renderMenu('title');
-  setMode(MODE.TITLE, canvas);
+  setMode(MODE.TITLE);
   camera.fov = 44;
   camera.updateProjectionMatrix();
 }

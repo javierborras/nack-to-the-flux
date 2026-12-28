@@ -1,0 +1,491 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-12-05",
+  "totalFiles": 69,
+  "totalBytes": 1652765,
+  "items": [
+    {
+      "path": "audio/sfx-presets.json",
+      "category": "audio",
+      "ext": ".json",
+      "bytes": 1615,
+      "license": "CC0 / MIT"
+    },
+    {
+      "path": "audio/sfx-synth.ts",
+      "category": "audio",
+      "ext": ".ts",
+      "bytes": 2666,
+      "license": "CC0 / MIT"
+    },
+    {
+      "path": "engines/canvas2d-ts/index.html",
+      "category": "engines",
+      "ext": ".html",
+      "bytes": 443,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/canvas2d-ts/package.json",
+      "category": "engines",
+      "ext": ".json",
+      "bytes": 319,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/canvas2d-ts/src/main.ts",
+      "category": "engines",
+      "ext": ".ts",
+      "bytes": 2855,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/canvas2d-ts/tsconfig.json",
+      "category": "engines",
+      "ext": ".json",
+      "bytes": 373,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/canvas2d-ts/vite.config.ts",
+      "category": "engines",
+      "ext": ".ts",
+      "bytes": 86,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/phaser3-ts/index.html",
+      "category": "engines",
+      "ext": ".html",
+      "bytes": 418,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/phaser3-ts/package.json",
+      "category": "engines",
+      "ext": ".json",
+      "bytes": 367,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/phaser3-ts/src/main.ts",
+      "category": "engines",
+      "ext": ".ts",
+      "bytes": 1559,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/phaser3-ts/tsconfig.json",
+      "category": "engines",
+      "ext": ".json",
+      "bytes": 373,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/phaser3-ts/vite.config.ts",
+      "category": "engines",
+      "ext": ".ts",
+      "bytes": 86,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/pixi8-ts/index.html",
+      "category": "engines",
+      "ext": ".html",
+      "bytes": 390,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/pixi8-ts/package.json",
+      "category": "engines",
+      "ext": ".json",
+      "bytes": 365,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/pixi8-ts/src/main.ts",
+      "category": "engines",
+      "ext": ".ts",
+      "bytes": 1747,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/pixi8-ts/tsconfig.json",
+      "category": "engines",
+      "ext": ".json",
+      "bytes": 373,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/pixi8-ts/vite.config.ts",
+      "category": "engines",
+      "ext": ".ts",
+      "bytes": 86,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/threejs-ts/index.html",
+      "category": "engines",
+      "ext": ".html",
+      "bytes": 438,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/threejs-ts/package.json",
+      "category": "engines",
+      "ext": ".json",
+      "bytes": 397,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/threejs-ts/src/main.ts",
+      "category": "engines",
+      "ext": ".ts",
+      "bytes": 2519,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/threejs-ts/tsconfig.json",
+      "category": "engines",
+      "ext": ".json",
+      "bytes": 373,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "engines/threejs-ts/vite.config.ts",
+      "category": "engines",
+      "ext": ".ts",
+      "bytes": 86,
+      "license": "MIT / CC0"
+    },
+    {
+      "path": "icons-hud/chest.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 733,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/cog.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1651,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/coins.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 6810,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/compass.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1528,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/crown.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1609,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/exit.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 482,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/fire.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 412,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/fullscreen.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 301,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/gamepad.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1356,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/health-plus.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 408,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/heart.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 330,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/info.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 689,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/key.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1475,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/keyboard.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 2125,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/lightning.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1725,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/padlock.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 686,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/replay.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 583,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/reticle.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1464,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/rocket.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 2000,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/save.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1251,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/shield.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 214,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/skull.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 720,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/speaker-off.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 334,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/speaker.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 713,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/speedometer.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1169,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/star.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 558,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/stopwatch.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1571,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/sword.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1314,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/target.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 746,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "icons-hud/trophy.svg",
+      "category": "icons-hud",
+      "ext": ".svg",
+      "bytes": 1751,
+      "license": "CC BY 3.0 (Game-icons.net)"
+    },
+    {
+      "path": "maps/ldtk/atlas/SunnyLand_by_Ansimuz-extended.png",
+      "category": "maps/ldtk",
+      "ext": ".png",
+      "bytes": 21687,
+      "license": "MIT / Sample Atlas (LDtk)"
+    },
+    {
+      "path": "maps/ldtk/atlas/TopDown_by_deepnight.png",
+      "category": "maps/ldtk",
+      "ext": ".png",
+      "bytes": 3287,
+      "license": "MIT / Sample Atlas (LDtk)"
+    },
+    {
+      "path": "maps/ldtk/Typical_2D_platformer_example.ldtk",
+      "category": "maps/ldtk",
+      "ext": ".ldtk",
+      "bytes": 401053,
+      "license": "MIT / Sample Atlas (LDtk)"
+    },
+    {
+      "path": "maps/ldtk/Typical_TopDown_example.ldtk",
+      "category": "maps/ldtk",
+      "ext": ".ldtk",
+      "bytes": 304143,
+      "license": "MIT / Sample Atlas (LDtk)"
+    },
+    {
+      "path": "maps/tiled/desert.tmx",
+      "category": "maps/tiled",
+      "ext": ".tmx",
+      "bytes": 817,
+      "license": "Tiled Example / CC0 (sample-platformer.tmj)"
+    },
+    {
+      "path": "maps/tiled/desert.tsx",
+      "category": "maps/tiled",
+      "ext": ".tsx",
+      "bytes": 3404,
+      "license": "Tiled Example / CC0 (sample-platformer.tmj)"
+    },
+    {
+      "path": "maps/tiled/isometric_grass_and_water.png",
+      "category": "maps/tiled",
+      "ext": ".png",
+      "bytes": 104828,
+      "license": "Tiled Example / CC0 (sample-platformer.tmj)"
+    },
+    {
+      "path": "maps/tiled/isometric_grass_and_water.tmx",
+      "category": "maps/tiled",
+      "ext": ".tmx",
+      "bytes": 2771,
+      "license": "Tiled Example / CC0 (sample-platformer.tmj)"
+    },
+    {
+      "path": "maps/tiled/rpg/beach_tileset.png",
+      "category": "maps/tiled",
+      "ext": ".png",
+      "bytes": 36457,
+      "license": "Tiled Example / CC0 (sample-platformer.tmj)"
+    },
+    {
+      "path": "maps/tiled/rpg/beach_tileset.tsx",
+      "category": "maps/tiled",
+      "ext": ".tsx",
+      "bytes": 7243,
+      "license": "Tiled Example / CC0 (sample-platformer.tmj)"
+    },
+    {
+      "path": "maps/tiled/rpg/island.tmx",
+      "category": "maps/tiled",
+      "ext": ".tmx",
+      "bytes": 2770,
+      "license": "Tiled Example / CC0 (sample-platformer.tmj)"
+    },
+    {
+      "path": "maps/tiled/sample-platformer.tmj",
+      "category": "maps/tiled",
+      "ext": ".tmj",
+      "bytes": 3413,
+      "license": "CC0 1.0"
+    },
+    {
+      "path": "maps/tiled/tmw_desert_spacing.png",
+      "category": "maps/tiled",
+      "ext": ".png",
+      "bytes": 37830,
+      "license": "Tiled Example / CC0 (sample-platformer.tmj)"
+    },
+    {
+      "path": "models-3d/CesiumMilkTruck.glb",
+      "category": "models-3d",
+      "ext": ".glb",
+      "bytes": 369980,
+      "license": "See LICENSES.md (CC0 / CC BY 4.0 / SCEA)"
+    },
+    {
+      "path": "models-3d/Duck.glb",
+      "category": "models-3d",
+      "ext": ".glb",
+      "bytes": 120484,
+      "license": "See LICENSES.md (CC0 / CC BY 4.0 / SCEA)"
+    },
+    {
+      "path": "models-3d/Fox.glb",
+      "category": "models-3d",
+      "ext": ".glb",
+      "bytes": 162852,
+      "license": "CC0 1.0"
+    },
+    {
+      "path": "models-3d/RiggedSimple.glb",
+      "category": "models-3d",
+      "ext": ".glb",
+      "bytes": 15104,
+      "license": "See LICENSES.md (CC0 / CC BY 4.0 / SCEA)"
+    }
+  ]
+}

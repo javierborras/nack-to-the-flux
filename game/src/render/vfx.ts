@@ -190,6 +190,8 @@ export class Particles {
 export const glow = new Particles(2600, TEX.soft, THREE.AdditiveBlending);
 export const smoke = new Particles(420, TEX.smoke, THREE.NormalBlending);
 smoke.points.renderOrder = 4;
+export const flames = new Particles(1200, TEX.soft, THREE.NormalBlending);
+flames.points.renderOrder = 5;
 
 const _rv = V3();
 export function randDir(out: THREE.Vector3): THREE.Vector3 {
@@ -353,7 +355,6 @@ export function writeBolt(
   }
   return k;
 }
-
 export const lightning = (() => {
   const SEG = 120;
   const pos = new Float32Array(SEG * 6);
@@ -549,6 +550,311 @@ export const rifts = (() => {
   };
 })();
 
+interface JumpBurstSlot {
+  group: THREE.Group;
+  burstA: THREE.Sprite;
+  burstB: THREE.Sprite;
+  core: THREE.Sprite;
+  bolts: THREE.LineSegments;
+  boltPos: Float32Array;
+  boltAttr: THREE.BufferAttribute;
+  boltMat: THREE.LineBasicMaterial;
+  ring: THREE.Mesh;
+  ringMat: THREE.MeshBasicMaterial;
+  life: number;
+  max: number;
+  size: number;
+  regen: number;
+  pos: THREE.Vector3;
+}
+
+const _jbLook = V3();
+const _jbOrigin = V3();
+const _jbEnd = V3();
+const _jbDir = V3();
+
+export const jumpBursts = (() => {
+  const pool: JumpBurstSlot[] = [];
+  const BOLTS = 14;
+  const SEGS = 5;
+  const ringGeo = new THREE.RingGeometry(0.76, 1.0, 32);
+
+  for (let i = 0; i < 2; i++) {
+    const group = new THREE.Group();
+    group.visible = false;
+
+    const burstA = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: TEX.starburst,
+        color: new THREE.Color(1.45, 1.8, 2.35),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      })
+    );
+    burstA.renderOrder = 22;
+
+    const burstB = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: TEX.starburst,
+        color: new THREE.Color(0.75, 1.25, 2.2),
+        transparent: true,
+        blending: THREE.NormalBlending,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      })
+    );
+    burstB.material.rotation = 0.85;
+    burstB.renderOrder = 21;
+
+    const core = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: TEX.soft,
+        color: new THREE.Color(3.8, 4.1, 4.6),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      })
+    );
+    core.renderOrder = 23;
+
+    const boltPos = new Float32Array(BOLTS * SEGS * 6);
+    const boltGeo = new THREE.BufferGeometry();
+    const boltAttr = new THREE.BufferAttribute(boltPos, 3).setUsage(THREE.DynamicDrawUsage);
+    boltGeo.setAttribute('position', boltAttr);
+    const boltMat = new THREE.LineBasicMaterial({
+      color: new THREE.Color(0.85, 0.94, 1.0).multiplyScalar(6.5),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    });
+    const bolts = new THREE.LineSegments(boltGeo, boltMat);
+    bolts.frustumCulled = false;
+    bolts.renderOrder = 24;
+
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.6, 2.2, 3.2),
+      transparent: true,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.renderOrder = 20;
+
+    group.add(burstB, burstA, core, bolts, ring);
+    scene.add(group);
+    pool.push({
+      group,
+      burstA,
+      burstB,
+      core,
+      bolts,
+      boltPos,
+      boltAttr,
+      boltMat,
+      ring,
+      ringMat,
+      life: 0,
+      max: 0.52,
+      size: 16,
+      regen: 0,
+      pos: V3(),
+    });
+  }
+
+  function regenBolts(s: JumpBurstSlot): void {
+    let k = 0;
+    const maxR = s.size * 0.44;
+    for (let b = 0; b < BOLTS; b++) {
+      randDir(_jbDir);
+      _jbDir.x *= 1.25;
+      _jbDir.y *= 0.85;
+      _jbDir.normalize().multiplyScalar(U.rand(maxR * 0.45, maxR));
+      _jbEnd.copy(_jbDir);
+      k = writeBolt(s.boltPos, k, _jbOrigin.set(0, 0, 0), _jbEnd, SEGS, s.size * 0.045);
+    }
+    s.boltAttr.needsUpdate = true;
+  }
+
+  return {
+    fire(
+      pos: THREE.Vector3,
+      dir: THREE.Vector3,
+      { size = 16, life = 0.52 }: { size?: number; life?: number } = {}
+    ): void {
+      const s = pool.find((x) => x.life <= 0) || pool.reduce((a, b) => (a.life < b.life ? a : b));
+      s.life = s.max = life;
+      s.size = size;
+      s.regen = 0.04;
+      s.pos.copy(pos);
+      s.group.position.copy(pos);
+      s.group.visible = true;
+      s.group.updateMatrixWorld(true);
+      if (dir.lengthSq() > 1e-6) {
+        _jbLook.copy(pos).add(dir);
+        s.ring.lookAt(_jbLook);
+      }
+      s.burstA.material.rotation = U.rand(-0.2, 0.2);
+      s.burstB.material.rotation = s.burstA.material.rotation + 0.85;
+      regenBolts(s);
+    },
+    update(dt: number): void {
+      for (const s of pool) {
+        if (s.life <= 0) continue;
+        s.life -= dt;
+        if (s.life <= 0) {
+          s.group.visible = false;
+          continue;
+        }
+        const prog = 1 - s.life / s.max;
+        const popRaw = Math.min(1, prog / 0.18);
+        const pop = 1 - Math.pow(1 - popRaw, 3);
+        const fade = Math.pow(Math.max(0, 1 - prog), 1.25);
+
+        const w = s.size * (0.28 + 0.92 * pop) * (1 + prog * 0.18);
+        const h = w * 0.76;
+        s.burstA.scale.set(w, h, 1);
+        s.burstA.material.opacity = fade;
+        s.burstB.scale.set(w * 1.12, h * 1.06, 1);
+        s.burstB.material.opacity = fade * 0.85;
+        s.burstA.material.rotation += dt * 0.7;
+        s.burstB.material.rotation -= dt * 0.9;
+
+        const coreS = s.size * 0.3 * (0.35 + 0.75 * pop);
+        s.core.scale.set(coreS, coreS * 0.85, 1);
+        s.core.material.opacity = fade * fade;
+
+        const ringS = U.lerp(1.2, s.size * 0.65, pop * (0.55 + 0.45 * prog));
+        s.ring.scale.setScalar(ringS);
+        s.ringMat.opacity = Math.pow(Math.max(0, 1 - prog), 1.9) * 0.75;
+
+        s.regen -= dt;
+        if (s.regen <= 0) {
+          s.regen = 0.04;
+          regenBolts(s);
+        }
+        s.boltMat.opacity = fade * (Math.random() < 0.8 ? 1 : 0.3);
+      }
+    },
+    clear(): void {
+      for (const s of pool) {
+        s.life = 0;
+        s.group.visible = false;
+      }
+    },
+  };
+})();
+
+export const fluxOrb = (() => {
+  const BOLTS = 6;
+  const SEGS = 6;
+
+  const orbSprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: TEX.starburst,
+      color: new THREE.Color(2.0, 2.4, 3.2),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    })
+  );
+  orbSprite.renderOrder = 22;
+  orbSprite.visible = false;
+
+  const orbCore = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: TEX.soft,
+      color: new THREE.Color(3.6, 4.0, 4.6),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    })
+  );
+  orbCore.renderOrder = 23;
+  orbCore.visible = false;
+
+  const arcPos = new Float32Array(BOLTS * SEGS * 6);
+  const arcGeo = new THREE.BufferGeometry();
+  const arcAttr = new THREE.BufferAttribute(arcPos, 3).setUsage(THREE.DynamicDrawUsage);
+  arcGeo.setAttribute('position', arcAttr);
+  const arcMat = new THREE.LineBasicMaterial({
+    color: new THREE.Color(0.85, 0.94, 1.0).multiplyScalar(6.0),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  });
+  const arcs = new THREE.LineSegments(arcGeo, arcMat);
+  arcs.frustumCulled = false;
+  arcs.renderOrder = 24;
+  arcs.visible = false;
+
+  scene.add(orbSprite, orbCore, arcs);
+  let regen = 0;
+
+  return {
+    set(
+      leftAnchor: THREE.Vector3,
+      rightAnchor: THREE.Vector3,
+      orbPos: THREE.Vector3,
+      intensity: number,
+      dt: number
+    ): void {
+      const k = U.clamp(intensity, 0, 1);
+      if (k <= 0.01) {
+        this.hide();
+        return;
+      }
+      orbSprite.visible = true;
+      orbCore.visible = true;
+      arcs.visible = true;
+
+      const s = U.lerp(0.6, 3.2, k) * (0.9 + Math.random() * 0.2);
+      orbSprite.position.copy(orbPos);
+      orbSprite.scale.set(s * 1.2, s * 0.95, 1);
+      orbSprite.material.opacity = 0.45 + k * 0.55;
+      orbSprite.material.rotation += dt * 4.5;
+
+      orbCore.position.copy(orbPos);
+      orbCore.scale.setScalar(s * 0.72);
+      orbCore.material.opacity = 0.5 + k * 0.5;
+
+      regen -= dt;
+      if (regen <= 0) {
+        regen = 0.035;
+        let offset = 0;
+        for (let b = 0; b < BOLTS; b++) {
+          const from = b % 2 === 0 ? leftAnchor : rightAnchor;
+          offset = writeBolt(arcPos, offset, from, orbPos, SEGS, 0.22 + k * 0.22);
+        }
+        arcAttr.needsUpdate = true;
+      }
+      arcMat.opacity = (0.45 + k * 0.55) * (Math.random() < 0.82 ? 1 : 0.35);
+    },
+    hide(): void {
+      orbSprite.visible = false;
+      orbCore.visible = false;
+      arcs.visible = false;
+      regen = 0;
+    },
+  };
+})();
+
 export interface WakeTrail {
   nodes: THREE.Vector3[];
   life: number;
@@ -558,10 +864,9 @@ export interface WakeTrail {
 
 export const wakes: WakeTrail[] = [];
 const FIRE_COLS: Array<[number, number, number]> = [
-  [3.2, 2.7, 1.4],
-  [3.0, 1.3, 0.3],
-  [2.4, 0.45, 0.12],
-  [3.5, 3.2, 2.6],
+  [1.45, 0.36, 0.03],
+  [1.85, 0.82, 0.08],
+  [2.2, 1.85, 0.95],
 ];
 
 export function startWake(nodes: THREE.Vector3[]): void {
@@ -588,21 +893,21 @@ export function updateWakes(dt: number): void {
         const p = w.nodes[idx];
         const c = U.pick(FIRE_COLS);
         const k = 1 - prog * 0.55;
-        glow.spawn(
-          p.x + U.rand(-0.35, 0.35),
-          p.y + U.rand(-0.2, 0.2),
-          p.z + U.rand(-0.35, 0.35),
-          U.rand(-0.5, 0.5),
-          U.rand(1.2, 3),
-          U.rand(-0.5, 0.5),
-          U.rand(0.35, 0.75),
-          U.rand(0.55, 1.2) * k,
+        flames.spawn(
+          p.x + U.rand(-0.12, 0.12),
+          p.y + U.rand(-0.08, 0.08),
+          p.z + U.rand(-0.12, 0.12),
+          U.rand(-0.3, 0.3),
+          U.rand(1.0, 2.4),
+          U.rand(-0.3, 0.3),
+          U.rand(0.32, 0.68),
+          U.rand(0.38, 0.74) * k,
           c[0],
           c[1],
           c[2],
-          1.2,
-          1.2,
-          0.4
+          1.1,
+          1.3,
+          0.35
         );
       }
       if (Math.random() < 0.08) {

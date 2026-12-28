@@ -10,30 +10,33 @@ function emissive(hex: number, k: number): THREE.MeshBasicMaterial {
   });
 }
 
-/** Neon Aero-Board: neon magenta aerodynamic deck with HDR cyan stripe and 2 glowing thruster discs. */
+/** BTTF II Hoverboard: fuchsia-pink aerodynamic deck with neon green/yellow stripes and 2 bottom hover pads. */
 export function createAeroBoard(): THREE.Group {
   const g = new THREE.Group();
   const deckMat = new THREE.MeshStandardMaterial({
-    color: 0xf43f5e,
-    metalness: 0.35,
-    roughness: 0.22,
+    color: 0xec4899,
+    metalness: 0.3,
+    roughness: 0.24,
     emissive: 0x9d174d,
-    emissiveIntensity: 0.65,
+    emissiveIntensity: 0.62,
   });
-  const cyanStripeMat = emissive(0x38bdf8, 3.4);
-  const padMat = new THREE.MeshStandardMaterial({ color: 0x0b101b, roughness: 0.82 });
+  const greenStripeMat = emissive(0x22c55e, 2.4);
+  const yellowStripeMat = emissive(0xfacc15, 2.3);
+  const cyanDiscMat = emissive(0x38bdf8, 2.8);
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.78 });
   const discTrimMat = new THREE.MeshStandardMaterial({ color: 0xd6dde6, metalness: 0.95, roughness: 0.2 });
 
-  const deck = new THREE.Mesh(new RoundedBoxGeometry(1.56, 0.12, 0.64, 3, 0.05), deckMat);
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.13, 0.2), cyanStripeMat);
-  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.52), padMat);
-  g.add(deck, stripe, pad);
+  const deck = new THREE.Mesh(new RoundedBoxGeometry(1.58, 0.11, 0.64, 3, 0.05), deckMat);
+  const stripeG = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.125, 0.16), greenStripeMat);
+  const stripeY = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.13, 0.08), yellowStripeMat);
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.135, 0.5), padMat);
+  g.add(deck, stripeG, stripeY, pad);
 
   const discs: THREE.Mesh[] = [];
   [-0.46, 0.46].forEach((xPos) => {
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.07, 18), discTrimMat);
     rim.position.set(xPos, -0.08, 0);
-    const glowDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.085, 18), cyanStripeMat);
+    const glowDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.085, 18), cyanDiscMat);
     glowDisc.position.set(xPos, -0.08, 0);
     g.add(rim, glowDisc);
     discs.push(glowDisc);
@@ -141,10 +144,121 @@ export function createTemporalInverter(): THREE.Group {
   return g;
 }
 
+/** Flux Magnet: cyan-emerald Y-coil with pulsing magnetic rings. */
+export function createFluxMagnet(): THREE.Group {
+  const g = new THREE.Group();
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.22 });
+  const coilMat = emissive(0x34d399, 2.8);
+  const ringMat = emissive(0x38bdf8, 2.5);
+
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.48, 0.16), metalMat);
+  stem.position.y = -0.22;
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.48, 0.16), coilMat);
+  armL.position.set(-0.22, 0.18, 0);
+  armL.rotation.z = 0.52;
+  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.48, 0.16), coilMat);
+  armR.position.set(0.22, 0.18, 0);
+  armR.rotation.z = -0.52;
+
+  const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.036, 8, 28), ringMat);
+  const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.028, 8, 28), coilMat);
+  r2.rotation.x = Math.PI / 3;
+  g.add(stem, armL, armR, r1, r2);
+  g.userData.rings = [r1, r2];
+  return g;
+}
+
+/** Mr. Fusion Shield: white/silver cylinder with emerald-gold protective aura ring. */
+export function createMrFusionShield(): THREE.Group {
+  const g = new THREE.Group();
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.25, metalness: 0.2 });
+  const silverMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.24, metalness: 0.9 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.3 });
+  const auraMat = emissive(0x38bdf8, 2.6);
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.28, 16), silverMat);
+  base.position.y = -0.28;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.48, 16), whiteMat);
+  body.position.y = 0.1;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.14, 16), redMat);
+  cap.position.y = 0.41;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.045, 10, 32), auraMat);
+  ring.rotation.x = Math.PI / 2.6;
+  g.add(base, body, cap, ring);
+  g.userData.ring = ring;
+  return g;
+}
+
+/** Flux Overclock (1.21 GW): spinning golden-cyan octahedron with twin gyro rings. */
+export function createFluxOverclock(): THREE.Group {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), emissive(0xfde047, 3.0));
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.042, 10, 32), emissive(0x38bdf8, 2.8));
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.032, 8, 28), emissive(0xfbbf24, 3.0));
+  ringB.rotation.y = Math.PI / 2;
+  g.add(core, ringA, ringB);
+  g.userData = { core, ringA, ringB };
+  return g;
+}
+
+/** Gravity Vortex (Debuff): dark crimson-orange singularity sphere with tilted accretion rings. */
+export function createGravityVortex(): THREE.Group {
+  const g = new THREE.Group();
+  const hole = new THREE.Mesh(
+    new THREE.SphereGeometry(0.46, 20, 16),
+    new THREE.MeshStandardMaterial({ color: 0x09040a, metalness: 0.9, roughness: 0.15 })
+  );
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.055, 10, 36), emissive(0xf97316, 2.8));
+  ringA.rotation.x = Math.PI / 2.5;
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.038, 10, 32), emissive(0xff3b55, 3.0));
+  ringB.rotation.y = Math.PI / 3;
+  const eye = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: TEX.soft,
+      color: new THREE.Color(0xf97316).multiplyScalar(3.4),
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    })
+  );
+  eye.scale.setScalar(1.4);
+  g.add(hole, ringA, ringB, eye);
+  g.userData = { ringA, ringB, eye };
+  return g;
+}
+
+/** Surge Mine (Debuff): spiky electric red-yellow overload mine that pushes target speed toward 88 MPH. */
+export function createSurgeMine(): THREE.Group {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.52, 0), emissive(0xff3b55, 2.8));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.044, 8, 32), emissive(0xfacc15, 3.0));
+  ring.rotation.x = Math.PI / 2.2;
+  const eye = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: TEX.soft,
+      color: new THREE.Color(0xff3b55).multiplyScalar(3.6),
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    })
+  );
+  eye.scale.setScalar(1.25);
+  g.add(core, ring, eye);
+  g.userData = { core, ring, eye };
+  return g;
+}
+
 export const aeroBoardPool: THREE.Group[] = [createAeroBoard(), createAeroBoard()];
 export const cellPool: THREE.Group[] = [createCell(), createCell()];
+export const magnetPool: THREE.Group[] = [createFluxMagnet(), createFluxMagnet()];
+export const shieldPool: THREE.Group[] = [createMrFusionShield(), createMrFusionShield()];
+export const overclockPool: THREE.Group[] = [createFluxOverclock(), createFluxOverclock()];
 export const dronePool: THREE.Group[] = [createDrone(), createDrone(), createDrone()];
 export const inverterPool: THREE.Group[] = [createTemporalInverter(), createTemporalInverter()];
+export const vortexPool: THREE.Group[] = [createGravityVortex(), createGravityVortex()];
+export const surgePool: THREE.Group[] = [createSurgeMine(), createSurgeMine()];
 
 /** Flying Newspaper: V-folded vintage front page with subtle warm glow so it stands out in flight. */
 export function createNewspaper(): THREE.Group {
@@ -238,11 +352,21 @@ export function createAlmanac(): THREE.Group {
 
 export const almanacPool: THREE.Group[] = [createAlmanac(), createAlmanac()];
 
-[...aeroBoardPool, ...cellPool, ...dronePool, ...inverterPool, ...newspaperPool, ...almanacPool].forEach(
-  (m) => {
-    m.visible = false;
-    scene.add(m);
-  }
-);
+[
+  ...aeroBoardPool,
+  ...cellPool,
+  ...magnetPool,
+  ...shieldPool,
+  ...overclockPool,
+  ...dronePool,
+  ...inverterPool,
+  ...vortexPool,
+  ...surgePool,
+  ...newspaperPool,
+  ...almanacPool,
+].forEach((m) => {
+  m.visible = false;
+  scene.add(m);
+});
 
 export const takeFree = (pool: THREE.Group[]): THREE.Group | undefined => pool.find((m) => !m.visible);

@@ -39,5 +39,3 @@ export const reducedMotion = !!(
   window.matchMedia &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 );
-
-export const $ = (id: string): HTMLElement => document.getElementById(id)!;

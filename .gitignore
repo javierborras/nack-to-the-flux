@@ -37,3 +37,8 @@ desktop.ini
 # Stray empty folder / release zips
 /0.26.0
 release-*.zip/
+
+# Cloudflare Workers / local dev backend state
+.wrangler/
+.dev.vars
+.local/
