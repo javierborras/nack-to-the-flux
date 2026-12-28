@@ -1,0 +1,8 @@
+# Copy this file to .dev.vars for local wrangler dev (never commit .dev.vars).
+# For production, upload secrets with: npx wrangler secret put <KEY>
+
+JWT_SECRET=replace-with-at-least-32-random-bytes
+GOOGLE_CLIENT_IDS=your-google-oauth-web-client-id.apps.googleusercontent.com
+ROBLOX_SERVER_HMAC_SECRET=
+STEAM_WEB_API_KEY=
+STEAM_APP_ID=

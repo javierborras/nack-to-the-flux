@@ -24,11 +24,11 @@ export interface LiveParams {
 export const PARAMS: LiveParams = {
   quality: Store.get<QualityPreset>('quality', 'alta'),
   adaptive: true,
-  bloom: 0.85,
+  bloom: 0.62,
   grain: 0.03,
   rainDensity: 1.0,
   holomaxMode: Store.get<HolomaxMode>('holomaxMode', 'full'),
-  exposure: 1.05,
+  exposure: 0.98,
   powerBase: 13.5,
   lockTime: 0.38,
   agility: 1.0,

@@ -57,9 +57,9 @@ const WALK_STICK_MAX_R = 54;
 
 // Cabinet physical joystick ("palanca") -> CRT sight ("mira")
 let aimTargetX = WG_WIDTH * 0.5;
-let aimTargetY = WG_HEIGHT * 0.52;
+let aimTargetY = 316;
 let aimX = WG_WIDTH * 0.5;
-let aimY = WG_HEIGHT * 0.52;
+let aimY = 316;
 
 let joyTiltX = 0;
 let joyTiltY = 0;
@@ -183,7 +183,7 @@ function syncArcadeHud(force = false): void {
 
 function resetJoystickAndSight(): void {
   aimTargetX = WG_WIDTH * 0.5;
-  aimTargetY = WG_HEIGHT * 0.52;
+  aimTargetY = 316;
   aimX = aimTargetX;
   aimY = aimTargetY;
   joyTiltX = 0;
@@ -540,6 +540,8 @@ export function handleArcadePointerMove(e: PointerEvent): void {
     return;
   }
 
+  const multi = wgSim?.isMultiOpponentDuel ?? false;
+
   if (e.pointerType === 'touch') {
     if (e.pointerId !== trackPointerId) return;
     const dx = e.clientX - (lastPtrX ?? e.clientX);
@@ -548,8 +550,10 @@ export function handleArcadePointerMove(e: PointerEvent): void {
     lastPtrY = e.clientY;
     trackTravel += Math.hypot(dx, dy);
 
-    aimTargetX = U.clamp(aimTargetX + dx * 1.45, 24, WG_WIDTH - 24);
-    aimTargetY = U.clamp(aimTargetY + dy * 1.35, 54, WG_HEIGHT - 24);
+    const touchMultX = multi ? 1.85 : 1.0;
+    const touchMultY = multi ? 1.65 : 1.0;
+    aimTargetX = U.clamp(aimTargetX + dx * 1.45 * touchMultX, 24, WG_WIDTH - 24);
+    aimTargetY = U.clamp(aimTargetY + dy * 1.35 * touchMultY, 54, WG_HEIGHT - 24);
     joyImpulseX = U.clamp(joyImpulseX + dx * 0.045, -1, 1);
     joyImpulseY = U.clamp(joyImpulseY + dy * 0.045, -1, 1);
     return;
@@ -567,8 +571,10 @@ export function handleArcadePointerMove(e: PointerEvent): void {
 
   const gainX = WG_WIDTH / Math.max(340, viewport.W * 0.42);
   const gainY = WG_HEIGHT / Math.max(250, viewport.H * 0.44);
-  aimTargetX = U.clamp(aimTargetX + dx * gainX, 24, WG_WIDTH - 24);
-  aimTargetY = U.clamp(aimTargetY + dy * gainY, 54, WG_HEIGHT - 24);
+  const mouseMultX = multi ? 1.65 : 1.0;
+  const mouseMultY = multi ? 1.45 : 1.0;
+  aimTargetX = U.clamp(aimTargetX + dx * gainX * mouseMultX, 24, WG_WIDTH - 24);
+  aimTargetY = U.clamp(aimTargetY + dy * gainY * mouseMultY, 54, WG_HEIGHT - 24);
   joyImpulseX = U.clamp(joyImpulseX + dx * 0.048, -1, 1);
   joyImpulseY = U.clamp(joyImpulseY + dy * 0.048, -1, 1);
 }
@@ -773,9 +779,18 @@ export function updateCafeArcade(dt: number): void {
       setSubState('CABINET');
     }
   } else if (subState === 'CABINET') {
+    const multi = wgSim.isMultiOpponentDuel;
     if (joyDragPointerId !== null) {
-      aimTargetX = U.clamp(aimTargetX + joyHoldX * 680 * dt, 24, WG_WIDTH - 24);
-      aimTargetY = U.clamp(aimTargetY + joyHoldY * 560 * dt, 54, WG_HEIGHT - 24);
+      const joyMultX = multi ? 1.85 : 1.0;
+      const joyMultY = multi ? 1.7 : 1.0;
+      aimTargetX = U.clamp(aimTargetX + joyHoldX * 680 * joyMultX * dt, 24, WG_WIDTH - 24);
+      aimTargetY = U.clamp(aimTargetY + joyHoldY * 560 * joyMultY * dt, 54, WG_HEIGHT - 24);
+    }
+
+    const kbX = (G.keys.right ? 1 : 0) - (G.keys.left ? 1 : 0);
+    if (kbX !== 0) {
+      aimTargetX = U.clamp(aimTargetX + kbX * (multi ? 1180 : 640) * dt, 24, WG_WIDTH - 24);
+      joyImpulseX = U.clamp(kbX * 0.85, -1, 1);
     }
 
     const spring = Math.exp(-12 * dt);
@@ -788,7 +803,8 @@ export function updateCafeArcade(dt: number): void {
     joyTiltX += (targetTiltX - joyTiltX) * tiltK;
     joyTiltY += (targetTiltY - joyTiltY) * tiltK;
 
-    const aimK = 1 - Math.exp(-28 * dt);
+    const aimRate = multi ? 42 : 28;
+    const aimK = 1 - Math.exp(-aimRate * dt);
     aimX += (aimTargetX - aimX) * aimK;
     aimY += (aimTargetY - aimY) * aimK;
     wgSim.setSight(aimX, aimY, true);

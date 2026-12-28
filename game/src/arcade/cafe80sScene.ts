@@ -258,26 +258,17 @@ function createControlPanelDecal(): THREE.CanvasTexture {
     g.lineWidth = 4;
     g.strokeRect(6, 6, 500, 180);
 
-    // Left: 8-way joystick compass ring + directional arrows around (128, 96)
-    g.strokeStyle = '#14b8a6';
-    g.lineWidth = 3;
+    // Left: Concentric red/amber bullseye target ring around FIRE (128, 98)
+    g.strokeStyle = '#ef4444';
+    g.lineWidth = 4;
     g.beginPath();
     g.arc(128, 98, 44, 0, Math.PI * 2);
     g.stroke();
-    g.strokeStyle = 'rgba(245, 158, 11, 0.7)';
-    g.lineWidth = 1.5;
+    g.strokeStyle = '#f59e0b';
+    g.lineWidth = 2;
     g.beginPath();
     g.arc(128, 98, 52, 0, Math.PI * 2);
     g.stroke();
-
-    g.fillStyle = '#f59e0b';
-    g.font = '900 13px "Inter", system-ui, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('▲', 128, 48);
-    g.fillText('▼', 128, 148);
-    g.fillText('◀', 72, 98);
-    g.fillText('▶', 184, 98);
 
     // Center: Retro 1P / 2P metallic plate
     g.fillStyle = '#1e293b';
@@ -285,6 +276,8 @@ function createControlPanelDecal(): THREE.CanvasTexture {
     g.strokeStyle = '#94a3b8';
     g.lineWidth = 2;
     g.strokeRect(212, 52, 88, 96);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
     g.fillStyle = '#e2e8f0';
     g.font = '800 12px "JetBrains Mono", monospace';
     g.fillText('1P   2P', 256, 128);
@@ -292,24 +285,31 @@ function createControlPanelDecal(): THREE.CanvasTexture {
     g.font = '700 10px "JetBrains Mono", monospace';
     g.fillText('SELECT', 256, 142);
 
-    // Right: Concentric red/amber bullseye target ring around FIRE (384, 98)
-    g.strokeStyle = '#ef4444';
-    g.lineWidth = 4;
+    // Right: 8-way joystick compass ring + directional arrows around (384, 98)
+    g.strokeStyle = '#14b8a6';
+    g.lineWidth = 3;
     g.beginPath();
     g.arc(384, 98, 44, 0, Math.PI * 2);
     g.stroke();
-    g.strokeStyle = '#f59e0b';
-    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+    g.lineWidth = 1.5;
     g.beginPath();
     g.arc(384, 98, 52, 0, Math.PI * 2);
     g.stroke();
 
+    g.fillStyle = '#f59e0b';
+    g.font = '900 13px "Inter", system-ui, sans-serif';
+    g.fillText('▲', 384, 48);
+    g.fillText('▼', 384, 148);
+    g.fillText('◀', 328, 98);
+    g.fillText('▶', 440, 98);
+
     // Bottom crisp stencil labels
-    g.fillStyle = '#5eead4';
     g.font = '800 14px "JetBrains Mono", monospace';
-    g.fillText('JOYSTICK · AIM', 128, 171);
     g.fillStyle = '#fca5a5';
-    g.fillText('★ FIRE ★', 384, 171);
+    g.fillText('★ FIRE ★', 128, 171);
+    g.fillStyle = '#5eead4';
+    g.fillText('JOYSTICK · AIM', 384, 171);
 
     // Chrome corner carriage bolts
     const bolts = [
@@ -930,17 +930,43 @@ export function createCafe80sScene(crtTexture: THREE.CanvasTexture): Cafe80sScen
   deckPanel.position.set(0, 0.015, 0);
   deckGroup.add(deckPanel);
 
-  // Left-Center: Animated 3D 80s Ball-Top Joystick (Palanca)
+  // Left-Center: Animated 3D 80s Red Fire Button with amber bezel ring
+  const fireOuterRing = new THREE.Mesh(new THREE.CylinderGeometry(0.053, 0.056, 0.01, 20), yellowTrimMat);
+  fireOuterRing.position.set(-0.19, 0.028, 0);
+  deckGroup.add(fireOuterRing);
+
+  const fireCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.048, 0.016, 18), blackBodyMat);
+  fireCollar.position.set(-0.19, 0.032, 0);
+  deckGroup.add(fireCollar);
+
+  const fireButtonMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.04, 0.028, 18),
+    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.22, metalness: 0.14 })
+  );
+  fireButtonMesh.position.set(-0.19, 0.04, 0);
+  deckGroup.add(fireButtonMesh);
+
+  // Center 1P / 2P classic white arcade pushbuttons
+  for (const bx of [-0.028, 0.028]) {
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.01, 14), blackBodyMat);
+    collar.position.set(bx, 0.03, -0.02);
+    deckGroup.add(collar);
+    const sb = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.016, 14), creamTrimMat);
+    sb.position.set(bx, 0.035, -0.02);
+    deckGroup.add(sb);
+  }
+
+  // Right-Center: Animated 3D 80s Ball-Top Joystick (Palanca)
   const dustTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.06, 0.008, 20), yellowTrimMat);
-  dustTrim.position.set(-0.19, 0.028, 0);
+  dustTrim.position.set(0.19, 0.028, 0);
   deckGroup.add(dustTrim);
 
   const dustWasher = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.053, 0.012, 18), blackBodyMat);
-  dustWasher.position.set(-0.19, 0.032, 0);
+  dustWasher.position.set(0.19, 0.032, 0);
   deckGroup.add(dustWasher);
 
   const joystickPivot = new THREE.Group();
-  joystickPivot.position.set(-0.19, 0.036, 0);
+  joystickPivot.position.set(0.19, 0.036, 0);
   deckGroup.add(joystickPivot);
 
   const stickShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.078, 12), chromeMat);
@@ -953,32 +979,6 @@ export function createCafe80sScene(crtTexture: THREE.CanvasTexture): Cafe80sScen
   );
   stickKnob.position.set(0, 0.086, 0);
   joystickPivot.add(stickKnob);
-
-  // Center 1P / 2P classic white arcade pushbuttons
-  for (const bx of [-0.028, 0.028]) {
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.01, 14), blackBodyMat);
-    collar.position.set(bx, 0.03, -0.02);
-    deckGroup.add(collar);
-    const sb = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.016, 14), creamTrimMat);
-    sb.position.set(bx, 0.035, -0.02);
-    deckGroup.add(sb);
-  }
-
-  // Right-Center: Animated 3D 80s Red Fire Button with amber bezel ring
-  const fireOuterRing = new THREE.Mesh(new THREE.CylinderGeometry(0.053, 0.056, 0.01, 20), yellowTrimMat);
-  fireOuterRing.position.set(0.19, 0.028, 0);
-  deckGroup.add(fireOuterRing);
-
-  const fireCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.048, 0.016, 18), blackBodyMat);
-  fireCollar.position.set(0.19, 0.032, 0);
-  deckGroup.add(fireCollar);
-
-  const fireButtonMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.036, 0.04, 0.028, 18),
-    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.22, metalness: 0.14 })
-  );
-  fireButtonMesh.position.set(0.19, 0.04, 0);
-  deckGroup.add(fireButtonMesh);
 
   // Lower front 80s striped kickplate + dual illuminated 25¢ coin doors
   const kickplate = new THREE.Mesh(

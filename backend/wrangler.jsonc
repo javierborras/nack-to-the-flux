@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flux-chase-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-03-10",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "routes": [
+    {
+      "pattern": "volveralfuturo.javierborras.ar/api/*",
+      "zone_name": "javierborras.ar"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "flux-chase-db",
+      "database_id": "24c6c2b1-8f24-455c-b00a-231800f0eaba",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://volveralfuturo.javierborras.ar,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173",
+    "GOOGLE_CLIENT_IDS": "893477079275-1an3jl3jtnd2lqffr1b9ps5m9mv2145g.apps.googleusercontent.com,210873991615-vdfv2gdo2rf9ja0udik0hg7o5sffvjek.apps.googleusercontent.com"
+  }
+}

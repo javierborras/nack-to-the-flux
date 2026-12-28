@@ -436,6 +436,78 @@ export const TEX = {
     g.fillRect(0, 0, 512, 64);
     return canvasTex(c);
   })(),
+  starburst: (() => {
+    const [c, g] = makeCanvas(256, 256);
+    const cx = 128;
+    const cy = 128;
+    const hash = (i: number): number => {
+      const s = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+      return s - Math.floor(s);
+    };
+
+    // Soft electric-blue outer plasma halo (kept subtle so clear gaps remain between spikes)
+    const halo = g.createRadialGradient(cx, cy, 4, cx, cy, 118);
+    halo.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
+    halo.addColorStop(0.26, 'rgba(110, 180, 255, 0.38)');
+    halo.addColorStop(0.58, 'rgba(55, 115, 240, 0.1)');
+    halo.addColorStop(0.85, 'rgba(30, 80, 220, 0)');
+    halo.addColorStop(1, 'rgba(30, 80, 220, 0)');
+    g.fillStyle = halo;
+    g.fillRect(0, 0, 256, 256);
+
+    g.globalCompositeOperation = 'lighter';
+
+    // ~28 bold, sharp, high-contrast radial plasma shards
+    for (let i = 0; i < 28; i++) {
+      const ang = (i / 28) * Math.PI * 2 + (hash(i + 1) - 0.5) * 0.12;
+      const len = 78 + hash(i * 3 + 7) * 48;
+      const halfSpread = 0.032 + hash(i * 5 + 11) * 0.045;
+      const sg = g.createRadialGradient(cx, cy, 3, cx, cy, len);
+      sg.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+      sg.addColorStop(0.36, 'rgba(190, 232, 255, 0.78)');
+      sg.addColorStop(0.72, 'rgba(78, 168, 255, 0.44)');
+      sg.addColorStop(1, 'rgba(40, 100, 255, 0)');
+      g.fillStyle = sg;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.lineTo(cx + Math.cos(ang - halfSpread) * (len * 0.3), cy + Math.sin(ang - halfSpread) * (len * 0.3));
+      g.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+      g.lineTo(cx + Math.cos(ang + halfSpread) * (len * 0.3), cy + Math.sin(ang + halfSpread) * (len * 0.3));
+      g.closePath();
+      g.fill();
+    }
+
+    // ~16 crisp pure-white narrow inner spikes
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2 + (hash(i * 7 + 19) - 0.5) * 0.18;
+      const len = 62 + hash(i * 11 + 23) * 56;
+      const halfSpread = 0.018 + hash(i * 13 + 29) * 0.024;
+      const sg = g.createRadialGradient(cx, cy, 2, cx, cy, len);
+      sg.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      sg.addColorStop(0.52, 'rgba(235, 248, 255, 0.9)');
+      sg.addColorStop(1, 'rgba(120, 195, 255, 0)');
+      g.fillStyle = sg;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.lineTo(cx + Math.cos(ang - halfSpread) * (len * 0.28), cy + Math.sin(ang - halfSpread) * (len * 0.28));
+      g.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+      g.lineTo(cx + Math.cos(ang + halfSpread) * (len * 0.28), cy + Math.sin(ang + halfSpread) * (len * 0.28));
+      g.closePath();
+      g.fill();
+    }
+
+    // Tight blinding pure-white radial core so spiky crown dominates well past core
+    const core = g.createRadialGradient(cx, cy, 0, cx, cy, 34);
+    core.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    core.addColorStop(0.45, 'rgba(240, 249, 255, 0.85)');
+    core.addColorStop(1, 'rgba(180, 225, 255, 0)');
+    g.fillStyle = core;
+    g.beginPath();
+    g.arc(cx, cy, 34, 0, Math.PI * 2);
+    g.fill();
+
+    return canvasTex(c);
+  })(),
   reflect: (() => {
     const [c, g] = makeCanvas(64, 256);
     const gv = g.createLinearGradient(0, 0, 0, 256);
@@ -1487,6 +1559,28 @@ export function makeBackdrop(era: EraConfig): THREE.CanvasTexture {
     haze2015.addColorStop(1, P.haze);
     g.fillStyle = haze2015;
     g.fillRect(0, 290, 2048, 222);
+  } else if (L === 'dystopian_casino') {
+    skyline(P.far, 70, 210, 0.25, 45, 95);
+    // Distant industrial smokestacks & glowing crimson-amber smog
+    for (let i = 0; i < 6; i++) {
+      const sx = 240 + i * 310 + U.rand(-30, 30);
+      g.fillStyle = '#14090e';
+      g.fillRect(sx, 220, 22, 292);
+      const fg = g.createRadialGradient(sx + 11, 216, 2, sx + 11, 216, 52);
+      fg.addColorStop(0, 'rgba(255, 220, 120, 0.78)');
+      fg.addColorStop(0.4, 'rgba(255, 72, 48, 0.42)');
+      fg.addColorStop(1, 'rgba(80, 15, 20, 0)');
+      g.fillStyle = fg;
+      g.beginPath();
+      g.arc(sx + 11, 216, 52, 0, Math.PI * 2);
+      g.fill();
+    }
+    const smog = g.createLinearGradient(0, 260, 0, 512);
+    smog.addColorStop(0, 'rgba(43, 16, 24, 0)');
+    smog.addColorStop(1, P.haze);
+    g.fillStyle = smog;
+    g.fillRect(0, 260, 2048, 252);
+    skyline(P.near, 45, 140, 0.28);
   } else {
     // horizon_stable: clean present-day skyline
     skyline(P.far, 75, 240, 0.14, 45, 105);

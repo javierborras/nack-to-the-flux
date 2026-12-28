@@ -4,6 +4,7 @@ import type { ILandscapeModule } from '../core/contracts';
 import { U } from '../core/math';
 import { BASE_ERA } from '../core/state';
 import { createHillValley1985Landscape } from './landscapes/hillValley1985';
+import { createHillValley1985AltLandscape } from './landscapes/hillValley1985Alt';
 import { createHillValley2015Landscape } from './landscapes/hillValley2015';
 import { createWestern1885Landscape } from './landscapes/western1885';
 import { renderer, scene } from './renderer';
@@ -36,10 +37,10 @@ const SKY_FS = /* glsl */ `
   }`;
 
 export const skyU = {
-  uTop: { value: new THREE.Color() },
-  uBot: { value: new THREE.Color() },
-  uGlow: { value: new THREE.Color() },
-  uFog: { value: new THREE.Color() },
+  uTop: { value: new THREE.Color(0x040914) },
+  uBot: { value: new THREE.Color(0x182b47) },
+  uGlow: { value: new THREE.Color(0x000000) },
+  uFog: { value: new THREE.Color(0x0e1a2e) },
   uFlash: { value: 0 },
 };
 
@@ -312,6 +313,7 @@ export const aviationMat = new THREE.MeshBasicMaterial({
 const landscapeFactories: Partial<Record<string, () => ILandscapeModule>> = {
   canyon_viaduct: createWestern1885Landscape,
   commercial_plaza: createHillValley1985Landscape,
+  dystopian_casino: createHillValley1985AltLandscape,
   elevated_neon: createHillValley2015Landscape,
 };
 
@@ -411,15 +413,81 @@ export function rebuildEnv(pal: EnvPaletteColors, cacheKey?: string): void {
       return;
     }
   }
-  envU.uTop.value.copy(pal.skyTop).multiplyScalar(2.2);
-  envU.uBot.value.copy(pal.skyBot).multiplyScalar(1.6);
-  envU.uGlow.value.copy(pal.lamp).multiplyScalar(0.35);
-  envU.uFog.value.copy(pal.fog).multiplyScalar(1.4);
-  envStripMat.color.copy(pal.lamp).multiplyScalar(2.4);
+  const skyLum = 0.2126 * pal.skyBot.r + 0.7152 * pal.skyBot.g + 0.0722 * pal.skyBot.b;
+  const dayScale = U.lerp(1.0, 0.58, U.clamp((skyLum - 0.15) / 0.55, 0, 1));
+  const stripScale = U.lerp(1.0, 0.65, U.clamp((skyLum - 0.15) / 0.55, 0, 1));
+  envU.uTop.value.copy(pal.skyTop).multiplyScalar(2.2 * dayScale);
+  envU.uBot.value.copy(pal.skyBot).multiplyScalar(1.6 * dayScale);
+  envU.uGlow.value.copy(pal.lamp).multiplyScalar(0.35 * dayScale);
+  envU.uFog.value.copy(pal.fog).multiplyScalar(1.4 * dayScale);
+  envStripMat.color.copy(pal.lamp).multiplyScalar(2.4 * stripScale);
   const next = pmrem.fromScene(envScene, 0.035);
   if (cacheKey) pmremCache.set(cacheKey, next);
   if (!cosmicEnvActive) scene.environment = next.texture;
   if (envRT && !envRTIsCached) envRT.dispose();
   envRT = next;
   envRTIsCached = Boolean(cacheKey);
+}
+
+const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+/**
+ * Pre-builds all era landscapes, bakes every era PMREM environment cubemap, and compiles
+ * shaders once during boot so era transitions in the intro and gameplay never freeze.
+ */
+export async function prewarmWorldAsync(
+  eras: readonly EraConfig[],
+  cam: THREE.Camera,
+  onProgress?: (step: number, total: number) => void
+): Promise<void> {
+  const keys = Object.keys(landscapeFactories);
+  const total = keys.length + eras.length + 1;
+  let step = 0;
+
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (!eraLandscapes[key]) {
+      const factory = landscapeFactories[key];
+      if (factory) {
+        const built = factory();
+        built.group.visible = false;
+        world.add(built.group);
+        eraLandscapes[key] = built;
+      }
+    }
+    step++;
+    onProgress?.(step, total);
+    await nextFrame();
+  }
+
+  const prePal: EnvPaletteColors = {
+    skyTop: new THREE.Color(),
+    skyBot: new THREE.Color(),
+    fog: new THREE.Color(),
+    lamp: new THREE.Color(),
+  };
+  for (let i = 0; i < eras.length; i++) {
+    const pal = eras[i].palette;
+    prePal.skyTop.set(pal.skyTop);
+    prePal.skyBot.set(pal.skyBot);
+    prePal.fog.set(pal.fog);
+    prePal.lamp.set(pal.lamp);
+    rebuildEnv(prePal, eras[i].id);
+    step++;
+    onProgress?.(step, total);
+    await nextFrame();
+  }
+
+  const prevCityVis = cityLandscape.visible;
+  cityLandscape.visible = true;
+  for (const landscape of Object.values(eraLandscapes)) {
+    if (landscape) landscape.group.visible = true;
+  }
+  renderer.compile(scene, cam);
+  cityLandscape.visible = prevCityVis;
+  for (const landscape of Object.values(eraLandscapes)) {
+    if (landscape) landscape.group.visible = landscape === activeLandscape;
+  }
+  onProgress?.(total, total);
+  await nextFrame();
 }

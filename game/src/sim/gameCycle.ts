@@ -18,9 +18,12 @@ import { spawnNextHazard, updateHazards } from './systems/HazardSystem';
 import { eraJump, spawnCar, updateCar } from './systems/InterceptorSystem';
 import { clearWorldFx } from './worldCleanup';
 
+let runStartMs = 0;
+
 export function startGame(eraIdx = G.homeEra): void {
   AudioFX.init();
   clearWorldFx();
+  runStartMs = performance.now();
   Object.assign(G, {
     score: 0,
     lives: G.maxLives,
@@ -29,6 +32,10 @@ export function startGame(eraIdx = G.homeEra): void {
     maxCombo: 1,
     stab: 0,
     slowMo: 0,
+    fluxMagnet: 0,
+    chronalShield: 0,
+    scoreBoost: 0,
+    gravityPull: 0,
     interference: 0,
     inversion: 0,
     paradoxDelay: 0,
@@ -95,6 +102,19 @@ export function endGame(): void {
     G.best = G.score;
     Store.set('best', G.best);
   }
+  if (G.score > 0) {
+    const durationMs = Math.max(2500, Math.round(performance.now() - runStartMs));
+    eventBus.emit('run:finished', {
+      gameMode: 'flux_chase',
+      score: G.score,
+      durationMs,
+      meta: {
+        catches: G.catches,
+        maxCombo: G.maxCombo,
+        eraId: ERAS[G.era]?.id ?? '',
+      },
+    });
+  }
   eventBus.emit('menu:render', { kind: 'over' });
 }
 
@@ -124,6 +144,9 @@ export function updatePlaying(rawDt: number): number {
   }
   const ts = G.slowMo > 0 ? 0.4 : 1;
   if (G.slowMo > 0) G.slowMo = Math.max(0, G.slowMo - rawDt);
+  if (G.fluxMagnet > 0) G.fluxMagnet = Math.max(0, G.fluxMagnet - rawDt);
+  if (G.scoreBoost > 0) G.scoreBoost = Math.max(0, G.scoreBoost - rawDt);
+  if (G.gravityPull > 0) G.gravityPull = Math.max(0, G.gravityPull - rawDt);
   if (G.interference > 0) G.interference = Math.max(0, G.interference - rawDt);
   if (G.inversion > 0) {
     G.inversion = Math.max(0, G.inversion - rawDt);

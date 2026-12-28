@@ -4,13 +4,16 @@ import { LORE_CONFIG } from '../../config/lore.config';
 import type { IHazardStrategy } from '../../core/contracts';
 import { eventBus } from '../../core/eventBus';
 import { U, V3 } from '../../core/math';
+import { THRESHOLD } from '../../core/params';
 import {
   type AlmanacEntity,
   type DroneEntity,
   G,
   type InverterEntity,
+  type SurgeEntity,
+  type VortexEntity,
 } from '../../core/state';
-import { almanacPool, dronePool, inverterPool, takeFree } from '../../models/items';
+import { almanacPool, dronePool, inverterPool, surgePool, takeFree, vortexPool } from '../../models/items';
 import { pulseLight } from '../../render/lights';
 import { camera, gameCam, viewport } from '../../render/renderer';
 import { burstAt, flares, glow, rifts } from '../../render/vfx';
@@ -62,14 +65,34 @@ export function removeDrone(d: DroneEntity): void {
   if (idx >= 0) G.drones.splice(idx, 1);
 }
 
-export function hitDrone(d: DroneEntity): void {
+function tryShieldBlock(pos: THREE.Vector3): boolean {
+  if (G.chronalShield > 0) {
+    G.chronalShield--;
+    const bonus = 300;
+    G.score += bonus;
+    AudioFX.shieldBlock(panOf(pos));
+    addTrauma(0.14);
+    popup(pos, fmt(LORE_CONFIG.popups.chronalShieldBlocked, { bonus }), '#38bdf8', 13, -24);
+    burstAt(pos, 28, {
+      speed: [3, 8],
+      life: [0.25, 0.5],
+      size: [0.22, 0.45],
+      colors: [
+        [1.4, 3.0, 3.8],
+        [3.4, 3.6, 3.8],
+      ],
+    });
+    flares.fire(pos, { width: 18, life: 0.35, intensity: 2.2, color: 0x38bdf8 });
+    eventBus.emit('hud:dirty', undefined);
+    return true;
+  }
   if (G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 2) {
     const bonus = G.superBoiler.tier >= 3 ? 400 : 200;
     G.score += bonus;
-    AudioFX.shieldBlock(panOf(d.pos));
+    AudioFX.shieldBlock(panOf(pos));
     addTrauma(0.14);
-    popup(d.pos, fmt(LORE_CONFIG.popups.shieldBlocked, { bonus }), '#fde047', 13, -22);
-    burstAt(d.pos, 28, {
+    popup(pos, fmt(LORE_CONFIG.popups.shieldBlocked, { bonus }), '#fde047', 13, -24);
+    burstAt(pos, 28, {
       speed: [3, 8],
       life: [0.25, 0.5],
       size: [0.22, 0.45],
@@ -78,9 +101,16 @@ export function hitDrone(d: DroneEntity): void {
         [3.4, 1.8, 0.6],
       ],
     });
-    flares.fire(d.pos, { width: 18, life: 0.35, intensity: 2.2, color: 0xfbbf24 });
-    removeDrone(d);
+    flares.fire(pos, { width: 18, life: 0.35, intensity: 2.2, color: 0xfbbf24 });
     eventBus.emit('hud:dirty', undefined);
+    return true;
+  }
+  return false;
+}
+
+export function hitDrone(d: DroneEntity): void {
+  if (tryShieldBlock(d.pos)) {
+    removeDrone(d);
     return;
   }
   AudioFX.hazard();
@@ -151,24 +181,8 @@ export function removeInverter(inv: InverterEntity): void {
 }
 
 export function hitInverter(inv: InverterEntity): void {
-  if (G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 2) {
-    const bonus = G.superBoiler.tier >= 3 ? 400 : 200;
-    G.score += bonus;
-    AudioFX.shieldBlock(panOf(inv.pos));
-    addTrauma(0.14);
-    popup(inv.pos, fmt(LORE_CONFIG.popups.shieldBlocked, { bonus }), '#fde047', 13, -24);
-    burstAt(inv.pos, 30, {
-      speed: [3, 8],
-      life: [0.25, 0.5],
-      size: [0.24, 0.48],
-      colors: [
-        [3.6, 2.8, 0.9],
-        [3.4, 1.8, 0.6],
-      ],
-    });
-    flares.fire(inv.pos, { width: 20, life: 0.35, intensity: 2.4, color: 0xfbbf24 });
+  if (tryShieldBlock(inv.pos)) {
     removeInverter(inv);
-    eventBus.emit('hud:dirty', undefined);
     return;
   }
   AudioFX.inversion();
@@ -282,24 +296,8 @@ export function removeAlmanac(a: AlmanacEntity): void {
 }
 
 export function hitAlmanac(a: AlmanacEntity): void {
-  if (G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 2) {
-    const bonus = G.superBoiler.tier >= 3 ? 400 : 200;
-    G.score += bonus;
-    AudioFX.shieldBlock(panOf(a.pos));
-    addTrauma(0.14);
-    popup(a.pos, fmt(LORE_CONFIG.popups.shieldBlocked, { bonus }), '#fde047', 13, -24);
-    burstAt(a.pos, 30, {
-      speed: [3, 8],
-      life: [0.25, 0.5],
-      size: [0.24, 0.48],
-      colors: [
-        [3.6, 2.8, 0.9],
-        [3.4, 1.8, 0.6],
-      ],
-    });
-    flares.fire(a.pos, { width: 20, life: 0.35, intensity: 2.4, color: 0xfbbf24 });
+  if (tryShieldBlock(a.pos)) {
     removeAlmanac(a);
-    eventBus.emit('hud:dirty', undefined);
     return;
   }
   const lvl = currentLevel();
@@ -428,9 +426,190 @@ const almanacStrategy: IHazardStrategy = {
   },
 };
 
+export function spawnVortex(): void {
+  const mesh = takeFree(vortexPool);
+  if (!mesh) return;
+  const pos = pointFromNDC(U.rand(-0.65, 0.65), U.rand(-0.22, 0.44), U.rand(17, 30), V3());
+  mesh.visible = true;
+  G.vortexes.push({ pos, vel: V3(), mesh, life: U.rand(9, 12), seed: Math.random() * 10 });
+}
+
+export function removeVortex(v: VortexEntity): void {
+  v.mesh.visible = false;
+  const idx = G.vortexes.indexOf(v);
+  if (idx >= 0) G.vortexes.splice(idx, 1);
+}
+
+export function hitVortex(v: VortexEntity): void {
+  if (tryShieldBlock(v.pos)) {
+    removeVortex(v);
+    return;
+  }
+  toScreen(v.pos, 1.1, S1);
+  G.gravityAnchor.x = S1.on ? S1.x : viewport.W * 0.5;
+  G.gravityAnchor.y = S1.on ? S1.y : viewport.H * 0.5;
+  G.gravityPull = 3.8;
+  G.lock.p = 0;
+  G.lock.target = null;
+  AudioFX.paradox(panOf(v.pos));
+  addTrauma(0.35);
+  flash('#fb923c', 0.28);
+  popup(v.pos, LORE_CONFIG.popups.gravityPull, '#fdba74', 14, -26);
+  burstAt(v.pos, 40, {
+    speed: [3, 10],
+    life: [0.3, 0.6],
+    size: [0.26, 0.54],
+    colors: [
+      [3.5, 1.6, 0.4],
+      [3.2, 0.7, 0.9],
+    ],
+  });
+  flares.fire(v.pos, { width: 24, life: 0.45, intensity: 2.8, color: 0xf97316 });
+  removeVortex(v);
+}
+
+export function updateVortexes(dt: number, ts: number): void {
+  const spd = 4.6 + Math.min(4.2, G.catches * 0.22);
+  for (let i = G.vortexes.length - 1; i >= 0; i--) {
+    const v = G.vortexes[i];
+    v.life -= dt;
+    if (v.life <= 0) {
+      removeVortex(v);
+      continue;
+    }
+    pointFromNDC(Math.sin(G.t * 0.5 + v.seed) * 0.58, Math.cos(G.t * 0.4 + v.seed) * 0.28, 22, _a);
+    _b.copy(_a).sub(v.pos);
+    _desired.copy(_b).normalize().multiplyScalar(spd);
+    _c.copy(_desired).sub(v.vel).clampLength(0, 9);
+    v.vel.addScaledVector(_c, dt * ts);
+    v.pos.addScaledVector(v.vel, dt * ts);
+    v.pos.y = U.clamp(v.pos.y, 2.8, 22);
+    const maxX = getCorridorHalfWidth(v.pos.y, 0.6);
+    v.pos.x = U.clamp(v.pos.x, -maxX, maxX);
+    v.mesh.position.copy(v.pos);
+    v.mesh.lookAt(camera.position);
+    (v.mesh.userData.ringA as THREE.Mesh).rotation.z -= dt * 5.8;
+    (v.mesh.userData.ringB as THREE.Mesh).rotation.y += dt * 6.4;
+    (v.mesh.userData.eye as THREE.Sprite).material.opacity = 0.65 + Math.sin(G.t * 12 + v.seed) * 0.3;
+  }
+}
+
+export function spawnSurge(): void {
+  const mesh = takeFree(surgePool);
+  if (!mesh) return;
+  const pos = pointFromNDC(U.rand(-0.7, 0.7), U.rand(-0.2, 0.45), U.rand(18, 32), V3());
+  mesh.visible = true;
+  G.surges.push({ pos, vel: V3(), mesh, life: U.rand(9, 12), seed: Math.random() * 10 });
+}
+
+export function removeSurge(s: SurgeEntity): void {
+  s.mesh.visible = false;
+  const idx = G.surges.indexOf(s);
+  if (idx >= 0) G.surges.splice(idx, 1);
+}
+
+export function hitSurge(s: SurgeEntity): void {
+  if (tryShieldBlock(s.pos)) {
+    removeSurge(s);
+    return;
+  }
+  if (car.active && car.phase === 'run') {
+    car.mph = Math.min(THRESHOLD - 0.8, car.mph + 10);
+  }
+  G.lock.p = 0;
+  G.lock.target = null;
+  AudioFX.discharge(2, panOf(s.pos));
+  addTrauma(0.35);
+  flash('#ff5d73', 0.28);
+  popup(s.pos, LORE_CONFIG.popups.speedSurge, '#fde047', 14, -26);
+  burstAt(s.pos, 42, {
+    speed: [3, 11],
+    life: [0.3, 0.6],
+    size: [0.26, 0.56],
+    colors: [
+      [3.6, 0.9, 1.0],
+      [3.6, 3.0, 0.7],
+    ],
+  });
+  flares.fire(s.pos, { width: 22, life: 0.45, intensity: 2.8, color: 0xff3b55 });
+  removeSurge(s);
+  eventBus.emit('hud:dirty', undefined);
+}
+
+export function updateSurges(dt: number, ts: number): void {
+  const spd = 6.0 + Math.min(4.8, G.catches * 0.25);
+  for (let i = G.surges.length - 1; i >= 0; i--) {
+    const s = G.surges[i];
+    s.life -= dt;
+    if (s.life <= 0) {
+      removeSurge(s);
+      continue;
+    }
+    if (car.active) _a.lerpVectors(car.pos, camera.position, 0.36);
+    else pointFromNDC(0, 0.1, 22, _a);
+    _a.x += Math.sin(G.t * 1.4 + s.seed) * 4.5;
+    _a.y += Math.cos(G.t * 1.1 + s.seed) * 2.0;
+    _b.copy(_a).sub(s.pos);
+    _desired.copy(_b).normalize().multiplyScalar(spd);
+    _c.copy(_desired).sub(s.vel).clampLength(0, 12);
+    s.vel.addScaledVector(_c, dt * ts);
+    s.pos.addScaledVector(s.vel, dt * ts);
+    s.pos.y = U.clamp(s.pos.y, 2.6, 22);
+    const maxX = getCorridorHalfWidth(s.pos.y, 0.6);
+    s.pos.x = U.clamp(s.pos.x, -maxX, maxX);
+    s.mesh.position.copy(s.pos);
+    s.mesh.lookAt(camera.position);
+    (s.mesh.userData.core as THREE.Mesh).rotation.y += dt * 4.5;
+    (s.mesh.userData.ring as THREE.Mesh).rotation.z -= dt * 5.0;
+    (s.mesh.userData.eye as THREE.Sprite).material.opacity = 0.6 + Math.sin(G.t * 16 + s.seed) * 0.35;
+  }
+}
+
+const vortexStrategy: IHazardStrategy = {
+  kind: 'vortex',
+  isEligible: () => G.catches >= 6 && G.vortexes.length < 1,
+  spawn: spawnVortex,
+  update: updateVortexes,
+  checkHit(prevX, prevY, curX, curY, vpScale) {
+    for (const v of G.vortexes) {
+      toScreen(v.pos, 1.1, S1);
+      if (S1.on && distToSegment(S1.x, S1.y, prevX, prevY, curX, curY) < S1.r + 10 * vpScale) {
+        hitVortex(v);
+        return true;
+      }
+    }
+    return false;
+  },
+  clear() {
+    for (let i = G.vortexes.length - 1; i >= 0; i--) removeVortex(G.vortexes[i]);
+  },
+};
+
+const surgeStrategy: IHazardStrategy = {
+  kind: 'surge',
+  isEligible: () => G.catches >= 7 && car.active && car.phase === 'run' && G.surges.length < 1,
+  spawn: spawnSurge,
+  update: updateSurges,
+  checkHit(prevX, prevY, curX, curY, vpScale) {
+    for (const s of G.surges) {
+      toScreen(s.pos, 1.05, S1);
+      if (S1.on && distToSegment(S1.x, S1.y, prevX, prevY, curX, curY) < S1.r + 10 * vpScale) {
+        hitSurge(s);
+        return true;
+      }
+    }
+    return false;
+  },
+  clear() {
+    for (let i = G.surges.length - 1; i >= 0; i--) removeSurge(G.surges[i]);
+  },
+};
+
 registerHazardStrategy(droneStrategy);
 registerHazardStrategy(almanacStrategy);
 registerHazardStrategy(inverterStrategy);
+registerHazardStrategy(vortexStrategy);
+registerHazardStrategy(surgeStrategy);
 
 export function spawnNextHazard(): void {
   if (

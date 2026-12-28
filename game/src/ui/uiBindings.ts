@@ -2,6 +2,12 @@ import { enterCafeArcade } from '../arcade/cafeArcadeController';
 import { AudioFX } from '../audio/engine';
 import { G } from '../core/state';
 import { resumeGame, startGame } from '../sim/gameCycle';
+import {
+  enterVoyageMode,
+  exitVoyageMode,
+  restartVoyage,
+  toggleVoyageFlightMode,
+} from '../voyage/voyageController';
 import { $, byId } from './dom';
 import { renderLogbook, setOnEraSelect } from './hud';
 import { endIntro, startIntro } from './intro';
@@ -22,6 +28,10 @@ export function bindUIControls(): void {
     AudioFX.init();
     AudioFX.toggleMute();
   });
+  byId('homeMuteBtn')?.addEventListener('click', () => {
+    AudioFX.init();
+    AudioFX.toggleMute();
+  });
   $('skipBtn').addEventListener('click', () => endIntro());
   $('startBtn').addEventListener('click', () => {
     AudioFX.ui();
@@ -31,6 +41,35 @@ export function bindUIControls(): void {
     AudioFX.init();
     AudioFX.ui();
     enterCafeArcade();
+  });
+  byId('voyageBtn')?.addEventListener('click', () => {
+    AudioFX.init();
+    AudioFX.ui();
+    enterVoyageMode();
+  });
+  const stopBtnDown = (id: string, onClick: () => void): void => {
+    const el = byId(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', (ev) => {
+      ev.stopPropagation();
+    });
+    el.addEventListener('click', () => {
+      onClick();
+    });
+  };
+  stopBtnDown('voyageToggleBtn', () => {
+    toggleVoyageFlightMode();
+  });
+  stopBtnDown('voyTakeoffBtn', () => {
+    toggleVoyageFlightMode();
+  });
+  byId('voyageRestartBtn')?.addEventListener('click', () => {
+    AudioFX.ui();
+    restartVoyage();
+  });
+  byId('voyageExitBtn')?.addEventListener('click', () => {
+    AudioFX.ui();
+    exitVoyageMode();
   });
   $('introBtn').addEventListener('click', () => startIntro());
   $('resumeBtn').addEventListener('click', () => resumeGame());

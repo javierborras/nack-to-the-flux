@@ -51,13 +51,22 @@ export function updateReticle(dt: number): void {
 
   const paradoxActive = G.mode === MODE.PLAYING && G.paradoxDelay > 0;
   const lagIdx = (delayHead - 14 + DELAY_CAP) % DELAY_CAP;
+  const gravityActive = G.mode === MODE.PLAYING && G.gravityPull > 0;
   const targetX = paradoxActive ? delayX[lagIdx] : tx;
   const targetY = paradoxActive ? delayY[lagIdx] : ty;
-  const k = 1 - Math.exp(-(paradoxActive ? 8.5 : 22) * dt);
+  const k = 1 - Math.exp(-(paradoxActive ? 8.5 : gravityActive ? 11.5 : 22) * dt);
   G.retPrev.x = G.ret.x;
   G.retPrev.y = G.ret.y;
   G.ret.x += (targetX - G.ret.x) * k;
   G.ret.y += (targetY - G.ret.y) * k;
+  if (gravityActive) {
+    const gx = G.gravityAnchor.x - G.ret.x;
+    const gy = G.gravityAnchor.y - G.ret.y;
+    const gd = Math.hypot(gx, gy) || 1;
+    const pull = Math.min(260, 145 + gd * 0.35) * dt;
+    G.ret.x += (gx / gd) * pull;
+    G.ret.y += (gy / gd) * pull;
+  }
   if (G.interference > 0) {
     const a = 34 * Math.min(1, G.interference);
     G.ret.x += noise1(G.t * 7) * a * dt * 9;

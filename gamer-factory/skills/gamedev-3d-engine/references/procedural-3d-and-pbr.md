@@ -75,8 +75,31 @@ Generate surface detail in memory via `HTMLCanvasElement` / `OffscreenCanvas` an
 
 ## 4. Massive Optimized Environments
 
-### `InstancedMesh` & World-Space Window UVs (`onBeforeCompile`)
-When scaling a single `BoxGeometry(1,1,1)` across 170+ buildings in an `InstancedMesh`, standard UVs stretch. Patch the building shader via `onBeforeCompile` to project emissive window grids in world space (`vBW`):
+### `BatchedMesh` (Many Different Geometries, One Material, One Draw Call)
+When props share a material layout (e.g., trim sheet or PBR atlas) but have **distinct geometries**, use `THREE.BatchedMesh` instead of many separate `Mesh` objects:
+
+```ts
+const batched = new THREE.BatchedMesh(maxInstances, maxVertices, maxIndices, sharedMat);
+const boxId = batched.addGeometry(boxGeo);
+const cylId = batched.addGeometry(cylGeo);
+
+const idA = batched.addInstance(boxId);
+const idB = batched.addInstance(cylId);
+batched.setMatrixAt(idA, matrixA);
+batched.setMatrixAt(idB, matrixB);
+scene.add(batched);
+```
+
+> **r188 Invariant:** The **first geometry** added to a `BatchedMesh` defines its index usage and attribute layout. Every subsequent geometry must match index presence and provide the same attributes with identical `itemSize` and `normalized` flags (extra attributes are ignored). Dispose with `batched.dispose()` on teardown.
+
+### Static Merging, LOD, Impostors, Decals & Scattering
+- **Static Merging:** Use `BufferGeometryUtils.mergeGeometries()` (`three/addons/utils/BufferGeometryUtils.js`) for immobile architecture sharing one material.
+- **Distance LOD & Impostors:** Wrap hero props or dense foliage in `THREE.LOD` (swap high/mid/low meshes by distance) or `Impostor` / `ImpostorAtlas` (`three/addons/objects/Impostor.js`) for distant silhouettes.
+- **Surface Decals:** Stamp tire marks, scorches, or signage onto curved meshes with `DecalGeometry` (`three/addons/geometries/DecalGeometry.js`).
+- **Organic Scattering:** Sample terrain surfaces uniformly or by vertex weight using `MeshSurfaceSampler` (`three/addons/math/MeshSurfaceSampler.js`) to populate `InstancedMesh` grass, rocks, or debris.
+
+### `InstancedMesh` & World-Space Window UVs (WebGL2 `onBeforeCompile` Path)
+When scaling a single `BoxGeometry(1,1,1)` across 170+ buildings in an `InstancedMesh`, standard UVs stretch. On **WebGL2**, patch the building shader via `onBeforeCompile` to project emissive window grids in world space (`vBW`). For **WebGPU / TSL**, use the `MeshStandardNodeMaterial` equivalent in [webgpu-tsl-and-pipeline.md](webgpu-tsl-and-pipeline.md):
 
 ```ts
 buildingMat.onBeforeCompile = (shader) => {
@@ -105,5 +128,7 @@ buildingMat.onBeforeCompile = (shader) => {
 };
 ```
 
-### Synthetic `PMREMGenerator` Reflection Maps per Era
-Keep a tiny offscreen `envScene` (sky dome + glowing light strips). When transitioning eras, update `envScene` colors, dispose the previous `WebGLRenderTarget`, and regenerate `envRT = pmrem.fromScene(envScene, 0.035); scene.environment = envRT.texture;` so metallic surfaces and puddles reflect the active palette.
+### Environment Reflections (`RoomEnvironment`, `GroundedSkybox` & Synthetic `PMREMGenerator`)
+- **Quick Studio / Viewer IBL:** Use `RoomEnvironment` (`three/addons/environments/RoomEnvironment.js`) with `PMREMGenerator.fromScene(new RoomEnvironment(), 0.04)` for immediate neutral PBR reflections.
+- **Product Showcases:** Pair HDRI (`HDRLoader` / `EXRLoader` / `UltraHDRLoader`) with `GroundedSkybox` (`three/addons/objects/GroundedSkybox.js`) so vehicles and props sit on a grounded reflective floor.
+- **Per-Era Synthetic Skies:** Keep a tiny offscreen `envScene` (sky dome + glowing light strips). When transitioning eras, update `envScene` colors, dispose the previous `WebGLRenderTarget`, and regenerate `envRT = pmrem.fromScene(envScene, 0.035); scene.environment = envRT.texture;` so metallic surfaces and puddles reflect the active palette.

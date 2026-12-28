@@ -107,7 +107,7 @@ export const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(viewport.W, viewport.H),
   PARAMS.bloom,
   0.55,
-  0.86
+  0.98
 );
 export const filmPass = new ShaderPass(FilmShader);
 composer.addPass(new RenderPass(scene, camera));

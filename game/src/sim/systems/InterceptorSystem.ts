@@ -194,8 +194,9 @@ export function capture(): void {
   const margin = THRESHOLD - c.mph;
   const risk = c.mph >= 75 ? 500 : 0;
   const baseEarned = Math.round((150 + Math.floor(margin * 12) + risk) * G.combo);
-  const doubleActive = G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 3;
-  const earned = doubleActive ? baseEarned * 2 : baseEarned;
+  const doubleBoiler = G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 3;
+  const boostActive = G.scoreBoost > 0;
+  const earned = baseEarned * (doubleBoiler ? 2 : 1) * (boostActive ? 2 : 1);
   G.score += earned;
   G.catches++;
   G.combo = Math.min(8, G.combo + 1);
@@ -209,7 +210,8 @@ export function capture(): void {
   flares.fire(c.pos, { width: 30, life: 0.7, intensity: 3.5, color: 0x9fe3ff });
   pulseLight(c.pos, 0x9fe3ff, 1500);
   popup(c.pos, `+${earned}`, '#ffffff', 22, -34);
-  if (doubleActive) popup(c.pos, LORE_CONFIG.popups.boilerDouble, '#ff8c9c', 13, -76);
+  if (doubleBoiler) popup(c.pos, LORE_CONFIG.popups.boilerDouble, '#ff8c9c', 13, -76);
+  if (boostActive) popup(c.pos, LORE_CONFIG.popups.overclockDouble, '#fde047', 13, doubleBoiler ? -96 : -76);
   if (risk) popup(c.pos, LORE_CONFIG.popups.riskBonus, '#ffd08a', 13, -56);
   G.lock.target = null;
   G.lock.p = 0;

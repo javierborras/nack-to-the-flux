@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#03050a" />
   <title>88 MPH</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050812'/%3E%3Cpath d='M12 40 L40 24 L54 27 L46 35 L20 44 Z' fill='%235fd4ff'/%3E%3Cpath d='M8 43 L20 40' stroke='%23ffb547' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -94,46 +95,157 @@
     <button id="skipBtn" class="glass" type="button"><span id="skipBtnLabel"></span> <kbd id="skipBtnKey"></kbd></button>
   </div>
 
-  <!-- ================= Menu (title / game over) ================= -->
+  <!-- ================= Menu (title / game over Command Hub) ================= -->
   <div id="menu" class="modal hidden">
-    <div class="card">
-      <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true">
-        <defs>
-          <linearGradient id="emG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bff0ff" /><stop offset="1" stop-color="#2aa6e0" /></linearGradient>
-        </defs>
-        <circle cx="32" cy="32" r="28" fill="none" stroke="url(#emG)" stroke-width="2.5" stroke-dasharray="132 44" transform="rotate(-60 32 32)" />
-        <circle cx="32" cy="32" r="20" fill="none" stroke="rgba(95,212,255,.35)" stroke-width="1.2" />
-        <path d="M14 38 L40 26 L52 28 L46 34 L22 41 Z" fill="url(#emG)" />
-        <path d="M8 41 L20 39 M6 45 L18 43" stroke="#ffb547" stroke-width="2" stroke-linecap="round" />
-      </svg>
-      <div id="menuBadge" class="badge"></div>
-      <h1 id="menuTitle"></h1>
-      <p id="menuSub" class="sub"></p>
-
-      <div id="menuTips" class="tips">
-        <div class="tip"><b id="tip0Title"></b><span id="tip0Body"></span></div>
-        <div class="tip"><b id="tip1Title"></b><span id="tip1Body"></span></div>
-        <div class="tip"><b id="tip2Title"></b><span id="tip2Body"></span></div>
+    <div id="hubCard" class="card hub-card" data-mobile-tab="play">
+      <div class="hub-topbar">
+        <div class="pilot-chip">
+          <div id="pilotAvatar" class="pilot-avatar"></div>
+          <div class="pilot-info">
+            <div class="pilot-name-row">
+              <span id="pilotName" class="pilot-name"></span>
+              <span id="hubModePill" class="mode-pill"></span>
+            </div>
+            <span id="pilotMeta" class="pilot-meta"></span>
+          </div>
+          <div class="pilot-actions">
+            <div id="googleGisMount" class="gis-mount hidden"></div>
+            <button id="googleSignInBtn" class="hub-btn google-btn hidden" type="button"></button>
+            <button id="quickPilotBtn" class="hub-btn quick-btn hidden" type="button"></button>
+            <button id="editProfileBtn" class="hub-btn hidden" type="button"></button>
+          </div>
+        </div>
+        <div class="hub-top-actions">
+          <button id="introBtn" class="hub-btn" type="button"></button>
+          <button id="homeMuteBtn" class="glass home-mute-btn" type="button" aria-label="Audio">
+            <svg id="homeMuteIcon" viewBox="0 0 24 24"></svg>
+            <span id="homeMuteLabel">Audio</span>
+          </button>
+        </div>
       </div>
 
-      <div id="menuStats" class="stats hidden">
-        <div><div id="lblStatScore" class="lbl"></div><div id="stScore" class="v">0</div></div>
-        <div><div id="lblStatCatches" class="lbl"></div><div id="stCatches" class="v" style="color:#9fe3ff">0</div></div>
-        <div><div id="lblStatCombo" class="lbl"></div><div id="stCombo" class="v">×1</div></div>
-        <div><div id="lblStatBest" class="lbl"></div><div id="stBest" class="v" style="color:#ffd08a">0</div></div>
+      <div class="hub-tabs" role="tablist">
+        <button id="hubTabPlay" class="hub-tab on" type="button" role="tab"></button>
+        <button id="hubTabRank" class="hub-tab" type="button" role="tab"></button>
+        <button id="hubTabGuide" class="hub-tab" type="button" role="tab"></button>
       </div>
 
-      <div class="era-box">
-        <div class="sub-head"><span id="lblEraBoxTitle" class="lbl"></span><span id="menuLogCount" class="mono accent" style="font-size:11px">1 / 6</span></div>
-        <div id="eraGrid" class="era-grid"></div>
+      <div class="hub-grid">
+        <div class="hub-col hub-col-play">
+          <div class="hub-hero">
+            <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true">
+              <defs>
+                <linearGradient id="emG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bff0ff" /><stop offset="1" stop-color="#2aa6e0" /></linearGradient>
+              </defs>
+              <circle cx="32" cy="32" r="28" fill="none" stroke="url(#emG)" stroke-width="2.5" stroke-dasharray="132 44" transform="rotate(-60 32 32)" />
+              <circle cx="32" cy="32" r="20" fill="none" stroke="rgba(95,212,255,.35)" stroke-width="1.2" />
+              <path d="M14 38 L40 26 L52 28 L46 34 L22 41 Z" fill="url(#emG)" />
+              <path d="M8 41 L20 39 M6 45 L18 43" stroke="#ffb547" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <div class="hub-hero-text">
+              <div id="menuBadge" class="badge"></div>
+              <h1 id="menuTitle"></h1>
+              <p id="menuSub" class="sub"></p>
+            </div>
+          </div>
+
+          <div id="menuStats" class="stats hidden">
+            <div><div id="lblStatScore" class="lbl"></div><div id="stScore" class="v">0</div></div>
+            <div><div id="lblStatCatches" class="lbl"></div><div id="stCatches" class="v" style="color:#9fe3ff">0</div></div>
+            <div><div id="lblStatCombo" class="lbl"></div><div id="stCombo" class="v">×1</div></div>
+            <div><div id="lblStatBest" class="lbl"></div><div id="stBest" class="v" style="color:#ffd08a">0</div></div>
+          </div>
+
+          <div id="runSyncBanner" class="sync-banner hidden">
+            <span id="runSyncText"></span>
+            <button id="claimScoreGoogleBtn" class="hub-btn quick-btn hidden" type="button"></button>
+          </div>
+
+          <div class="era-box">
+            <div class="sub-head"><span id="lblEraBoxTitle" class="lbl"></span><span id="menuLogCount" class="mono accent" style="font-size:11px">1 / 6</span></div>
+            <div id="eraGrid" class="era-grid"></div>
+          </div>
+
+          <div class="hub-modes">
+            <div class="mode-primary-tag lbl" id="lblPrimaryModeTag"></div>
+            <button id="startBtn" class="cta" type="button"></button>
+            <div class="mode-secondary-grid">
+              <div class="mode-card voyage">
+                <div class="mode-card-tag lbl" id="lblVoyageTag"></div>
+                <button id="voyageBtn" class="ghost voyage-cta mode-card-btn" type="button"></button>
+                <div class="mode-card-sub" id="voyageSub"></div>
+              </div>
+              <div class="mode-card arcade">
+                <div class="mode-card-tag lbl" id="lblArcadeTag"></div>
+                <button id="arcadeBtn" class="ghost arcade-cta mode-card-btn" type="button"></button>
+                <div class="mode-card-sub" id="arcadeBestSub"></div>
+              </div>
+            </div>
+          </div>
+          <div id="keysHelp" class="keys"></div>
+        </div>
+
+        <div class="hub-col hub-col-rank">
+          <div class="lb-panel">
+            <div class="lb-head">
+              <span id="lblLeaderboardTitle" class="drawer-title lb-title"></span>
+              <button id="lbRefreshBtn" class="hub-btn lb-refresh" type="button" aria-label="Refresh">↻</button>
+            </div>
+            <div class="lb-tabs">
+              <button id="lbTabFlux" class="lb-tab on" type="button"></button>
+              <button id="lbTabArcade" class="lb-tab" type="button"></button>
+            </div>
+            <div id="lbLocalNotice" class="lb-notice hidden"></div>
+            <div id="leaderboardList" class="lb-list"></div>
+            <div id="leaderboardSelf" class="lb-self mono"></div>
+          </div>
+        </div>
+
+        <div class="hub-col hub-col-guide">
+          <div id="menuTips" class="tips">
+            <div class="tip"><b id="tip0Title"></b><span id="tip0Body"></span></div>
+            <div class="tip"><b id="tip1Title"></b><span id="tip1Body"></span></div>
+            <div class="tip"><b id="tip2Title"></b><span id="tip2Body"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Pilot Profile Editor Modal ================= -->
+  <div id="profileModal" class="modal hidden">
+    <div class="card profile-card">
+      <div id="profileBadge" class="badge"></div>
+      <h2 id="profileTitle" class="profile-title"></h2>
+      <p id="profileSub" class="sub"></p>
+
+      <div class="profile-identity-row">
+        <div id="profileAvatarPreview" class="profile-avatar-preview"></div>
+        <div class="profile-field">
+          <label for="usernameInput" id="lblUsername" class="lbl"></label>
+          <div class="username-input-wrap">
+            <span class="at-prefix mono">@</span>
+            <input id="usernameInput" name="username" type="text" maxlength="20" autocomplete="username" spellcheck="false" />
+          </div>
+          <div class="username-meta-row">
+            <span id="usernameHelp" class="username-help"></span>
+            <span id="usernameStatus" class="username-status muted"></span>
+          </div>
+        </div>
       </div>
 
-      <div class="actions">
-        <button id="startBtn" class="cta" type="button"></button>
-        <button id="arcadeBtn" class="ghost arcade-cta" type="button"></button>
-        <button id="introBtn" class="ghost" type="button"></button>
+      <div class="profile-avatar-section">
+        <span id="lblAvatarGrid" class="lbl"></span>
+        <div id="avatarGrid" class="avatar-grid"></div>
       </div>
-      <div id="keysHelp" class="keys"></div>
+
+      <div id="profileError" class="profile-error hidden"></div>
+
+      <div class="profile-actions">
+        <button id="signOutBtn" class="ghost signout-btn" type="button"></button>
+        <button id="closeProfileBtn" class="ghost" type="button"></button>
+        <button id="saveProfileBtn" class="cta" type="button"></button>
+      </div>
     </div>
   </div>
 
@@ -152,6 +264,33 @@
   </div>
 
   <div id="dbg" class="glass hidden"></div>
+
+  <!-- ================= Open-World 360 DeLorean Test Sandbox HUD ================= -->
+  <div id="voyageHud" class="hidden">
+    <div class="arc-top-row">
+      <div class="arc-top-left glass">
+        <span id="voyageBadge" class="sc-badge voyage-badge hide-sm"></span>
+        <div class="arc-stat"><span id="lblVoyMode" class="lbl"></span><span id="voyageMode" class="mono accent">TIERRA</span></div>
+        <div class="arc-stat"><span id="lblVoySpeed" class="lbl"></span><span id="voyageSpeed" class="mono">00 MPH</span></div>
+        <div class="arc-stat"><span id="lblVoyAlt" class="lbl"></span><span id="voyageAlt" class="mono">0 M</span></div>
+        <div class="arc-stat hide-sm"><span id="lblVoyHeading" class="lbl"></span><span id="voyageHeading" class="mono accent">N</span></div>
+        <div class="arc-stat voy-fusion-stat">
+          <span id="lblVoyFusion" class="lbl"></span>
+          <span id="voyageFusion" class="mono">0%</span>
+          <div class="bar thin voy-fusion-track"><div id="voyageFusionBar"></div></div>
+        </div>
+      </div>
+      <div class="arc-top-right glass">
+        <button id="voyageToggleBtn" type="button" class="sc-btn"></button>
+        <button id="voyageRestartBtn" type="button" class="sc-btn"></button>
+        <button id="voyageExitBtn" type="button" class="sc-btn sc-exit"></button>
+      </div>
+    </div>
+    <div class="voy-takeoff-dock">
+      <button id="voyTakeoffBtn" type="button" class="sc-btn voy-takeoff-btn glass"></button>
+    </div>
+    <div id="voyageHint" class="glass arc-hint"></div>
+  </div>
 
   <!-- ================= Cafe 80's · Wild Gunman HUD (Corner-only so center cabinet stays 100% open) ================= -->
   <div id="arcadeHud" class="hidden">
@@ -188,7 +327,7 @@
       </div>
       <div class="sc-actions">
         <label class="sc-color-wrap" title="Elegir color liso personalizado">
-          <input id="showcaseColorPicker" type="color" value="#7cc9f5" />
+          <input id="showcaseColorPicker" name="showcaseColor" type="color" value="#7cc9f5" />
           <span>Color</span>
         </label>
         <button id="showcaseAutoRotBtn" type="button" class="sc-btn">Auto-giro</button>

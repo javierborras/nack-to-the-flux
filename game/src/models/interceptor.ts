@@ -77,6 +77,10 @@ export interface VehicleUpdateOpts {
   charge?: number;
   thrust?: number;
   power?: number;
+  /** 0 = vertical road wheels on ground, 1 = folded horizontal hover thrusters (default 1). */
+  hover?: number;
+  /** Wheel spin delta in radians applied when wheels are vertical (`hover < 1`). */
+  wheelSpin?: number;
 }
 
 export interface VehicleRig {
@@ -193,7 +197,7 @@ export function createInterceptor(): VehicleRig {
 
   // Calibrated HDR Emissives (sub-bloom at cruise so chassis stays crisp)
   const fluxBandMat = emissive(0x32c4ff, 0.92);
-  const wheelEmitMat = emissive(0x38b8ff, 0.85);
+  const wheelEmitMat = emissive(0x70dcff, 1.35);
   const headlightMat = emissive(0xeef6ff, 1.28);
   const amberSignalMat = emissive(0xff9a1a, 1.05);
   const ventGlowMat = emissive(0x28a8ff, 0.55);
@@ -643,6 +647,12 @@ export function createInterceptor(): VehicleRig {
       baffle.position.set(-0.38 - s * 0.02, 0.01 + s * 0.1, 0);
       ventGroup.add(baffle);
     }
+    [-0.11, 0.11].forEach((vz) => {
+      const vSlat = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.33, 0.022), stainlessDark);
+      vSlat.position.set(-0.4, 0.11, vz);
+      vSlat.rotation.z = 0.2;
+      ventGroup.add(vSlat);
+    });
 
     // Subtle plasma vent thrust plume aligned with upward-rearward vent exit
     const plume = new THREE.Mesh(ventPlumeGeo, ventPlumeMat);
@@ -851,6 +861,9 @@ export function createInterceptor(): VehicleRig {
 
   const outerPlumes: THREE.Mesh[] = [];
   const hoverHalos: THREE.Mesh[] = [];
+  const wheelPivots: THREE.Group[] = [];
+  const wheelAsms: THREE.Group[] = [];
+  const wheelSides: number[] = [];
 
   WHEEL_CENTERS.forEach((wp) => {
     const wheelPivot = new THREE.Group();
@@ -898,6 +911,9 @@ export function createInterceptor(): VehicleRig {
     halo.position.y = -0.15;
     wheelPivot.add(halo);
     hoverHalos.push(halo);
+    wheelPivots.push(wheelPivot);
+    wheelAsms.push(wheelAsm);
+    wheelSides.push(sideSign);
 
     body.add(wheelPivot);
   });
@@ -936,6 +952,17 @@ export function createInterceptor(): VehicleRig {
   under.rotation.x = Math.PI / 2;
   under.position.set(0.05, 0.07, 0);
   body.add(under);
+
+  // 4 green underbody ventral vents visible from low-angle underside views (BTTF II ref)
+  const underGreenMat = emissive(0x34d399, 1.35);
+  const underVentGeo = new THREE.BoxGeometry(0.42, 0.03, 0.16);
+  [-0.55, 0.55].forEach((vx) => {
+    [-0.24, 0.24].forEach((vz) => {
+      const uv = new THREE.Mesh(underVentGeo, underGreenMat);
+      uv.position.set(vx, 0.08, vz);
+      body.add(uv);
+    });
+  });
 
   // Soft velvety lightning-colored silhouette aura surrounding the car
   const lightningAuraMat = new THREE.ShaderMaterial({
@@ -1024,6 +1051,10 @@ export function createInterceptor(): VehicleRig {
   const cC = new THREE.Color(0xb07bff);
   const cT = new THREE.Color();
   const cFluxBase = new THREE.Color(0x32c4ff);
+  const cVentWarm = new THREE.Color(0xffcf70);
+  const cVentMix = new THREE.Color();
+  const cWheelIdle = new THREE.Color(0x164e63);
+  const cWheelHover = new THREE.Color(0x70dcff).multiplyScalar(1.35);
 
   return {
     root,
@@ -1031,26 +1062,38 @@ export function createInterceptor(): VehicleRig {
     spot,
     glowLight,
     discharges,
-    update(dt: number, t: number, { charge = 0, thrust = 0.5, power = 1 }: VehicleUpdateOpts = {}) {
+    update(dt: number, t: number, { charge = 0, thrust = 0.5, power = 1, hover = 1, wheelSpin = 0 }: VehicleUpdateOpts = {}) {
+      const h = U.clamp(hover, 0, 1);
+      const hoverPow = power * h;
+
       // Hover plasma & silhouette lightning-aura uniforms
       hoverPlumeMat.uniforms.uTime.value = t;
       hoverPlumeMat.uniforms.uThrust.value = thrust;
       hoverPlumeMat.uniforms.uCharge.value = charge;
-      hoverPlumeMat.uniforms.uPower.value = power;
+      hoverPlumeMat.uniforms.uPower.value = hoverPow;
 
       lightningAuraMat.uniforms.uTime.value = t;
       lightningAuraMat.uniforms.uCharge.value = charge;
       lightningAuraMat.uniforms.uPower.value = power;
 
+      wheelEmitMat.color.copy(cWheelIdle).lerp(cWheelHover, h);
+
       for (let i = 0; i < outerPlumes.length; i++) {
+        // Articulate wheels smoothly between upright driving (h = 0) and folded hover thrusters (h = 1)
+        wheelAsms[i].rotation.x = wheelSides[i] * (Math.PI / 2) * (1 - h);
+        wheelAsms[i].rotation.y += wheelSpin * (1 - h);
+        wheelPivots[i].position.y = U.lerp(0.40, 0.14, h);
+
         const fl = 0.88 + Math.sin(t * 34 + i * 1.9) * 0.08 + Math.random() * 0.05;
-        const lenScale = (0.72 + thrust * 0.42 + charge * 0.22) * fl * Math.max(0.05, power);
+        const lenScale = (0.72 + thrust * 0.42 + charge * 0.22) * fl * Math.max(0.05, hoverPow);
         outerPlumes[i].scale.set(1, lenScale, 1);
+        outerPlumes[i].visible = hoverPow > 0.03;
         const hScale = 0.94 + Math.sin(t * 8 + i * 1.3) * 0.06;
         hoverHalos[i].scale.set(hScale, hScale, 1);
+        hoverHalos[i].visible = hoverPow > 0.03;
       }
 
-      hoverHaloMat.opacity = (0.05 + charge * 0.05) * power;
+      hoverHaloMat.opacity = (0.05 + charge * 0.05) * hoverPow;
 
       // Rear steam vent plumes & glow
       for (let i = 0; i < ventPlumes.length; i++) {
@@ -1058,7 +1101,10 @@ export function createInterceptor(): VehicleRig {
         ventPlumes[i].scale.y = (0.24 + thrust * 0.68 + charge * 0.28) * fl * power;
       }
       ventPlumeMat.opacity = (0.05 + thrust * 0.08 + charge * 0.08) * power;
-      ventGlowMat.color.copy(cFluxBase).multiplyScalar((0.52 + thrust * 0.32 + charge * 0.45) * Math.max(0.2, power));
+      const warmK = U.clamp((thrust - 0.55) / 0.4, 0, 1);
+      cVentMix.copy(cFluxBase).lerp(cVentWarm, warmK);
+      ventPlumeMat.color.copy(cVentMix).multiplyScalar(0.65 + warmK * 0.45);
+      ventGlowMat.color.copy(cVentMix).multiplyScalar((0.52 + thrust * 0.35 + charge * 0.45) * Math.max(0.2, power));
 
       // Flux emitter bands & central reactor core charge ramp
       if (charge < 0.5) cT.copy(cA).lerp(cB, charge * 2);
@@ -1072,7 +1118,7 @@ export function createInterceptor(): VehicleRig {
 
       // Subtle wheel-hover micro-lightning
       wheelArcTimer -= dt;
-      if (power > 0.05 && wheelArcTimer <= 0) {
+      if (hoverPow > 0.05 && wheelArcTimer <= 0) {
         wheelArcTimer = 0.05;
         let kc = 0;
         const jit = 0.06 + charge * 0.04;
@@ -1090,12 +1136,12 @@ export function createInterceptor(): VehicleRig {
         }
         wheelCyanGeo.setDrawRange(0, kc / 3);
         wheelCyanAttr.needsUpdate = true;
-        wheelCyanMat.opacity = (0.16 + Math.random() * 0.12) * power;
-      } else if (power <= 0.05) {
+        wheelCyanMat.opacity = (0.16 + Math.random() * 0.12) * hoverPow;
+      } else if (hoverPow <= 0.05) {
         wheelCyanGeo.setDrawRange(0, 0);
       }
 
-      underMat.opacity = (0.04 + thrust * 0.04 + charge * 0.04) * power;
+      underMat.opacity = (0.04 + thrust * 0.04 + charge * 0.04) * hoverPow;
       glowLight.intensity = (3.2 + charge * 11) * power;
       glowLight.color.copy(cT);
       spot.intensity = 380 * power;

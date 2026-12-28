@@ -251,6 +251,12 @@ function onCosmicRingHit(ringPos: THREE.Vector3, kind: CosmicRingKind): void {
   eventBus.emit('hud:dirty', undefined);
 }
 
+/** Keeps the city out of the galactic tunnel for as long as the bonus runs. */
+function hideCityDuringBonus(): void {
+  world.visible = false;
+  backdrop.visible = false;
+}
+
 export function startTrainBonus(isRandom = false): void {
   const B = G.trainBonus;
   car.active = false;
@@ -292,8 +298,7 @@ export function startTrainBonus(isRandom = false): void {
   B.pos.set(0, 11.2, 0);
   B.chuff = 0.1;
 
-  world.visible = false;
-  backdrop.visible = false;
+  hideCityDuringBonus();
   setCosmicEnvironment(true);
   loco.setCosmicContrast(true);
   cosmos.start(tier0);
@@ -410,6 +415,7 @@ export function updateTrainBonus(dt: number, rawDt: number): void {
     endTrainBonus();
     return;
   }
+  hideCityDuringBonus();
 
   if (B.missFlash > 0) B.missFlash = Math.max(0, B.missFlash - rawDt * 3.8);
   if (B.timeLeft < 3.5) {

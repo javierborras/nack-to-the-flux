@@ -83,6 +83,25 @@ $rules = @(
         severity = "low"
         pattern = "\.(textContent|innerHTML)\s*="
         note = "Verify DOM writes are guarded by a dirty-checking HudStore cache."
+    },
+    @{
+        id = "LEGACY_THREE_JSM_IMPORT"
+        severity = "low"
+        pattern = "from\s+['""]three/examples/jsm/"
+        note = "Prefer official 'three/addons/...' specifier over legacy 'three/examples/jsm/...'."
+    },
+    @{
+        id = "DEPRECATED_POSTPROCESSING"
+        severity = "medium"
+        pattern = "new\s+(?:THREE\.)?PostProcessing\s*\("
+        note = "PostProcessing was deprecated in Three.js r183; use RenderPipeline with WebGPURenderer."
+    },
+    @{
+        id = "WEBGPU_UNINITIALIZED"
+        severity = "high"
+        pattern = "new\s+(?:THREE\.)?WebGPURenderer\s*\("
+        checkGlobalMissing = "(\.init\s*\(|setAnimationLoop\s*\()"
+        note = "WebGPURenderer requires 'await renderer.init()' before render() or 'renderer.setAnimationLoop(...)'."
     }
 )
 

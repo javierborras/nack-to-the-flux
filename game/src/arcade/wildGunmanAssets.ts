@@ -174,6 +174,7 @@ export interface PlayWgSoundOptions {
 }
 
 export function playWgSound(id: WgSoundId, opts: PlayWgSoundOptions = {}): void {
+  if (document.hidden) return;
   const ctx = AudioFX.context;
   const dest = AudioFX.destination;
   if (!ctx || !dest) return;

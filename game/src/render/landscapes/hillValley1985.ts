@@ -1,19 +1,13 @@
 import * as THREE from 'three';
+import {
+  type ChassisId,
+  createEraSkin,
+  createExtraVehicle,
+  createTrafficSystem,
+} from '../../models/vehicleBlueprint';
 import { bakeVertexColor, optimizeStaticSubtree } from '../mergeStatic';
 import { createSignTexture, TEX } from '../textures';
 import { type EraLandscape } from './western1885';
-
-type CarStyle = 'jeep_cj7' | 'sedan_80s' | 'hatchback_80s' | 'van_80s';
-
-interface TrafficCar {
-  mesh: THREE.Group;
-  axis: 'z' | 'x';
-  pos: number;
-  laneCoord: number;
-  speed: number;
-  minBound: number;
-  maxBound: number;
-}
 
 interface BuildingSpec {
   x: number;
@@ -223,40 +217,10 @@ export function createHillValley1985Landscape(): EraLandscape {
     roughness: 0.35,
   });
 
-  const tireMat = new THREE.MeshStandardMaterial({
-    color: 0x181b20,
-    roughness: 0.86,
-    metalness: 0.05,
-  });
-
-  const rimMat = new THREE.MeshStandardMaterial({
-    color: 0xbcc3cc,
-    roughness: 0.3,
-    metalness: 0.82,
-  });
-
   const darkTrimMat = new THREE.MeshStandardMaterial({
     color: 0x22262c,
     roughness: 0.65,
     metalness: 0.25,
-  });
-
-  const chromeMat = new THREE.MeshStandardMaterial({
-    color: 0xd0d5dc,
-    roughness: 0.24,
-    metalness: 0.88,
-  });
-
-  const headlightMat = new THREE.MeshStandardMaterial({
-    color: 0xe8ecf2,
-    roughness: 0.2,
-    metalness: 0.3,
-  });
-
-  const taillightMat = new THREE.MeshStandardMaterial({
-    color: 0x991b1b,
-    roughness: 0.35,
-    metalness: 0.15,
   });
 
   const wallPlainMat = new THREE.MeshStandardMaterial({
@@ -287,17 +251,9 @@ export function createHillValley1985Landscape(): EraLandscape {
     roughness: 0.85,
   });
 
-  const carPaintSharedMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    vertexColors: true,
-    roughness: 0.36,
-    metalness: 0.35,
-  });
-
   const starburstMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 });
   const artDecoTowerMat = new THREE.MeshStandardMaterial({ color: 0xd4ba7c, roughness: 0.82 });
   const artDecoTealMat = new THREE.MeshStandardMaterial({ color: 0x3b8a6b, roughness: 0.6 });
-  const redSeatSharedMat = new THREE.MeshStandardMaterial({ color: 0x7c1f1f, roughness: 0.8 });
   const _tmpColor = new THREE.Color();
 
   // =========================================================================
@@ -1345,198 +1301,200 @@ export function createHillValley1985Landscape(): EraLandscape {
   }
 
   // =========================================================================
-  // 6. 1985 VEHICLES (PARKED + SLOW ANIMATED AMBIENT TRAFFIC, PHOTO 1)
+  // 6. 1985 VEHICLES (BLUEPRINT GROUND KIT: PARKED + AMBIENT TRAFFIC, PHOTO 1)
   // =========================================================================
 
-  function create1985Car(style: CarStyle, bodyColor: number): THREE.Group {
-    const car = new THREE.Group();
-    const paintMat = carPaintSharedMat;
-
-    const addWheel = (wx: number, wy: number, wz: number, r = 0.36, w = 0.22): void => {
-      const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), tireMat);
-      tire.rotation.z = Math.PI / 2;
-      tire.position.set(wx, wy, wz);
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.58, r * 0.58, w + 0.02, 10), rimMat);
-      rim.rotation.z = Math.PI / 2;
-      rim.position.set(wx, wy, wz);
-      car.add(tire, rim);
-    };
-
-    if (style === 'jeep_cj7') {
-      // Iconic open-top dark blue Jeep CJ-7 (Photo 1)
-      const tub = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.72, 0.68, 3.65), bodyColor), paintMat);
-      tub.position.set(0, 0.72, 0);
-      tub.castShadow = true;
-      const hood = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.6, 0.38, 1.35), bodyColor), paintMat);
-      hood.position.set(0, 1.08, 1.12);
-      const grille = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.42, 0.5, 0.1), bodyColor), paintMat);
-      grille.position.set(0, 0.96, 1.82);
-
-      // Red interior seats + black rollbar + tilted windshield frame
-      [-0.4, 0.4].forEach((sx) => {
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.55), redSeatSharedMat);
-        seat.position.set(sx, 1.15, -0.2);
-        car.add(seat);
-      });
-      const wsFrame = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.64, 0.08), darkTrimMat);
-      wsFrame.position.set(0, 1.46, 0.42);
-      wsFrame.rotation.x = -0.24;
-      const wsGlass = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.48, 0.1), glassDayMat);
-      wsGlass.position.set(0, 1.46, 0.42);
-      wsGlass.rotation.x = -0.24;
-      car.add(wsFrame, wsGlass);
-
-      // Tubular rollbar hoop
-      [-0.72, 0.72].forEach((rx) => {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 8), darkTrimMat);
-        post.position.set(rx, 1.48, -0.55);
-        car.add(post);
-      });
-      const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 8), darkTrimMat);
-      topBar.rotation.z = Math.PI / 2;
-      topBar.position.set(0, 1.92, -0.55);
-      car.add(topBar);
-
-      // Black fender flares + bumpers + rear spare tire
-      [-0.88, 0.88].forEach((fx) => {
-        [-1.18, 1.18].forEach((fz) => {
-          const flare = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.85), darkTrimMat);
-          flare.position.set(fx, 0.88, fz);
-          car.add(flare);
-        });
-      });
-      const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.24, 14), tireMat);
-      spare.rotation.x = Math.PI / 2;
-      spare.position.set(0, 0.88, -1.94);
-      car.add(tub, hood, grille, spare);
-
-      addWheel(-0.92, 0.4, 1.18, 0.4, 0.26);
-      addWheel(0.92, 0.4, 1.18, 0.4, 0.26);
-      addWheel(-0.92, 0.4, -1.18, 0.4, 0.26);
-      addWheel(0.92, 0.4, -1.18, 0.4, 0.26);
-    } else if (style === 'van_80s') {
-      const body = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.94, 1.42, 4.55), bodyColor), paintMat);
-      body.position.set(0, 1.04, 0);
-      body.castShadow = true;
-      const winBand = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.56, 3.9), glassDayMat);
-      winBand.position.set(0, 1.38, 0.12);
-      const bumperF = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.2, 0.14), chromeMat);
-      bumperF.position.set(0, 0.44, 2.3);
-      const bumperR = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.2, 0.14), chromeMat);
-      bumperR.position.set(0, 0.44, -2.3);
-      car.add(body, winBand, bumperF, bumperR);
-      addWheel(-0.95, 0.38, 1.38);
-      addWheel(0.95, 0.38, 1.38);
-      addWheel(-0.95, 0.38, -1.38);
-      addWheel(0.95, 0.38, -1.38);
-    } else if (style === 'hatchback_80s') {
-      const lower = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.74, 0.62, 3.85), bodyColor), paintMat);
-      lower.position.set(0, 0.62, 0);
-      lower.castShadow = true;
-      const cabin = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.56, 0.54, 2.15), bodyColor), paintMat);
-      cabin.position.set(0, 1.16, -0.45);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.42, 1.98), glassDayMat);
-      glass.position.set(0, 1.16, -0.45);
-      const bumperF = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.16, 0.12), darkTrimMat);
-      bumperF.position.set(0, 0.42, 1.95);
-      const bumperR = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.16, 0.12), darkTrimMat);
-      bumperR.position.set(0, 0.42, -1.95);
-      car.add(lower, cabin, glass, bumperF, bumperR);
-      addWheel(-0.84, 0.34, 1.2);
-      addWheel(0.84, 0.34, 1.2);
-      addWheel(-0.84, 0.34, -1.2);
-      addWheel(0.84, 0.34, -1.2);
-    } else {
-      // Classic boxy 1980s sedan / wedge coupe
-      const lower = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.84, 0.64, 4.45), bodyColor), paintMat);
-      lower.position.set(0, 0.64, 0);
-      lower.castShadow = true;
-      const cabin = new THREE.Mesh(bakeVertexColor(new THREE.BoxGeometry(1.62, 0.52, 2.05), bodyColor), paintMat);
-      cabin.position.set(0, 1.18, -0.15);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.4, 1.88), glassDayMat);
-      glass.position.set(0, 1.18, -0.15);
-      const bumperF = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.18, 0.14), chromeMat);
-      bumperF.position.set(0, 0.42, 2.24);
-      const bumperR = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.18, 0.14), chromeMat);
-      bumperR.position.set(0, 0.42, -2.24);
-      car.add(lower, cabin, glass, bumperF, bumperR);
-      addWheel(-0.9, 0.35, 1.36);
-      addWheel(0.9, 0.35, 1.36);
-      addWheel(-0.9, 0.35, -1.36);
-      addWheel(0.9, 0.35, -1.36);
-    }
-
-    // Headlights (+Z front) & taillights (-Z rear)
-    [-0.56, 0.56].forEach((lx) => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.06), headlightMat);
-      hl.position.set(lx, 0.72, style === 'jeep_cj7' ? 1.85 : style === 'van_80s' ? 2.28 : style === 'hatchback_80s' ? 1.93 : 2.23);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.06), taillightMat);
-      tl.position.set(lx, 0.72, style === 'jeep_cj7' ? -1.84 : style === 'van_80s' ? -2.28 : style === 'hatchback_80s' ? -1.93 : -2.23);
-      car.add(hl, tl);
-    });
-
-    return car;
-  }
-
   // Parked 1985 vehicles along Main Street curbs (|x| = 9.9, keeping center + Act I liftoff clear!)
-  const parkedSpecs: Array<{ style: CarStyle; color: number; x: number; z: number; ry: number }> = [
-    { style: 'sedan_80s', color: 0xd6cbb2, x: -9.9, z: -2.0, ry: Math.PI }, // Cream GM coupe outside Bonds/Loans (Photo 1)
-    { style: 'hatchback_80s', color: 0x6b7c8e, x: -9.9, z: -15.5, ry: Math.PI },
-    { style: 'sedan_80s', color: 0x7d4c3b, x: -9.9, z: -31.0, ry: Math.PI },
-    { style: 'van_80s', color: 0xc2bcb0, x: -9.9, z: -48.0, ry: Math.PI },
-    { style: 'sedan_80s', color: 0x5c725a, x: 9.9, z: -10.5, ry: 0 }, // Statler Motors curb
-    { style: 'hatchback_80s', color: 0xc49c48, x: 9.9, z: -24.5, ry: 0 },
-    { style: 'sedan_80s', color: 0x8b95a1, x: 9.9, z: -40.0, ry: 0 },
-    { style: 'sedan_80s', color: 0x7a2b2b, x: 9.9, z: -53.0, ry: 0 },
-    { style: 'sedan_80s', color: 0xd4cfc2, x: -24.5, z: -86.0, ry: Math.PI }, // Bank of America curb
-    { style: 'van_80s', color: 0x486280, x: 43.0, z: -96.0, ry: -Math.PI * 0.5 }, // Service Station bay
+  const parkedSpecs: Array<{ chassis: ChassisId; color: number; x: number; z: number; ry: number }> = [
+    { chassis: 'sedan_80s', color: 0xd6cbb2, x: -9.9, z: -2.0, ry: Math.PI }, // Cream GM coupe outside Bonds/Loans (Photo 1)
+    { chassis: 'hatchback_80s', color: 0x6b7c8e, x: -9.9, z: -15.5, ry: Math.PI },
+    { chassis: 'classic_50s', color: 0xf472b6, x: -9.9, z: -31.0, ry: Math.PI },
+    { chassis: 'van_80s', color: 0xc2bcb0, x: -9.9, z: -48.0, ry: Math.PI },
+    { chassis: 'sedan_80s', color: 0x5c725a, x: 9.9, z: -10.5, ry: 0 }, // Statler Motors curb
+    { chassis: 'hatchback_80s', color: 0xc49c48, x: 9.9, z: -24.5, ry: 0 },
+    { chassis: 'sedan_80s', color: 0x8b95a1, x: 9.9, z: -40.0, ry: 0 },
+    { chassis: 'sedan_80s', color: 0x7a2b2b, x: 9.9, z: -53.0, ry: 0 },
+    { chassis: 'sedan_80s', color: 0xd4cfc2, x: -24.5, z: -86.0, ry: Math.PI }, // Bank of America curb
+    { chassis: 'van_80s', color: 0x486280, x: 43.0, z: -96.0, ry: -Math.PI * 0.5 }, // Service Station bay
   ];
 
   for (const ps of parkedSpecs) {
-    const c = create1985Car(ps.style, ps.color);
-    c.position.set(ps.x, 0, ps.z);
-    c.rotation.y = ps.ry;
-    group.add(c);
+    const built = createExtraVehicle({
+      chassis: ps.chassis,
+      locomotion: 'ground',
+      skin: createEraSkin('1985', ps.color),
+      castShadow: true,
+    });
+    built.root.position.set(ps.x, 0, ps.z);
+    built.root.rotation.y = ps.ry;
+    group.add(built.root);
   }
 
   // Slow Animated Ambient 1985 Traffic (5 vehicles, zero allocations in update)
-  const trafficCars: TrafficCar[] = [];
-  const spawnTraffic = (
-    style: CarStyle,
-    color: number,
-    axis: 'z' | 'x',
-    pos: number,
-    laneCoord: number,
-    speed: number,
-    minBound: number,
-    maxBound: number
-  ): void => {
-    const mesh = create1985Car(style, color);
-    optimizeStaticSubtree(mesh);
-    if (axis === 'z') {
-      mesh.position.set(laneCoord, 0, pos);
-      mesh.rotation.y = speed >= 0 ? 0 : Math.PI;
-    } else {
-      mesh.position.set(pos, 0, laneCoord);
-      mesh.rotation.y = speed >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-    }
-    group.add(mesh);
-    trafficCars.push({ mesh, axis, pos, laneCoord, speed, minBound, maxBound });
-  };
-
   // Start left-lane Jeep at z = -18 (well clear of Act I liftoff at (-5, 0.9, -2))
-  spawnTraffic('jeep_cj7', 0x28478a, 'z', -18, -6.8, -5.6, -62, 24);
-  spawnTraffic('hatchback_80s', 0x7f2629, 'z', -46, -6.8, -5.6, -62, 24);
-  spawnTraffic('sedan_80s', 0x9aa6b4, 'z', -36, 6.8, 5.2, -62, 24);
-  // Cross-traffic on Town Square front avenue in front of Courthouse Park
-  spawnTraffic('van_80s', 0xd6d4cc, 'x', -24, -67.0, 5.4, -56, 56);
-  spawnTraffic('sedan_80s', 0xc8b99a, 'x', 22, -70.8, -5.0, -56, 56);
+  const traffic1985 = createTrafficSystem([
+    {
+      axis: 'z',
+      pos: -18,
+      laneCoord: -6.8,
+      speed: -5.6,
+      minBound: -62,
+      maxBound: 24,
+      blueprint: {
+        chassis: 'jeep_cj7',
+        locomotion: 'ground',
+        skin: createEraSkin('1985', 0x28478a, { seat: 0x7c1f1f }),
+        castShadow: true,
+      },
+    },
+    {
+      axis: 'z',
+      pos: -46,
+      laneCoord: -6.8,
+      speed: -5.6,
+      minBound: -62,
+      maxBound: 24,
+      blueprint: {
+        chassis: 'hatchback_80s',
+        locomotion: 'ground',
+        skin: createEraSkin('1985', 0x7f2629),
+        castShadow: true,
+      },
+    },
+    {
+      axis: 'z',
+      pos: -36,
+      laneCoord: 6.8,
+      speed: 5.2,
+      minBound: -62,
+      maxBound: 24,
+      blueprint: {
+        chassis: 'sedan_80s',
+        locomotion: 'ground',
+        skin: createEraSkin('1985', 0x9aa6b4),
+        castShadow: true,
+      },
+    },
+    // Cross-traffic on Town Square front avenue in front of Courthouse Park
+    {
+      axis: 'x',
+      pos: -24,
+      laneCoord: -67.0,
+      speed: 5.4,
+      minBound: -56,
+      maxBound: 56,
+      blueprint: {
+        chassis: 'van_80s',
+        locomotion: 'ground',
+        skin: createEraSkin('1985', 0xd6d4cc),
+        castShadow: true,
+      },
+    },
+    {
+      axis: 'x',
+      pos: 22,
+      laneCoord: -70.8,
+      speed: -5.0,
+      minBound: -56,
+      maxBound: 56,
+      blueprint: {
+        chassis: 'sedan_80s',
+        locomotion: 'ground',
+        skin: createEraSkin('1985', 0xc8b99a),
+        castShadow: true,
+      },
+    },
+  ]);
+  group.add(traffic1985.group);
+
+  // =========================================================================
+  // LYON ESTATES STONE PILLARS & RETRO BILLBOARD WITH PENNANTS (BTTF II ref)
+  // =========================================================================
+
+  {
+    const stonePierMat = new THREE.MeshStandardMaterial({ color: 0x9c9284, roughness: 0.9, metalness: 0.04 });
+    const stoneTrimMat = new THREE.MeshStandardMaterial({ color: 0xb8afa0, roughness: 0.85, metalness: 0.04 });
+    const woodPostMat = new THREE.MeshStandardMaterial({ color: 0x6b4c32, roughness: 0.88, metalness: 0.02 });
+
+    const plaqueTex = createSignTexture({
+      width: 256,
+      height: 128,
+      bg: '#d6d0c4',
+      border: { color: '#44403c', width: 6 },
+      lines: [
+        { text: 'LYON', color: '#292524', font: '900 42px Georgia, serif', y: 42 },
+        { text: 'ESTATES', color: '#44403c', font: '800 34px Georgia, serif', y: 92 },
+      ],
+    });
+    const plaqueMat = new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.72 });
+
+    [-16.8, 16.8].forEach((px) => {
+      const pillar = new THREE.Group();
+      pillar.position.set(px, 0, 8);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.7, 2.1), stoneTrimMat);
+      base.position.y = 0.35;
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.2, 1.7), stonePierMat);
+      shaft.position.y = 2.3;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.35, 2.0), stoneTrimMat);
+      cap.position.y = 4.05;
+
+      // Stylized sculpted stone lion on top
+      const lionBody = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 1.15), stoneTrimMat);
+      lionBody.position.set(0, 4.6, 0);
+      const lionMane = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), stonePierMat);
+      lionMane.position.set(0, 4.95, 0.42);
+      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.65), plaqueMat);
+      plaque.position.set(0, 2.5, 0.87);
+
+      pillar.add(base, shaft, cap, lionBody, lionMane, plaque);
+      group.add(pillar);
+    });
+
+    // Retro Lyon Estates Billboard with colorful triangular pennants at (-28, 0, -66)
+    const bb = new THREE.Group();
+    bb.position.set(-28, 0, -66);
+    bb.rotation.y = 0.42;
+    [-3.4, 3.4].forEach((bx) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.35, 7.2, 0.35), woodPostMat);
+      post.position.set(bx, 3.6, 0);
+      bb.add(post);
+    });
+    const bbTex = createSignTexture({
+      width: 640,
+      height: 320,
+      bg: '#f5efe0',
+      border: { color: '#b45309', width: 10 },
+      lines: [
+        { text: 'LIVE IN THE HOME OF TOMORROW TODAY!', color: '#0f766e', font: '800 24px "Arial Black", sans-serif', y: 46 },
+        { text: 'LYON ESTATES', color: '#991b1b', font: '900 58px Georgia, serif', y: 148 },
+        { text: 'GROUND BREAKING THIS WINTER', color: '#1e293b', font: '700 24px "JetBrains Mono", monospace', y: 245 },
+      ],
+    });
+    const bbBack = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.4, 0.25), woodPostMat);
+    bbBack.position.set(0, 5.2, -0.05);
+    const bbFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.2, 4.0),
+      new THREE.MeshStandardMaterial({ map: bbTex, roughness: 0.72 })
+    );
+    bbFace.position.set(0, 5.2, 0.1);
+    bb.add(bbBack, bbFace);
+
+    const pennantColors = [0xef4444, 0xfacc15, 0x3b82f6, 0x22c55e, 0xf97316];
+    const pennantGeo = new THREE.ConeGeometry(0.24, 0.52, 3);
+    for (let i = 0; i < 10; i++) {
+      const pm = new THREE.Mesh(
+        pennantGeo,
+        new THREE.MeshStandardMaterial({ color: pennantColors[i % pennantColors.length], roughness: 0.6 })
+      );
+      pm.rotation.x = Math.PI;
+      pm.position.set(-4.0 + (8.0 * i) / 9, 7.65 - Math.sin((i / 9) * Math.PI) * 0.45, 0.22);
+      bb.add(pm);
+    }
+    group.add(bb);
+  }
 
   // Batch all static 1985 meshes by material/shadow flags while keeping animated flag & traffic intact
-  const skipStatic = new Set<THREE.Object3D>([flagMesh]);
-  for (let i = 0; i < trafficCars.length; i++) {
-    skipStatic.add(trafficCars[i].mesh);
-  }
+  const skipStatic = new Set<THREE.Object3D>([flagMesh, traffic1985.group]);
   optimizeStaticSubtree(group, skipStatic);
 
   return {
@@ -1546,19 +1504,7 @@ export function createHillValley1985Landscape(): EraLandscape {
       flagMesh.rotation.y = Math.sin(t * 2.4) * 0.14;
 
       // Advance ambient 1985 traffic along lanes without any allocations
-      for (let i = 0; i < trafficCars.length; i++) {
-        const tc = trafficCars[i];
-        const span = tc.maxBound - tc.minBound;
-        tc.pos += tc.speed * dt;
-        if (tc.pos < tc.minBound) tc.pos += span;
-        else if (tc.pos > tc.maxBound) tc.pos -= span;
-
-        if (tc.axis === 'z') {
-          tc.mesh.position.z = tc.pos;
-        } else {
-          tc.mesh.position.x = tc.pos;
-        }
-      }
+      traffic1985.update(dt, t);
     },
   };
 }
