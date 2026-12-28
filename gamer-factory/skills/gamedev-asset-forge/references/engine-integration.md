@@ -70,9 +70,12 @@ this.load.atlas(
 
 ---
 
-## 5. Three.js / React Three Fiber (`THREE.TextureLoader` & Procedural Turnarounds)
+## 5. Three.js / React Three Fiber (`TextureLoader`, `KTX2Loader` & PBR Packing)
 
 ```ts
+import * as THREE from 'three';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+
 const texLoader = new THREE.TextureLoader();
 
 // Crisp 2.5D billboard sprite / pixel decal in 3D space
@@ -88,7 +91,19 @@ floorTex.colorSpace = THREE.SRGBColorSpace;
 floorTex.wrapS = THREE.RepeatWrapping;
 floorTex.wrapT = THREE.RepeatWrapping;
 floorTex.repeat.set(8, 8);
+
+// Production GPU-compressed textures (4x-8x less VRAM than PNG/JPEG)
+const ktx2 = new KTX2Loader()
+  .setTranscoderPath('./basis/')
+  .detectSupport(renderer);
+const heroAlbedo = await ktx2.loadAsync('./assets/characters/hero-albedo.ktx2');
+heroAlbedo.colorSpace = THREE.SRGBColorSpace;
+// Remember to call ktx2.dispose() during engine teardown
 ```
+
+- **glTF ORM Channel Packing:** Pack linear PBR data into a single RGB texture (`aoMap` = Red, `roughnessMap` = Green, `metalnessMap` = Blue) with `colorSpace = THREE.NoColorSpace` (keep `SRGBColorSpace` strictly on `map` albedo and `emissiveMap`).
+- **Look-Dev Calibration (`RoomEnvironment`):** Preview generated textures and `.glb` models under `PMREMGenerator.fromScene(new RoomEnvironment(), 0.04)` (`three/addons/environments/RoomEnvironment.js`) so roughness and metalness respond consistently before tuning custom lighting.
+- **Surface Stickers & Damage Decals:** Project generated cutout PNGs onto curved 3D meshes with `DecalGeometry` (`three/addons/geometries/DecalGeometry.js`) instead of duplicating high-poly target geometry.
 - **Procedural 3D Workflow:** When a project uses procedural `src/models/` builders (like `AssetRegistry`), read the generated orthographic turnaround sheet with `read_file`, translate proportions into `ExtrudeGeometry` / `RoundedBoxGeometry` / `LatheGeometry` parts, and optionally keep `glbUrl: './models/<id>.glb'` as the override slot.
 
 ---

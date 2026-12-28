@@ -7,7 +7,8 @@ import { car } from './drivetrain';
 const _wpBest = V3();
 
 export const currentLevel = (): number => 1 + Math.floor(G.catches / 3);
-export const activeHazardCount = (): number => G.drones.length + G.inverters.length + G.almanacs.length;
+export const activeHazardCount = (): number =>
+  G.drones.length + G.inverters.length + G.almanacs.length + G.vortexes.length + G.surges.length;
 export const activeCollectibleCount = (): number => G.powerups.length + G.newspaperEntities.length;
 export const maxAllowedHazards = (): number => (G.catches < 3 ? 0 : G.catches < 8 ? 1 : G.catches < 16 ? 2 : 3);
 export const maxAllowedExtras = (): number => (G.catches < 4 ? 1 : G.catches < 10 ? 2 : 3);

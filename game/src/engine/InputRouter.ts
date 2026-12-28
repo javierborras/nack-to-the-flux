@@ -162,6 +162,7 @@ export function bindInput(): void {
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') G.keys.right = false;
     else if (e.code === 'ArrowUp' || e.code === 'KeyW') G.keys.up = false;
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') G.keys.down = false;
+    sceneManager.getActive()?.onKeyUp?.(e);
   });
 
   document.addEventListener('visibilitychange', () => {

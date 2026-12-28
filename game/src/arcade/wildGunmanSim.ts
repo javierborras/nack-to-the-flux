@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LORE_CONFIG } from '../config/lore.config';
+import { eventBus } from '../core/eventBus';
 import { U } from '../core/math';
 import { Store } from '../core/store';
 import {
@@ -131,10 +132,11 @@ export class WildGunmanSim {
   private readonly crtOverlay: HTMLCanvasElement;
   private readonly outlaws: [OutlawSlot, OutlawSlot] = [makeOutlawSlot(), makeOutlawSlot()];
 
-  selectedMode: WgGameMode = 'A';
+  selectedMode: WgGameMode = 'B';
   screen: WgScreenState = 'ATTRACT';
   score = 0;
   best = Store.get<number>('arcadeBest', 0);
+  private seriesStartMs = 0;
   round = 1;
   lives = WG_MAX_LIVES;
   ammo = 2;
@@ -175,6 +177,10 @@ export class WildGunmanSim {
     this.crtOverlay = createCrtOverlayCanvas();
   }
 
+  get isMultiOpponentDuel(): boolean {
+    return this.screen === 'DUEL' && this.hasTwoOutlaws;
+  }
+
   setSight(px: number, py: number, visible: boolean): void {
     this.cursorX = U.clamp(px, 24, WG_WIDTH - 24);
     this.cursorY = U.clamp(py, 54, WG_HEIGHT - 24);
@@ -189,6 +195,7 @@ export class WildGunmanSim {
 
   enterAttract(): void {
     stopAllWgSounds();
+    this.selectedMode = 'B';
     this.screen = 'ATTRACT';
     this.round = 1;
     this.lives = WG_MAX_LIVES;
@@ -206,6 +213,7 @@ export class WildGunmanSim {
     preloadWildGunmanSounds();
     stopAllWgSounds();
     this.score = 0;
+    this.seriesStartMs = performance.now();
     this.round = 1;
     this.lives = WG_MAX_LIVES;
     this.streak = 0;
@@ -484,6 +492,19 @@ export class WildGunmanSim {
       playWgSound('youWon', { volume: 0.82 });
     } else {
       playWgSound('gameOver', { volume: 0.78 });
+    }
+    if (this.score > 0) {
+      const durationMs = Math.max(2500, Math.round(performance.now() - this.seriesStartMs));
+      eventBus.emit('run:finished', {
+        gameMode: 'wild_gunman',
+        score: this.score,
+        durationMs,
+        meta: {
+          roundsCleared: won ? WG_TOTAL_ROUNDS : Math.max(0, this.round - 1),
+          livesLeft: this.lives,
+          won,
+        },
+      });
     }
   }
 

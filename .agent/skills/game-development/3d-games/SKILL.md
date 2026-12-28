@@ -136,6 +136,22 @@ date_added: "2026-02-27"
 
 > **Remember:** 3D is about illusion. Create the impression of detail, not the detail itself.
 
+## 8. Three.js r188+ Technical Mapping
+
+For implementation patterns, dual-backend invariants, and copy-paste-ready code, pair this conceptual guide with the global `gamedev-3d-engine` skill:
+
+| Pillar | Three.js r188+ Modern API | Legacy / WebGL2 Fallback |
+| --- | --- | --- |
+| **Rendering Backend** | `WebGPURenderer` (`three/webgpu`, auto WebGL 2 fallback; `await renderer.init()` or `setAnimationLoop`) | `WebGLRenderer` (`three`, R3F) |
+| **Shaders & Materials** | TSL (`three/tsl`) + `NodeMaterial` (compiles to WGSL/GLSL) | GLSL `ShaderMaterial` / `onBeforeCompile` |
+| **Batching & LOD** | `BatchedMesh` (distinct geometries, same material), `InstancedMesh`, `LOD`, `Impostor` | `InstancedMesh`, `BufferGeometryUtils.mergeGeometries` |
+| **Lighting & Shadows** | `ClusteredLighting` / `ClusteredLightsNode`, `CSMShadowNode` | Constant light rig + `CSM` |
+| **Assets & Textures** | `three/addons/...`, `GLTFLoader` + `DRACOLoader` + `KTX2Loader` + `MeshoptDecoder`, `RoomEnvironment` | `GLTFLoader` + `DRACOLoader` |
+| **Animation & Physics** | `AnimationMixer`, `SkeletonUtils.clone`, `CCDIKSolver`, `Octree`+`Capsule`/`OBB`, `RapierPhysics`/`JoltPhysics` | Hand-rolled AABB/sphere checks |
+| **Post-Processing** | `RenderPipeline` (replaces `PostProcessing`, deprecated in r183) + TSL display nodes | `EffectComposer` + `UnrealBloomPass` + `OutputPass` |
+
+---
+
 ## When to Use
 Use when implementing or profiling a 3D rendering pipeline, shaders, colliders, cameras, lighting or level-of-detail transitions.
 

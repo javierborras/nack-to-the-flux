@@ -30,3 +30,5 @@ Architecture reference, lore decoupling guide, developer handbook, roadmap, and 
 - [ADR-0006: Reference Camera and Screen Containment](adr/0006-reference-camera-and-screen-containment.md)
 - [ADR-0007: Procedural Assets Without External Files](adr/0007-procedural-assets-no-external-files.md)
 - [ADR-0008: Twin Fire Trails on 88 MPH Escape](adr/0008-twin-fire-trails-on-escape.md)
+- [ADR-0009: Cross-Platform Player Identity, Main Menu Hub, and SOLID Score Backend](adr/0009-cross-platform-identity-and-scores-backend.md)
+- [ADR-0010: Main Menu Hub Viewport Polish, Vendor Chunking, and Production QA](adr/0010-menu-hub-viewport-polish-and-production-qa.md)

@@ -4,7 +4,15 @@ import { LORE_CONFIG } from '../../config/lore.config';
 import { eventBus } from '../../core/eventBus';
 import { U, V3 } from '../../core/math';
 import { G, type NewspaperEntity, type PowerupEntity } from '../../core/state';
-import { aeroBoardPool, cellPool, newspaperPool, takeFree } from '../../models/items';
+import {
+  aeroBoardPool,
+  cellPool,
+  magnetPool,
+  newspaperPool,
+  overclockPool,
+  shieldPool,
+  takeFree,
+} from '../../models/items';
 import { burstAt } from '../../render/vfx';
 import { fmt } from '../../ui/hudStore';
 import { panOf, pointFromNDC, popup } from '../camera';
@@ -20,8 +28,27 @@ export function spawnPowerup(): void {
   ) {
     return;
   }
-  const type: 'cell' | 'aero' = G.lives < G.maxLives && Math.random() < 0.62 ? 'cell' : 'aero';
-  const mesh = takeFree(type === 'cell' ? cellPool : aeroBoardPool);
+  let type: PowerupEntity['type'];
+  if (G.lives < G.maxLives && Math.random() < 0.4) {
+    type = 'cell';
+  } else {
+    const r = Math.random();
+    if (r < 0.25) type = 'aero';
+    else if (r < 0.5) type = 'magnet';
+    else if (r < 0.75) type = 'shield';
+    else type = 'overclock';
+  }
+  const pool =
+    type === 'cell'
+      ? cellPool
+      : type === 'aero'
+        ? aeroBoardPool
+        : type === 'magnet'
+          ? magnetPool
+          : type === 'shield'
+            ? shieldPool
+            : overclockPool;
+  const mesh = takeFree(pool);
   if (!mesh) return;
   const pos = pointFromNDC(U.rand(-0.6, 0.6), U.rand(-0.3, 0.45), U.rand(15, 28), V3());
   mesh.visible = true;
@@ -41,12 +68,34 @@ export function collectPowerup(p: PowerupEntity): void {
     speed: [2, 6],
     life: [0.3, 0.5],
     size: [0.2, 0.45],
-    colors: p.type === 'cell' ? [[3.5, 2.6, 0.8]] : [[3.4, 1.0, 2.2], [1.4, 3, 3.6]],
+    colors:
+      p.type === 'cell'
+        ? [[3.5, 2.6, 0.8]]
+        : p.type === 'magnet'
+          ? [[1.2, 3.4, 2.2], [1.4, 2.8, 3.6]]
+          : p.type === 'shield'
+            ? [[1.4, 3.0, 3.8], [3.2, 3.4, 3.6]]
+            : p.type === 'overclock'
+              ? [[3.6, 3.0, 0.8], [1.4, 3.0, 3.8]]
+              : [[3.4, 1.0, 2.2], [1.4, 3, 3.6]],
   });
   if (p.type === 'aero') {
     G.slowMo = 4.2;
     G.score += 250;
     popup(p.pos, LORE_CONFIG.popups.slowMoActive, '#9fe3ff', 13, -24);
+  } else if (p.type === 'magnet') {
+    G.fluxMagnet = 6.5;
+    G.score += 200;
+    popup(p.pos, LORE_CONFIG.popups.fluxMagnetActive, '#34d399', 13, -24);
+  } else if (p.type === 'shield') {
+    G.chronalShield = Math.min(2, G.chronalShield + 1);
+    G.score += 200;
+    popup(p.pos, LORE_CONFIG.popups.shieldActive, '#38bdf8', 13, -24);
+  } else if (p.type === 'overclock') {
+    G.scoreBoost = 8.0;
+    G.combo = Math.min(8, G.combo + 1);
+    G.score += 300;
+    popup(p.pos, LORE_CONFIG.popups.overclockActive, '#fde047', 13, -24);
   } else if (G.lives < G.maxLives) {
     G.lives++;
     popup(p.pos, LORE_CONFIG.popups.fuelAdded, '#ffd08a', 13, -24);
@@ -75,6 +124,14 @@ export function updatePowerups(dt: number): void {
       const pulse = 0.9 + Math.sin(G.t * 14 + p.phase) * 0.14;
       for (let d = 0; d < discs.length; d++) discs[d].scale.set(pulse, 1, pulse);
     }
+    if (p.mesh.userData.rings) {
+      const rings = p.mesh.userData.rings as THREE.Mesh[];
+      for (let r = 0; r < rings.length; r++) rings[r].rotation.z += dt * (r % 2 === 0 ? 3.2 : -2.6);
+    }
+    if (p.mesh.userData.ring) (p.mesh.userData.ring as THREE.Mesh).rotation.z += dt * 3.4;
+    if (p.mesh.userData.ringA) (p.mesh.userData.ringA as THREE.Mesh).rotation.z += dt * 4.2;
+    if (p.mesh.userData.ringB) (p.mesh.userData.ringB as THREE.Mesh).rotation.x -= dt * 3.8;
+    if (p.mesh.userData.core) (p.mesh.userData.core as THREE.Mesh).rotation.y += dt * 3.5;
     const blink = p.life < 2 ? (Math.sin(p.life * 20) > 0 ? 1 : 0.4) : 1;
     p.mesh.scale.setScalar(blink);
   }

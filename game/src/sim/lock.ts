@@ -19,20 +19,21 @@ export function updateLock(dt: number): void {
   const rp = G.retPrev;
   const vpScale = U.clamp(Math.min(viewport.W, viewport.H) / 800, 0.55, 1.0);
   const canEngage = G.inputMode !== 'touch' || G.touchActive;
+  const magnetR = G.fluxMagnet > 0 ? 1.45 : 1;
   let over: LockTarget = null;
 
   checkHazardHits(rp.x, rp.y, r.x, r.y, vpScale);
 
   if (canEngage && car.active && car.phase === 'run') {
     toScreen(car.pos, 2.6, S1);
-    if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < Math.max(S1.r, 18 * vpScale) + 14 * vpScale) {
+    if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < (Math.max(S1.r, 18 * vpScale) + 14 * vpScale) * magnetR) {
       over = 'car';
     }
   }
   if (canEngage && !over) {
     for (const p of G.powerups) {
       toScreen(p.pos, 0.9, S1);
-      if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < Math.max(S1.r, 14 * vpScale) + 14 * vpScale) {
+      if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < (Math.max(S1.r, 14 * vpScale) + 14 * vpScale) * magnetR) {
         over = p;
         break;
       }
@@ -41,7 +42,7 @@ export function updateLock(dt: number): void {
   if (canEngage && !over) {
     for (const np of G.newspaperEntities) {
       toScreen(np.pos, 1.0, S1);
-      if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < Math.max(S1.r, 16 * vpScale) + 14 * vpScale) {
+      if (S1.on && Math.hypot(S1.x - r.x, S1.y - r.y) < (Math.max(S1.r, 16 * vpScale) + 14 * vpScale) * magnetR) {
         over = np;
         break;
       }
@@ -119,7 +120,8 @@ export function updateLock(dt: number): void {
       L.p *= 0.25;
     }
     const boilerMult = G.superBoiler.timeLeft > 0 && G.superBoiler.tier >= 1 ? 1.85 : 1;
-    L.p += (dt / lt) * (G.interference > 0 ? 0.45 : 1) * boilerMult;
+    const magnetMult = G.fluxMagnet > 0 ? 1.35 : 1;
+    L.p += (dt / lt) * (G.interference > 0 ? 0.45 : 1) * boilerMult * magnetMult;
     L.tick -= dt;
     if (L.tick <= 0) {
       L.tick = 0.07;

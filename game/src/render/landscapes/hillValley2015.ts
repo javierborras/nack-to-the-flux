@@ -1357,6 +1357,136 @@ export function createHillValley2015Landscape(): EraLandscape {
   horizonLayer.position.set(0, 82, -320);
   group.add(horizonLayer);
 
+  // =========================================================================
+  // 8. SKYWAY BEACONS, OVERHEAD ROUTE SIGN, LED CURBS, SKYBRIDGE & METERS (BTTF II ref)
+  // =========================================================================
+
+  {
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.34 });
+    const greenLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x34d399).multiplyScalar(2.4), toneMapped: false });
+    const yellowLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfbbf24).multiplyScalar(2.3), toneMapped: false });
+    const redLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3b55).multiplyScalar(2.2), toneMapped: false });
+    const cyanLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x38bdf8).multiplyScalar(2.1), toneMapped: false });
+    const whiteLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xe2e8f0).multiplyScalar(1.9), toneMapped: false });
+
+    // Floating Skyway Guide Beacons (x = ±14.8, y = 14.2, z = -16..-106)
+    const beaconZs = [-16, -34, -52, -70, -88, -106];
+    const bCount = beaconZs.length * 2;
+    const bPylons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 2.2, 0.32), darkMetalMat, bCount);
+    const bTopLeds = new THREE.InstancedMesh(new THREE.BoxGeometry(1.15, 0.16, 0.24), greenLedMat, bCount);
+    const bBotLamps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.2, 0.36, 12), yellowLedMat, bCount);
+    let bi = 0;
+    for (let zi = 0; zi < beaconZs.length; zi++) {
+      const bz = beaconZs[zi];
+      for (let s = -1; s <= 1; s += 2) {
+        const bx = s * 14.8;
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(bx, 14.2, bz);
+        dummy.updateMatrix();
+        bPylons.setMatrixAt(bi, dummy.matrix);
+
+        dummy.position.set(bx, 15.25, bz);
+        dummy.updateMatrix();
+        bTopLeds.setMatrixAt(bi, dummy.matrix);
+
+        dummy.position.set(bx, 13.0, bz);
+        dummy.updateMatrix();
+        bBotLamps.setMatrixAt(bi, dummy.matrix);
+        bi++;
+      }
+    }
+    group.add(bPylons, bTopLeds, bBotLamps);
+
+    // Overhead Green Skyway Route Sign at (0, 20.0, -64)
+    const skySignTex = createSignTexture({
+      width: 1024,
+      height: 192,
+      bg: '#064e3b',
+      border: { color: '#6ee7b7', width: 6 },
+      lines: [
+        { text: 'HILL VALLEY SKYWAY · RT 2015', color: '#ecfdf5', font: '800 38px "Arial Black", sans-serif', y: 58 },
+        { text: 'PHOENIX  ·  BOSTON  ·  LONDON', color: '#a7f3d0', font: '700 32px "JetBrains Mono", monospace', y: 126 },
+      ],
+    });
+    const gantryGroup = new THREE.Group();
+    gantryGroup.position.set(0, 20.0, -64);
+    const gantryBeam = new THREE.Mesh(new THREE.BoxGeometry(31.2, 0.36, 0.42), darkMetalMat);
+    const signBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(14.5, 2.7),
+      new THREE.MeshStandardMaterial({
+        map: skySignTex,
+        emissive: 0x34d399,
+        emissiveMap: skySignTex,
+        emissiveIntensity: 0.55,
+        roughness: 0.38,
+      })
+    );
+    signBoard.position.set(0, -0.1, 0.25);
+    const signBack = new THREE.Mesh(new THREE.BoxGeometry(14.7, 2.85, 0.24), darkMetalMat);
+    signBack.position.set(0, -0.1, 0.08);
+    [-15.2, 15.2].forEach((sx) => {
+      const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.8, 0.28), darkMetalMat);
+      hanger.position.set(sx, -2.4, 0);
+      gantryGroup.add(hanger);
+    });
+    gantryGroup.add(gantryBeam, signBack, signBoard);
+    group.add(gantryGroup);
+
+    // Alternating Red/Cyan LED Curbs along x = ±13.6 + White Vertical Bollards around Town Square
+    const curbSegGeo = new THREE.BoxGeometry(0.18, 0.14, 5.2);
+    for (let z = -10; z >= -62; z -= 6.5) {
+      const mat = Math.floor(Math.abs(z) / 6.5) % 2 === 0 ? redLedMat : cyanLedMat;
+      [-13.6, 13.6].forEach((cx) => {
+        const seg = new THREE.Mesh(curbSegGeo, mat);
+        seg.position.set(cx, 0.28, z);
+        group.add(seg);
+      });
+    }
+    const bollardGeo = new THREE.CylinderGeometry(0.14, 0.16, 1.45, 10);
+    const bollardCapGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.38, 10);
+    for (let z = -62; z >= -96; z -= 8.5) {
+      [-14.2, 14.2].forEach((bx) => {
+        const post = new THREE.Mesh(bollardGeo, darkMetalMat);
+        post.position.set(bx, 0.75, z);
+        const topGlow = new THREE.Mesh(bollardCapGeo, whiteLedMat);
+        topGlow.position.set(bx, 1.52, z);
+        group.add(post, topGlow);
+      });
+    }
+
+    // Elevated Pedestrian Skybridge behind Holomax (z = -74, y = 16.5, corridor clear)
+    const skybridge = new THREE.Group();
+    skybridge.position.set(0, 16.5, -74);
+    const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(48, 0.55, 2.8), darkMetalMat);
+    const bridgeRailF = new THREE.Mesh(new THREE.BoxGeometry(48, 0.9, 0.14), cyanLedMat);
+    bridgeRailF.position.set(0, 0.65, 1.32);
+    const bridgeRailB = new THREE.Mesh(new THREE.BoxGeometry(48, 0.9, 0.14), cyanLedMat);
+    bridgeRailB.position.set(0, 0.65, -1.32);
+    [-23.5, 23.5].forEach((tx) => {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(1.6, 16.8, 2.6), darkMetalMat);
+      pier.position.set(tx, -8.3, 0);
+      skybridge.add(pier);
+    });
+    skybridge.add(bridgeDeck, bridgeRailF, bridgeRailB);
+    group.add(skybridge);
+
+    // 2015 Metallic Parking Meters along Main Street sidewalks (x = ±15.2)
+    const meterPostGeo = new THREE.CylinderGeometry(0.06, 0.08, 1.25, 8);
+    const meterHeadGeo = new THREE.BoxGeometry(0.24, 0.34, 0.18);
+    for (let z = -14; z >= -50; z -= 12) {
+      [-15.2, 15.2].forEach((mx) => {
+        const mPost = new THREE.Mesh(meterPostGeo, darkMetalMat);
+        mPost.position.set(mx, 0.85, z);
+        const mHead = new THREE.Mesh(meterHeadGeo, darkMetalMat);
+        mHead.position.set(mx, 1.56, z);
+        const mLed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.19), cyanLedMat);
+        mLed.position.set(mx, 1.62, z);
+        group.add(mPost, mHead, mLed);
+      });
+    }
+  }
+
   // Mount the 22-vehicle 3D flying skyway fleet
   const flyingFleet2015 = createFlyingFleet2015();
   group.add(flyingFleet2015.group);

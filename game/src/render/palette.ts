@@ -100,7 +100,7 @@ export function resetCosmicPalette(): void {
   cosmicBlend = 0;
   moon.position.copy(_origMoonPos);
   bloomPass.strength = PARAMS.bloom;
-  bloomPass.threshold = 0.86;
+  bloomPass.threshold = 0.98;
   bloomPass.radius = 0.55;
   renderer.toneMappingExposure = PARAMS.exposure;
 }
@@ -209,7 +209,7 @@ export function updatePalette(dt: number, cosmic = false, overdriveK = 0): void 
   (filmPass.uniforms.uGrade.value as THREE.Vector3).copy(_tmpGrade);
 
   bloomPass.strength = PARAMS.bloom * U.lerp(1.0, 0.62 - od * 0.12, cosmicBlend);
-  bloomPass.threshold = U.lerp(0.86, 0.96 + od * 0.08, cosmicBlend);
+  bloomPass.threshold = U.lerp(0.98, 1.02 + od * 0.08, cosmicBlend);
   bloomPass.radius = U.lerp(0.55, 0.42, cosmicBlend);
   renderer.toneMappingExposure = PARAMS.exposure * U.lerp(1.0, 0.94 - od * 0.06, cosmicBlend);
 

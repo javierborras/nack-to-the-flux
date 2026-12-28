@@ -39,6 +39,7 @@ export interface EraConfig {
   | 'suburban_night'
   | 'civic_storm'
   | 'commercial_plaza'
+  | 'dystopian_casino'
   | 'elevated_neon'
   | 'horizon_stable';
   palette: EraPaletteConfig;
@@ -208,22 +209,39 @@ export interface GameLoreConfig {
     boilerDouble: string;
     boilerCellRestored: string;
     boilerCellBonus: string;
+    fluxMagnetActive: string;
+    shieldActive: string;
+    overclockActive: string;
+    overclockDouble: string;
+    chronalShieldBlocked: string;
+    gravityPull: string;
+    speedSurge: string;
   };
   overlayLabels: {
     absorbRift: string;
     cellTag: string;
     slowMoTag: string;
+    magnetTag: string;
+    shieldTag: string;
+    overclockTag: string;
     trainTag: string;
     avoidDrone: string;
     avoidInverter: string;
     avoidAlmanac: string;
+    avoidVortex: string;
+    avoidSurge: string;
     interference: string;
     interferenceHud: string;
     inversionTag: string;
     paradoxTag: string;
+    gravityTag: string;
     inversionHud: string;
     paradoxHud: string;
+    gravityHud: string;
     slowMoHud: string;
+    magnetHud: string;
+    shieldHud: string;
+    overclockHud: string;
     distanceUnit: string;
     gearPrefix: string;
     newspaperTag: string;
@@ -299,8 +317,130 @@ export interface GameLoreConfig {
   baseEraId: string;
   world2015: World2015LoreConfig;
   cafeArcade: CafeArcadeLoreConfig;
+  voyage: VoyageLoreConfig;
+  onlineHub: OnlineHubLoreConfig;
   eras: EraConfig[];
-  introActs: [IntroActConfig, IntroActConfig, IntroActConfig, IntroActConfig];
+  introActs: IntroActConfig[];
+}
+
+export interface OnlineHubLoreConfig {
+  guestTitle: string;
+  guestBadge: string;
+  guestHint: string;
+  googleSignInCta: string;
+  quickPilotCta: string;
+  quickPilotLocalCta: string;
+  editProfileCta: string;
+  signOutCta: string;
+  localModePill: string;
+  onlineModePill: string;
+  pilotBestLabel: string;
+  hubTabPlay: string;
+  hubTabRanking: string;
+  hubTabGuide: string;
+  primaryModeTag: string;
+  secondaryVoyageTag: string;
+  secondaryVoyageSub: string;
+  secondaryArcadeTag: string;
+  secondaryArcadeSub: string;
+  secondaryBestPrefix: string;
+  leaderboardTitle: string;
+  leaderboardRefreshTitle: string;
+  lbTabFlux: string;
+  lbTabArcade: string;
+  lbLoading: string;
+  lbEmpty: string;
+  lbError: string;
+  lbYourRankTitle: string;
+  lbGuestRankHint: string;
+  lbNoScoreYet: string;
+  lbLocalNotice: string;
+  platformLabels: {
+    web: string;
+    roblox: string;
+    steam: string;
+  };
+  profileModal: {
+    badge: string;
+    titleMain: string;
+    titleAccent: string;
+    sub: string;
+    usernameLabel: string;
+    usernamePlaceholder: string;
+    usernameHelp: string;
+    statusChecking: string;
+    statusAvailable: string;
+    statusTaken: string;
+    statusInvalid: string;
+    statusReserved: string;
+    statusCurrent: string;
+    avatarLabel: string;
+    googlePhotoLabel: string;
+    saveCta: string;
+    savingCta: string;
+    cancelCta: string;
+    savedToastTitle: string;
+    savedToastSub: string;
+    errorGeneric: string;
+    avatarNames: {
+      flux_capacitor: string;
+      interceptor_88: string;
+      chrono_loco: string;
+      neon_hoverboard: string;
+      clocktower_bolt: string;
+      isotope_cell: string;
+      outlaw_1885: string;
+      holomax_shark: string;
+      fusion_core: string;
+      arcade_zapper: string;
+      cyber_visor: string;
+      cosmic_portal: string;
+    };
+  };
+  syncBanner: {
+    submitting: string;
+    newBestRank: string;
+    recordedRank: string;
+    queuedOffline: string;
+    guestClaimPrompt: string;
+    guestClaimCta: string;
+    googleNotConfigured: string;
+    syncError: string;
+    authErrorTitle: string;
+    authErrorUnavailableSub: string;
+    authErrorSub: string;
+  };
+}
+
+export interface VoyageLoreConfig {
+  menuBtnLabel: string;
+  menuBtnTitle: string;
+  hudBadge: string;
+  modeGround: string;
+  modeFlight: string;
+  lblMode: string;
+  lblSpeed: string;
+  lblAlt: string;
+  lblHeading: string;
+  lblFusion: string;
+  toggleFlightBtn: string;
+  toggleLandBtn: string;
+  takeoffReady: string;
+  landBtn: string;
+  climbBtn: string;
+  descendBtn: string;
+  brakeBtn: string;
+  boostBtn: string;
+  restartBtn: string;
+  exitBtn: string;
+  hint: string;
+  hintTouch: string;
+  fusionNeedMsg: string;
+  fusionReadyMsg: string;
+  fusionEmptyMsg: string;
+  fusionPickupMsg: string;
+  ringChargeMsg: string;
+  miniMapTitle: string;
 }
 
 export interface CafeArcadeLoreConfig {
@@ -491,22 +631,39 @@ export const LORE_CONFIG: GameLoreConfig = {
     boilerDouble: 'CALDERA ×2',
     boilerCellRestored: 'SUPER CALDERA · +1 CELDA',
     boilerCellBonus: 'SUPER CALDERA · +600',
+    fluxMagnetActive: 'IMÁN DE FLUJO · FIJACIÓN AMPLIA',
+    shieldActive: 'ESCUDO MR. FUSION · PROTECCIÓN ACTIVA',
+    overclockActive: 'OVERCLOCK 1.21 GW · PUNTOS ×2',
+    overclockDouble: 'OVERCLOCK ×2',
+    chronalShieldBlocked: 'ESCUDO MR. FUSION · +{bonus}',
+    gravityPull: 'VÓRTICE GRAVITACIONAL · MIRA ATRAÍDA',
+    speedSurge: 'MINA DE SOBRECARGA · +10 MPH',
   },
   overlayLabels: {
     absorbRift: 'ABSORBER GRIETA',
     cellTag: 'CELDA +1',
     slowMoTag: 'AERO-TABLA',
+    magnetTag: 'IMÁN DE FLUJO',
+    shieldTag: 'ESCUDO FUSION',
+    overclockTag: 'OVERCLOCK ×2',
     trainTag: 'LOCOMOTORA CRONAL V-19 · +1000',
     avoidDrone: 'EVITAR DRON',
     avoidInverter: 'INVERSIÓN TEMPORAL',
     avoidAlmanac: 'EVITAR ALMANAQUE',
+    avoidVortex: 'VÓRTICE GRAVEDAD',
+    avoidSurge: 'MINA +10 MPH',
     interference: 'INTERFERENCIA EMP',
     interferenceHud: 'INTERFERENCIA EMP · MIRA INESTABLE · {sec} s',
     inversionTag: 'MIRA INVERTIDA',
     paradoxTag: 'DELAY TEMPORAL',
+    gravityTag: 'ATRACCIÓN GRAVEDAD',
     inversionHud: 'INVERSIÓN TEMPORAL · CONTROLES INVERTIDOS · {sec} s',
     paradoxHud: 'GRIETA PARADOJAL · DELAY DE MIRA · {sec} s',
+    gravityHud: 'VÓRTICE GRAVITACIONAL · COMPENSA LA MIRA · {sec} s',
     slowMoHud: 'DILATACIÓN TEMPORAL · {sec} s',
+    magnetHud: 'IMÁN DE FLUJO · RADIO ×1.45 · {sec} s',
+    shieldHud: 'ESCUDO MR. FUSION · {count} CARGA(S)',
+    overclockHud: 'OVERCLOCK 1.21 GW · PUNTOS ×2 · {sec} s',
     distanceUnit: 'm',
     gearPrefix: 'G',
     newspaperTag: 'PERIÓDICO {count}/3',
@@ -729,6 +886,36 @@ export const LORE_CONFIG: GameLoreConfig = {
       },
     },
     {
+      id: '1985_alt',
+      year: '1985A',
+      dateLabel: 'OCT 26 1985 · 21:45',
+      place: 'Hill Valley 1985A',
+      title: "Biff's Pleasure Paradise",
+      event: "Línea temporal alterna: Casino Biff's, neón carmesí, chimeneas en llamas y calles nocturnas",
+      landmarkType: 'dystopian_casino',
+      palette: {
+        skyTop: 0x0b0510,
+        skyBot: 0x2b1018,
+        fog: 0x1a0b12,
+        fogDensity: 0.0085,
+        window: 0xff9f43,
+        lamp: 0xff5d73,
+        ambient: 0x4f2c3c,
+        moon: 0.9,
+        rain: 0.35,
+        stars: 0.15,
+        wet: 0.95,
+        grade: [1.06, 0.94, 0.98],
+      },
+      backdrop: {
+        far: '#29121c',
+        near: '#14090e',
+        lit: '#ffb84d',
+        haze: 'rgba(79, 28, 44, 0.55)',
+        accent: '#ff3b55',
+      },
+    },
+    {
       id: '2015_neon',
       year: '2015',
       dateLabel: 'OCT 21 2015 · 16:29',
@@ -792,23 +979,38 @@ export const LORE_CONFIG: GameLoreConfig = {
   introActs: [
     {
       badge: 'ACTO I · 1985 · HILL VALLEY',
-      caption: 'Despegue en sustentación sobre la avenida comercial de Hill Valley rumbo a la Plaza del Reloj',
+      caption: 'Despegue sobre Hill Valley 1985 y primer salto temporal a 88 MPH rumbo a 1955',
       eraIndex: 3,
     },
     {
-      badge: 'ACTO II · 1955 · TORMENTA EN LA PLAZA CÍVICA',
-      caption: 'Un rayo atmosférico impacta el núcleo dorsal sobre la fachada neoclásica del reloj',
+      badge: 'ACTO II · 1955 · NOCHE SUBURBANA',
+      caption: 'Irrupción nocturna sobre el vecindario de 1955 acelerando rumbo al centro cívico',
+      eraIndex: 1,
+    },
+    {
+      badge: 'ACTO III · 1955 · TORMENTA EN LA PLAZA CÍVICA',
+      caption: 'Bajo la tormenta eléctrica, un rayo recarga el condensador de flujo para el salto',
       eraIndex: 2,
     },
     {
-      badge: 'ACTO III · 1885 · CAÑÓN DEL VIADUCTO',
-      caption: 'Vuelo de calibración junto a la Locomotora Cronal V-19 sobre el puente del cañón',
+      badge: 'ACTO IV · 1885 · FRONTERA DEL VIEJO OESTE',
+      caption: 'Reingreso sobre el Viejo Oeste junto a la Locomotora Cronal V-19',
       eraIndex: 0,
     },
     {
-      badge: 'ACTO IV · UMBRAL DE 88 MPH',
-      caption: 'Tres descargas de plasma, pasada rasante final y ruptura del continuo',
-      eraIndex: 3,
+      badge: 'ACTO V · 1985A · BIFF\'S PLEASURE PARADISE',
+      caption: 'Sobrevuelo de la línea temporal alterada entre humo industrial y neones del casino',
+      eraIndex: 4,
+    },
+    {
+      badge: 'ACTO VI · 2015 · HILL VALLEY SKYWAY',
+      caption: 'Incorporación a la autopista aérea de 2015 entre balizas, edificios y tránsito volador',
+      eraIndex: 5,
+    },
+    {
+      badge: 'ACTO VII · 2026 · HORIZONTE ESTABILIZADO',
+      caption: 'Aproximación final a 88 MPH con tres descargas de plasma y ruptura del continuo',
+      eraIndex: 6,
     },
   ],
   cafeArcade: {
@@ -853,6 +1055,126 @@ export const LORE_CONFIG: GameLoreConfig = {
       Mark: 'MARK',
       Sheffer: 'SHEFFER',
       Randy: 'RANDY',
+    },
+  },
+  voyage: {
+    menuBtnLabel: 'Vuelo Libre 360°',
+    menuBtnTitle: 'Mapa abierto para conducir por el suelo, cargar Mr. Fusion, despegar y volar libre en 360°',
+    hudBadge: 'MAPA ABIERTO · DELOREAN 360°',
+    modeGround: 'TIERRA',
+    modeFlight: 'VUELO',
+    lblMode: 'MODO',
+    lblSpeed: 'VEL',
+    lblAlt: 'ALT',
+    lblHeading: 'RUMBO',
+    lblFusion: 'MR. FUSION',
+    toggleFlightBtn: 'Despegar (F)',
+    toggleLandBtn: 'Aterrizar (F)',
+    takeoffReady: 'DESPEGAR',
+    landBtn: 'ATERRIZAR',
+    climbBtn: '▲ SUBIR',
+    descendBtn: '▼ BAJAR',
+    brakeBtn: 'FRENO',
+    boostBtn: 'TURBO',
+    restartBtn: 'Reiniciar (R)',
+    exitBtn: 'Volver a 88 MPH',
+    hint: 'WASD/Flechas o arrastra · Carga Mr. Fusion al 100% · F: despegar · Espacio: subir · C: bajar · Shift: 88 MPH',
+    hintTouch: 'Izquierda: desliza ↑↓ velocidad/turbo · Derecha: gira ◀▶ y sube/baja ▲▼ en vuelo · Centro: Despegar al 100%',
+    fusionNeedMsg: 'CARGA MR. FUSION AL 100% PARA DESPEGAR',
+    fusionReadyMsg: 'MR. FUSION AL 100% · ¡LISTO PARA DESPEGAR!',
+    fusionEmptyMsg: 'MR. FUSION AGOTADO · ATERRIZANDO',
+    fusionPickupMsg: '+35% MR. FUSION',
+    ringChargeMsg: '+40% MR. FUSION · ANILLO AÉREO',
+    miniMapTitle: 'MAPA DEL VALLE · 600M',
+  },
+  onlineHub: {
+    guestTitle: 'Piloto Invitado',
+    guestBadge: 'MODO INVITADO',
+    guestHint: 'Guardá tus récords globales con Google',
+    googleSignInCta: 'Continuar con Google',
+    quickPilotCta: 'Acceso rápido (Dev)',
+    quickPilotLocalCta: 'Crear perfil local',
+    editProfileCta: 'Editar piloto',
+    signOutCta: 'Salir',
+    localModePill: 'RANKING LOCAL',
+    onlineModePill: 'ONLINE',
+    pilotBestLabel: 'Récord',
+    hubTabPlay: 'Jugar',
+    hubTabRanking: 'Ranking',
+    hubTabGuide: 'Guía',
+    primaryModeTag: 'MODO PRINCIPAL · RANKING GLOBAL',
+    secondaryVoyageTag: 'SANDBOX LIBRE',
+    secondaryVoyageSub: 'Conduce, carga Mr. Fusion y vuela 360°',
+    secondaryArcadeTag: "CAFE 80'S · RANKING",
+    secondaryArcadeSub: 'Duelo retro Wild Gunman en gabinete 3D',
+    secondaryBestPrefix: 'Mejor',
+    leaderboardTitle: 'Ranking Global',
+    leaderboardRefreshTitle: 'Actualizar tabla',
+    lbTabFlux: '88 MPH',
+    lbTabArcade: 'Wild Gunman',
+    lbLoading: 'Sincronizando registros temporales…',
+    lbEmpty: 'Todavía no hay récords en este modo. ¡Sé el primero!',
+    lbError: 'No se pudo cargar el ranking. Reintentá en un instante.',
+    lbYourRankTitle: 'TU POSICIÓN',
+    lbGuestRankHint: 'Iniciá sesión para aparecer en la tabla global',
+    lbNoScoreYet: 'Jugá una partida para registrar tu primer puntaje',
+    lbLocalNotice: 'Vista previa sin backend activo: los cambios se guardan en este navegador.',
+    platformLabels: {
+      web: 'WEB',
+      roblox: 'ROBLOX',
+      steam: 'STEAM',
+    },
+    profileModal: {
+      badge: 'IDENTIDAD DE PILOTO',
+      titleMain: 'Perfil',
+      titleAccent: 'cronal',
+      sub: 'Elegí un nombre de usuario único y tu avatar portable (Web, Roblox y Steam).',
+      usernameLabel: 'Nombre de usuario único',
+      usernamePlaceholder: 'Ej: Marty_88',
+      usernameHelp: '3–20 caracteres: letras, números o guión bajo.',
+      statusChecking: 'Verificando…',
+      statusAvailable: 'Disponible',
+      statusTaken: 'Ya está en uso',
+      statusInvalid: 'Formato inválido (3–20, A-Z, 0-9, _)',
+      statusReserved: 'Nombre reservado',
+      statusCurrent: 'Tu usuario actual',
+      avatarLabel: 'Avatar',
+      googlePhotoLabel: 'Foto Google',
+      saveCta: 'Guardar perfil',
+      savingCta: 'Guardando…',
+      cancelCta: 'Cerrar',
+      savedToastTitle: 'Perfil actualizado',
+      savedToastSub: 'Piloto @{username} listo para la pista',
+      errorGeneric: 'No se pudo guardar el perfil. Intentá de nuevo.',
+      avatarNames: {
+        flux_capacitor: 'Condensador',
+        interceptor_88: 'Interceptor 88',
+        chrono_loco: 'Locomotora V-19',
+        neon_hoverboard: 'Aero-Tabla',
+        clocktower_bolt: 'Rayo Torre',
+        isotope_cell: 'Celda Isotópica',
+        outlaw_1885: 'Forajido 1885',
+        holomax_shark: 'Holomax',
+        fusion_core: 'Mr. Fusion',
+        arcade_zapper: 'Arcade 80s',
+        cyber_visor: 'Visor 2015',
+        cosmic_portal: 'Portal Cósmico',
+      },
+    },
+    syncBanner: {
+      submitting: 'Registrando puntaje…',
+      newBestRank: '¡Nuevo récord personal! #{rank} global · {score} pts',
+      recordedRank: 'Puntaje registrado · puesto #{rank} global',
+      queuedOffline: 'Sin conexión: tu puntaje quedó en cola para sincronizar.',
+      guestClaimPrompt: 'Iniciá sesión para guardar este récord en el ranking global.',
+      guestClaimCta: 'Guardar récord',
+      googleNotConfigured: 'Google OAuth pendiente de configurar (.env: VITE_GOOGLE_CLIENT_ID).',
+      syncError: 'No se pudo registrar el puntaje en este momento.',
+      authErrorTitle: 'No se pudo iniciar sesión con Google.',
+      authErrorUnavailableSub:
+        'El servicio de identidad no respondió a tiempo. Reintentá en unos segundos.',
+      authErrorSub:
+        'No se pudo validar la credencial. Reintentá o jugá como Piloto Invitado.',
     },
   },
 };

@@ -12,6 +12,7 @@ export const MODE = {
   OVER: 'OVER',
   SHOWCASE: 'SHOWCASE',
   ARCADE: 'ARCADE',
+  VOYAGE: 'VOYAGE',
 } as const;
 
 export type GameMode = (typeof MODE)[keyof typeof MODE];
@@ -21,18 +22,19 @@ export const ERAS: readonly EraConfig[] = LORE_CONFIG.eras;
 const resolvedBase = ERAS.findIndex((e) => e.id === LORE_CONFIG.baseEraId);
 export const BASE_ERA = resolvedBase >= 0 ? resolvedBase : ERAS.length - 1;
 
-export const unlocked = new Set<string>(Store.get<string[]>('unlocked', [ERAS[BASE_ERA].id, '1885', '1985_plaza', '2015_neon']));
+export const unlocked = new Set<string>(Store.get<string[]>('unlocked', [ERAS[BASE_ERA].id, '1885', '1985_plaza', '1985_alt', '2015_neon']));
 unlocked.add(ERAS[BASE_ERA].id);
 unlocked.add('1885');
 unlocked.add('1985_plaza');
+unlocked.add('1985_alt');
 unlocked.add('2015_neon');
 
 export type LockTarget = 'car' | 'train' | PowerupEntity | NewspaperEntity | null;
-export type HazardKind = '' | 'drone' | 'almanac' | 'inverter';
+export type HazardKind = '' | 'drone' | 'almanac' | 'inverter' | 'vortex' | 'surge';
 export type InputMode = 'pointer' | 'touch';
 
 export interface PowerupEntity {
-  type: 'cell' | 'aero';
+  type: 'cell' | 'aero' | 'magnet' | 'shield' | 'overclock';
   pos: THREE.Vector3;
   mesh: THREE.Group;
   life: number;
@@ -75,6 +77,22 @@ export interface AlmanacEntity {
   spinX: number;
   spinY: number;
   spinZ: number;
+}
+
+export interface VortexEntity {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  mesh: THREE.Group;
+  life: number;
+  seed: number;
+}
+
+export interface SurgeEntity {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  mesh: THREE.Group;
+  life: number;
+  seed: number;
 }
 
 export interface TrainBonusState {
@@ -137,6 +155,11 @@ export interface GameState {
   prevEra: number;
   homeEra: number;
   slowMo: number;
+  fluxMagnet: number;
+  chronalShield: number;
+  scoreBoost: number;
+  gravityPull: number;
+  gravityAnchor: { x: number; y: number };
   interference: number;
   inversion: number;
   paradoxDelay: number;
@@ -171,10 +194,12 @@ export interface GameState {
   almanacs: AlmanacEntity[];
   drones: DroneEntity[];
   inverters: InverterEntity[];
+  vortexes: VortexEntity[];
+  surges: SurgeEntity[];
   trainBonus: TrainBonusState;
   superBoiler: SuperBoilerState;
   absorbSfx: number;
-  intro: { t: number; act: number; camAct: number; fired: Record<string, boolean>; charge: number };
+  intro: { t: number; act: number; camAct: number; fired: Record<string, boolean>; charge: number; warp: number; warpDir: number };
   fovKick: number;
   debug: boolean;
   toastT: number;
@@ -203,6 +228,11 @@ export const G: GameState = {
   prevEra: validHome,
   homeEra: validHome,
   slowMo: 0,
+  fluxMagnet: 0,
+  chronalShield: 0,
+  scoreBoost: 0,
+  gravityPull: 0,
+  gravityAnchor: { x: 0, y: 0 },
   interference: 0,
   inversion: 0,
   paradoxDelay: 0,
@@ -240,6 +270,8 @@ export const G: GameState = {
   almanacs: [],
   drones: [],
   inverters: [],
+  vortexes: [],
+  surges: [],
   trainBonus: {
     active: false,
     timeLeft: 0,
@@ -274,7 +306,7 @@ export const G: GameState = {
     duration: 0,
   },
   absorbSfx: 0,
-  intro: { t: 0, act: -1, camAct: -1, fired: {}, charge: 0 },
+  intro: { t: 0, act: -1, camAct: -1, fired: {}, charge: 0, warp: 0, warpDir: 1 },
   fovKick: 0,
   debug: false,
   toastT: 0,

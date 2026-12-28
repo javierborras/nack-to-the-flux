@@ -1,4 +1,12 @@
+import type { GameModeId, ScoreRunMetaDto } from '@shared/contracts';
 import type { GameMode } from './state';
+
+export interface RunFinishedPayload {
+  gameMode: GameModeId;
+  score: number;
+  durationMs: number;
+  meta: ScoreRunMetaDto;
+}
 
 export interface GameEventMap {
   'mode:changed': { prev: GameMode; next: GameMode };
@@ -7,6 +15,8 @@ export interface GameEventMap {
   'toast:show': { year: string; title: string; sub: string; warn?: boolean; top?: boolean };
   'menu:render': { kind: 'title' | 'over' };
   'bonus:requestStart': { isRandom: boolean };
+  'run:finished': RunFinishedPayload;
+  'online:updated': void;
 }
 
 type Listener<T> = (payload: T) => void;

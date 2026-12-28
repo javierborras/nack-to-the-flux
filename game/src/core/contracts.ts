@@ -20,12 +20,13 @@ export interface IGameScene {
   onPointerMove?(e: PointerEvent): boolean | void;
   onPointerUp?(e: PointerEvent): void;
   onKeyDown?(e: KeyboardEvent, inField: boolean): boolean | void;
+  onKeyUp?(e: KeyboardEvent): void;
   onBlur?(): void;
 }
 
 /** Hazard strategy contract for extensible obstacle types (OCP). */
 export interface IHazardStrategy {
-  readonly kind: 'drone' | 'almanac' | 'inverter';
+  readonly kind: 'drone' | 'almanac' | 'inverter' | 'vortex' | 'surge';
   isEligible(): boolean;
   spawn(): void;
   update(dt: number, timeScale: number): void;

@@ -135,13 +135,18 @@ export function isToastActive(): boolean {
 }
 
 export function showToast(year: string, title: string, sub: string, warn = false, top = false): void {
+  const overModal =
+    !$('menu').classList.contains('hidden') ||
+    !$('profileModal').classList.contains('hidden') ||
+    !$('pause').classList.contains('hidden');
   $('toastYear').textContent = year;
   $('toastTitle').textContent = title;
   $('toastSub').textContent = sub;
   $('toast').classList.toggle('warn', warn);
   $('toast').classList.toggle('top', top);
+  $('toast').classList.toggle('modal-toast', overModal && !top);
   $('toast').classList.add('show');
-  toastTimer = top ? 2.3 : 2.6;
+  toastTimer = warn ? 4.5 : top ? 2.3 : 2.6;
 }
 
 export function tickToast(dt: number): void {

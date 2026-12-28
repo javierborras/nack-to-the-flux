@@ -3,16 +3,20 @@ import { G, resetTrainBonusState } from '../core/state';
 import { loco } from '../models/locomotive';
 import { cosmos } from '../render/cosmos';
 import { resetCosmicPalette } from '../render/palette';
-import { flares, glow, lightning, rifts, smoke, wakes } from '../render/vfx';
+import { flames, flares, fluxOrb, glow, jumpBursts, lightning, rifts, smoke, wakes } from '../render/vfx';
 import { backdrop, setCosmicEnvironment, world } from '../render/world';
+import { voyageWorld } from '../voyage/voyageWorld';
 import { clearCollectibles } from './systems/CollectibleSystem';
 import { clearHazards } from './systems/HazardSystem';
 import { clearCarHist } from './systems/InterceptorSystem';
 
 export function clearWorldFx(): void {
   glow.clear();
+  flames.clear();
   smoke.clear();
   flares.clear();
+  jumpBursts.clear();
+  fluxOrb.hide();
   rifts.clear();
   lightning.clear();
   wakes.length = 0;
@@ -22,6 +26,8 @@ export function clearWorldFx(): void {
   G.newspapers = 0;
   G.paradoxDelay = 0;
   resetTrainBonusState(G.trainBonus);
+  // Voyage can be left without its exit button (era drawer, intro), so hide its world here too
+  voyageWorld.hide();
   world.visible = true;
   backdrop.visible = true;
   setCosmicEnvironment(false);

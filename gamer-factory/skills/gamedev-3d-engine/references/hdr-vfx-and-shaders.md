@@ -1,6 +1,18 @@
-# HDR Postprocessing, VFX & Shaders Reference
+# HDR Postprocessing, VFX & Shaders Reference (WebGL2 Path)
 
-## 1. HDR Postprocessing Pipeline
+> **Backend scope:** This file documents the **WebGL2 `EffectComposer` + GLSL** pipeline and pooled VFX. For **Three.js r188+ `WebGPURenderer`**, use TSL `NodeMaterial` and **`RenderPipeline`** (replaces deprecated `PostProcessing`, r183+) in [webgpu-tsl-and-pipeline.md](webgpu-tsl-and-pipeline.md).
+
+## WebGL2 (`EffectComposer`) → WebGPU (`RenderPipeline`) Equivalence
+
+| WebGL2 (`EffectComposer` / GLSL) | WebGPU (`RenderPipeline` / TSL) |
+| --- | --- |
+| `RenderPass(scene, camera)` | `pass(scene, camera)` |
+| `UnrealBloomPass` | `bloom(...)` (`BloomNode`) |
+| Custom `FilmShader` `ShaderPass` | `film(...)` + `chromaticAberration(...)` |
+| `OutputPass` (ACES Filmic + sRGB) | Automatic tone mapping on `renderPipeline.outputNode` |
+| `material.onBeforeCompile` | `MeshStandardNodeMaterial` + TSL nodes (`three/tsl`) |
+
+## 1. WebGL2 HDR Postprocessing Pipeline
 
 Configure `WebGLRenderer` with `ACESFilmicToneMapping`, `SRGBColorSpace`, and `antialias: false` (MSAA lives on the HDR render target):
 
@@ -61,11 +73,12 @@ export function hdrEmissive(hex: number, multiplier: number): THREE.MeshBasicMat
 ```
 Use multipliers `2.5`–`6.0` for thruster cores, plasma bars, reactor cores, and headlamps.
 
-## 3. Constant Light Budget Rule
+## 3. Constant Light Budget & Large-World Shadows
 
-Adding or removing `THREE.*Light` instances at runtime forces Three.js to recompile every PBR shader in the scene, causing severe frame hitches.
-- Pre-allocate a fixed rig (e.g., `HemisphereLight` + `DirectionalLight` with shadows + vehicle `SpotLight` + vehicle `PointLight` + 1 pooled `fxLight`).
-- For explosions, lightning, or captures, relocate `fxLight.position`, set `fxLight.color`, and decay `fxLight.intensity` exponentially back to `0`.
+- **WebGL2 Strict Light Budget:** Adding or removing `THREE.*Light` instances at runtime forces Three.js to recompile every PBR shader in the scene, causing severe frame hitches. Pre-allocate a fixed rig (e.g., `HemisphereLight` + `DirectionalLight` with shadows + vehicle `SpotLight` + vehicle `PointLight` + 1 pooled `fxLight`). For explosions, lightning, or captures, relocate `fxLight.position`, set `fxLight.color`, and decay `fxLight.intensity` exponentially back to `0`.
+- **WebGPU Scalable Lights:** On `WebGPURenderer`, `ClusteredLighting` / `ClusteredLightsNode` lifts this strict ceiling for scenes needing dozens of dynamic point/spot lights.
+- **Cascaded Shadow Maps (`CSM` / `CSMShadowNode`):** For large outdoor maps or driving/flight corridors, replace a single oversized directional shadow map with `CSM` (`three/addons/csm/CSM.js` on WebGL2) or `CSMShadowNode` (`three/addons/csm/CSMShadowNode.js` on WebGPU) to preserve crisp near-camera shadows without blowing VRAM.
+- **GPU Profiling:** Pair `renderer.info` stats with `GPUTimer` and Three.js's `Inspector` to isolate bloom, shadow, or overdraw bottlenecks before changing presets.
 
 ## 4. Procedural 3D VFX Systems (Pooled)
 

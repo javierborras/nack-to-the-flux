@@ -1,5 +1,5 @@
 import { LORE_CONFIG } from '../config/lore.config';
-import { U, V3 } from '../core/math';
+import { reducedMotion, U, V3 } from '../core/math';
 import { PARAMS, THRESHOLD } from '../core/params';
 import { ERAS, G, MODE } from '../core/state';
 import { cosmos } from '../render/cosmos';
@@ -101,17 +101,29 @@ export function drawGameOverlay(fxc: CanvasRenderingContext2D): void {
     for (const p of G.powerups) {
       toScreen(p.pos, 0.9, S1);
       if (!S1.on) continue;
-      const col = p.type === 'cell' ? '#ffd08a' : '#f472b6';
+      const col =
+        p.type === 'cell'
+          ? '#ffd08a'
+          : p.type === 'magnet'
+            ? '#34d399'
+            : p.type === 'shield'
+              ? '#38bdf8'
+              : p.type === 'overclock'
+                ? '#fde047'
+                : '#f472b6';
+      const tag =
+        p.type === 'cell'
+          ? LORE_CONFIG.overlayLabels.cellTag
+          : p.type === 'magnet'
+            ? LORE_CONFIG.overlayLabels.magnetTag
+            : p.type === 'shield'
+              ? LORE_CONFIG.overlayLabels.shieldTag
+              : p.type === 'overclock'
+                ? LORE_CONFIG.overlayLabels.overclockTag
+                : LORE_CONFIG.overlayLabels.slowMoTag;
       const half = Math.max(14, S1.r * 1.3) * (L.target === p ? 1 - L.p * 0.3 : 1);
       brackets(fxc, S1.x, S1.y, half, col, 0.85);
-      label(
-        fxc,
-        S1.x + half + 6,
-        S1.y - half + 9,
-        p.type === 'cell' ? LORE_CONFIG.overlayLabels.cellTag : LORE_CONFIG.overlayLabels.slowMoTag,
-        col,
-        10
-      );
+      label(fxc, S1.x + half + 6, S1.y - half + 9, tag, col, 10);
     }
     for (const np of G.newspaperEntities) {
       toScreen(np.pos, 1.0, S1);
@@ -388,6 +400,41 @@ export function drawGameOverlay(fxc: CanvasRenderingContext2D): void {
       fxc.restore();
       label(fxc, S1.x, S1.y + rad + 16, LORE_CONFIG.overlayLabels.avoidAlmanac, '#fcd34d', 9, 'center');
     }
+    for (const v of G.vortexes) {
+      toScreen(v.pos, 1.1, S1);
+      if (!S1.on) continue;
+      const rad = Math.max(15, S1.r) + 7;
+      fxc.save();
+      fxc.translate(S1.x, S1.y);
+      fxc.rotate(-G.t * 3.0 + v.seed);
+      fxc.strokeStyle = 'rgba(249,115,22,0.9)';
+      fxc.lineWidth = 1.8;
+      fxc.setLineDash([7, 4]);
+      fxc.beginPath();
+      fxc.arc(0, 0, rad, 0, Math.PI * 2);
+      fxc.stroke();
+      fxc.restore();
+      label(fxc, S1.x, S1.y + rad + 16, LORE_CONFIG.overlayLabels.avoidVortex, '#fdba74', 9, 'center');
+    }
+    for (const s of G.surges) {
+      toScreen(s.pos, 1.05, S1);
+      if (!S1.on) continue;
+      const rad = Math.max(14, S1.r) + 7;
+      fxc.save();
+      fxc.translate(S1.x, S1.y);
+      fxc.rotate(G.t * 2.6 + s.seed);
+      fxc.strokeStyle = 'rgba(250,204,21,0.9)';
+      fxc.lineWidth = 1.6;
+      fxc.beginPath();
+      fxc.moveTo(0, -rad);
+      fxc.lineTo(rad, 0);
+      fxc.lineTo(0, rad);
+      fxc.lineTo(-rad, 0);
+      fxc.closePath();
+      fxc.stroke();
+      fxc.restore();
+      label(fxc, S1.x, S1.y + rad + 16, LORE_CONFIG.overlayLabels.avoidSurge, '#fde047', 9, 'center');
+    }
     if (car.active && car.phase === 'run') {
       toScreen(car.pos, 2.6, S1);
       if (S1.on) {
@@ -452,7 +499,28 @@ export function drawGameOverlay(fxc: CanvasRenderingContext2D): void {
       const inter = G.interference > 0;
       const invActive = G.inversion > 0;
       const paradoxActive = G.paradoxDelay > 0;
+      const gravityActive = G.gravityPull > 0;
+      const magnetActive = G.fluxMagnet > 0;
+      const shieldActive = G.chronalShield > 0;
+      const boostActive = G.scoreBoost > 0;
       const boilerActive = G.superBoiler.timeLeft > 0 && G.superBoiler.tier > 0;
+
+      if (gravityActive) {
+        fxc.save();
+        fxc.globalAlpha = 0.48;
+        fxc.strokeStyle = '#fb923c';
+        fxc.lineWidth = 1.5;
+        fxc.setLineDash([5, 5]);
+        fxc.beginPath();
+        fxc.moveTo(r.x, r.y);
+        fxc.lineTo(G.gravityAnchor.x, G.gravityAnchor.y);
+        fxc.stroke();
+        fxc.setLineDash([]);
+        fxc.beginPath();
+        fxc.arc(G.gravityAnchor.x, G.gravityAnchor.y, 12 + Math.sin(G.t * 14) * 3, 0, Math.PI * 2);
+        fxc.stroke();
+        fxc.restore();
+      }
 
       if (paradoxActive) {
         fxc.save();
@@ -644,11 +712,48 @@ export function drawGameOverlay(fxc: CanvasRenderingContext2D): void {
         label(fxc, r.x, retLblY, LORE_CONFIG.overlayLabels.inversionTag, '#f0abfc', 10, 'center');
         retLblY += 14;
       }
+      if (magnetActive || shieldActive || boostActive) {
+        fxc.save();
+        fxc.translate(r.x, r.y);
+        if (magnetActive) {
+          fxc.rotate(G.t * 1.4);
+          fxc.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+          fxc.lineWidth = 1.8;
+          fxc.setLineDash([6, 5]);
+          fxc.beginPath();
+          fxc.arc(0, 0, 32, 0, Math.PI * 2);
+          fxc.stroke();
+          fxc.setLineDash([]);
+        }
+        if (shieldActive) {
+          fxc.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+          fxc.lineWidth = 2.0;
+          fxc.beginPath();
+          fxc.arc(0, 0, 26, 0, Math.PI * 2);
+          fxc.stroke();
+        }
+        if (boostActive) {
+          fxc.strokeStyle = 'rgba(253, 224, 71, 0.78)';
+          fxc.lineWidth = 1.6;
+          fxc.beginPath();
+          fxc.arc(0, 0, 20, 0, Math.PI * 2);
+          fxc.stroke();
+        }
+        fxc.restore();
+      }
+
       if (paradoxActive) {
         fxc.strokeStyle = `rgba(251,191,36,${0.22 + Math.sin(G.t * 11) * 0.12})`;
         fxc.lineWidth = 8;
         fxc.strokeRect(0, 0, W, H);
         label(fxc, r.x, retLblY, LORE_CONFIG.overlayLabels.paradoxTag, '#fcd34d', 10, 'center');
+        retLblY += 14;
+      }
+      if (gravityActive) {
+        fxc.strokeStyle = `rgba(249,115,22,${0.24 + Math.sin(G.t * 13) * 0.12})`;
+        fxc.lineWidth = 9;
+        fxc.strokeRect(0, 0, W, H);
+        label(fxc, r.x, retLblY, LORE_CONFIG.overlayLabels.gravityTag, '#fdba74', 10, 'center');
         retLblY += 14;
       }
       if (touchStandby) {
@@ -713,6 +818,54 @@ export function drawGameOverlay(fxc: CanvasRenderingContext2D): void {
         );
         statusY -= 22;
       }
+      if (gravityActive) {
+        label(
+          fxc,
+          W / 2,
+          statusY,
+          fmt(LORE_CONFIG.overlayLabels.gravityHud, { sec: G.gravityPull.toFixed(1) }),
+          '#fdba74',
+          statusSize,
+          'center'
+        );
+        statusY -= 22;
+      }
+      if (magnetActive) {
+        label(
+          fxc,
+          W / 2,
+          statusY,
+          fmt(LORE_CONFIG.overlayLabels.magnetHud, { sec: G.fluxMagnet.toFixed(1) }),
+          '#34d399',
+          statusSize,
+          'center'
+        );
+        statusY -= 22;
+      }
+      if (shieldActive) {
+        label(
+          fxc,
+          W / 2,
+          statusY,
+          fmt(LORE_CONFIG.overlayLabels.shieldHud, { count: G.chronalShield }),
+          '#38bdf8',
+          statusSize,
+          'center'
+        );
+        statusY -= 22;
+      }
+      if (boostActive) {
+        label(
+          fxc,
+          W / 2,
+          statusY,
+          fmt(LORE_CONFIG.overlayLabels.overclockHud, { sec: G.scoreBoost.toFixed(1) }),
+          '#fde047',
+          statusSize,
+          'center'
+        );
+        statusY -= 22;
+      }
       if (boilerActive) {
         const bTpl =
           G.superBoiler.tier >= 3
@@ -756,6 +909,54 @@ export function drawGameOverlay(fxc: CanvasRenderingContext2D): void {
     fxc.fillText(p.text, S1.x, S1.y + p.dy - (1 - f) * 46);
     fxc.shadowBlur = 0;
     fxc.globalAlpha = 1;
+  }
+
+  if (G.mode === MODE.INTRO && G.intro.warp > 0.01 && !reducedMotion) {
+    const warp = G.intro.warp;
+    const dir = G.intro.warpDir;
+    fxc.save();
+    fxc.lineCap = 'round';
+    if (dir !== 0) {
+      const count = 18;
+      for (let i = 0; i < count; i++) {
+        const y = ((i + 0.5) / count) * H + Math.sin(i * 4.7) * (H / count) * 0.35;
+        const speed = 1.8 + (i % 4) * 0.45;
+        const phase = ((G.t * speed + i * 0.29) % 1 + 1) % 1;
+        const len = W * (0.12 + (i % 3) * 0.07) * (0.5 + warp * 0.65);
+        const startX = dir > 0 ? phase * (W + len) - len : W - phase * (W + len) + len;
+        const endX = startX + dir * len;
+        fxc.strokeStyle =
+          i % 3 === 0
+            ? `rgba(255, 255, 255, ${warp * 0.24})`
+            : `rgba(127, 224, 255, ${warp * 0.2})`;
+        fxc.lineWidth = i % 4 === 0 ? 2.2 : 1.4;
+        fxc.beginPath();
+        fxc.moveTo(startX, y);
+        fxc.lineTo(endX, y);
+        fxc.stroke();
+      }
+    } else {
+      const cx0 = W * 0.5;
+      const cy0 = H * 0.5;
+      const maxR = Math.hypot(cx0, cy0);
+      const count = 20;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + Math.sin(G.t * 3 + i) * 0.05;
+        const phase = (G.t * 2.6 + i * 0.37) % 1;
+        const r0 = maxR * (0.52 + phase * 0.22);
+        const r1 = maxR * (0.76 + phase * 0.24);
+        fxc.strokeStyle =
+          i % 3 === 0
+            ? `rgba(255, 255, 255, ${warp * 0.24})`
+            : `rgba(127, 224, 255, ${warp * 0.2})`;
+        fxc.lineWidth = i % 4 === 0 ? 2.2 : 1.5;
+        fxc.beginPath();
+        fxc.moveTo(cx0 + Math.cos(ang) * r0, cy0 + Math.sin(ang) * r0);
+        fxc.lineTo(cx0 + Math.cos(ang) * r1, cy0 + Math.sin(ang) * r1);
+        fxc.stroke();
+      }
+    }
+    fxc.restore();
   }
 
   if (G.flashA > 0) {

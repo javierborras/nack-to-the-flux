@@ -16,8 +16,10 @@ import {
   viewport,
 } from '../render/renderer';
 import {
+  flames,
   flares,
   glow,
+  jumpBursts,
   lightning,
   rainLight,
   rifts,
@@ -54,6 +56,11 @@ function step(dt: number): void {
   if (activeScene?.isolatesWorld) {
     updateFxLight(fxDt);
     glow.update(fxDt);
+    flames.update(fxDt);
+    smoke.update(fxDt);
+    flares.update(fxDt);
+    jumpBursts.update(fxDt);
+    updateWakes(fxDt);
     updateRain(dt, 0, PAL.cur.lamp);
     AudioFX.ambience(0, 0);
     return;
@@ -68,8 +75,7 @@ function step(dt: number): void {
       vehicle.root.position.y += Math.sin(G.t * 2.2) * 0.1;
       vehicle.root.quaternion.copy(car.q);
       const s = car.matT > 0 ? U.easeOutBack(U.clamp(1 - car.matT / 0.4, 0, 1)) : 1;
-      const stretch = car.phase === 'escape' ? 1 + (1 - Math.max(0, car.escT) / 0.3) * 2.5 : 1;
-      vehicle.root.scale.set(Math.max(0.001, s), Math.max(0.001, s), Math.max(0.001, s * stretch));
+      vehicle.root.scale.setScalar(Math.max(0.001, s));
       vehicle.update(fxDt, G.t, {
         charge: car.phase === 'escape' ? 1 : car.charge,
         thrust: car.phase === 'run' ? car.load : 1,
@@ -99,8 +105,10 @@ function step(dt: number): void {
   setSkyFlash(lightning.update(fxDt));
   updateFxLight(fxDt);
   glow.update(fxDt);
+  flames.update(fxDt);
   smoke.update(fxDt);
   flares.update(fxDt);
+  jumpBursts.update(fxDt);
   rifts.update(fxDt, G.t);
   updateWakes(fxDt);
   updatePalette(dt, cosmic, cosmic ? U.clamp(G.trainBonus.overdrive / 4, 0, 1) : 0);
@@ -132,6 +140,7 @@ function render(): void {
   const sc =
     (viewport.DPR * viewport.H) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)));
   glow.mat.uniforms.uScale.value = sc;
+  flames.mat.uniforms.uScale.value = sc;
   smoke.mat.uniforms.uScale.value = sc;
   filmPass.uniforms.uTime.value = G.t;
   if (viewport.useComposer) composer.render();
