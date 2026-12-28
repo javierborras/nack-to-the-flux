@@ -1,3 +1,4 @@
+import { LORE_CONFIG } from '../config/lore.config';
 import { U } from '../core/math';
 import { THRESHOLD } from '../core/params';
 import { Store } from '../core/store';
@@ -87,7 +88,7 @@ export const AudioFX = (() => {
     const homeIcon = document.getElementById('homeMuteIcon');
     if (homeIcon) homeIcon.innerHTML = muted ? ICON_MUTE : ICON_SOUND;
     const homeLabel = document.getElementById('homeMuteLabel');
-    if (homeLabel) homeLabel.textContent = muted ? 'Silenciado' : 'Audio';
+    if (homeLabel) homeLabel.textContent = muted ? LORE_CONFIG.hudLabels.muteOffLabel : LORE_CONFIG.hudLabels.muteOnLabel;
     const muteBtn = document.getElementById('muteBtn');
     if (muteBtn) {
       muteBtn.classList.toggle('is-muted', muted);

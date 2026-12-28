@@ -85,6 +85,10 @@ export function renderLogbook(): void {
     d.className = `log-cell${on ? ' on' : ''}${G.mode !== MODE.TITLE && i === G.era ? ' cur' : ''}`;
     d.textContent = e.year;
     d.title = on ? `${e.place} · ${e.event}` : LORE_CONFIG.hudLabels.lockedLabel;
+    d.setAttribute('role', 'listitem');
+    d.tabIndex = 0;
+    d.setAttribute('aria-current', G.mode !== MODE.TITLE && i === G.era ? 'true' : 'false');
+    d.setAttribute('aria-label', `${e.year} · ${d.title}`);
     lg.appendChild(d);
 
     const b = document.createElement('button');
@@ -95,6 +99,8 @@ export function renderLogbook(): void {
     b.title = on
       ? fmt(LORE_CONFIG.hudLabels.eraBtnTitleUnlocked, { year: e.year, title: e.title })
       : LORE_CONFIG.hudLabels.eraBtnTitleLocked;
+    b.setAttribute('aria-pressed', String(i === G.homeEra));
+    b.setAttribute('aria-label', b.title);
     if (on) {
       b.addEventListener('click', () => {
         AudioFX.init();

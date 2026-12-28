@@ -1,22 +1,26 @@
 # Roadmap & Known Gaps
 
-## Known Issues & Technical Notes
+## Resolved Baseline Milestones
 
-1. **Production Bundle Size (> 500 kB warning):**
-   `vite build` emits a single JS chunk around `~657 kB` (`~179 kB` gzipped) because `three` and `lil-gui` are bundled together.
-   - *Next step:* Add `build.rollupOptions.output.manualChunks` in `vite.config.ts` to split `three` and `lil-gui` into vendor chunks.
+- **Vendor Chunk Splitting (`ADR-0010`):** `vite.config.ts` splits `three` into a dedicated cacheable chunk (`three-*.js`) alongside `index-*.js`, eliminating the previous `> 500 kB` single-bundle warning.
+- **Automated Browser QA & Introspection (`web-game-qa`):** `window.render_game_to_text()` is wired and verified across multi-viewport desktop (`1850x745` / `1440x820`) and mobile (`390x844`) sessions, checking `0` runtime/WebGL errors, balanced 1985/1885/2026 brightness, unoccluded `#toast.modal-toast`, and live API health.
+- **Automated Unit Test Suite (`ADR-0011`):** `npm test` runs 5 `node:test` + Vite SSR suites covering `onlineController`, `math` / `hudStore` / `params`, 5-gear `drivetrain`, *Wild Gunman* duel state machine, and `LORE_CONFIG` schema + Voyage bindings.
+- **Accessibility & Reduced Motion (`ADR-0011`):** Global `:focus-visible` outlines, dialog/tab/list/radiogroup ARIA semantics, keyboard-safe `Space`/`Enter` routing inside menus, and a persisted user toggle (`effectsReduced`) independent of OS `prefers-reduced-motion` are live in the Command Hub and Pause modal.
+- **Residual Service Worker Cleanup (`ADR-0011`):** Removed `game/public/sw.js` while keeping legacy SW unregistration in `game/index.html`.
+- **1885 Horizon Backdrop Feathering (`ADR-0011`):** Fixed radial sun clipping in `canyon_viaduct` and applied soft top/lateral alpha feathering across all era backdrops.
 
-2. **Static Performance Audit False Positives:**
-   `audit-game-perf.ps1` uses line-level regex matching across `src/` (`highIssues: 44` across 30 files on initial audit) because it flags init-time `new THREE.Color()` / `Vector3()` calls in `models/` and `render/palette.ts`, plus `buildSideTrail()` in `src/sim/interceptor.ts` (which executes once per 88 MPH escape).
-   - *Next step:* Optionally pool `buildSideTrail` node vectors into pre-allocated `Vector3` slots if zero-alloc compliance across all non-loop functions is desired.
+## Open Technical Notes
 
-3. **Automated Browser Verification Pending:**
-   Headless/automated Chrome DevTools QA timed out waiting for Chrome remote debugging approval (`chrome://inspect/#remote-debugging`).
-   - *Next step:* Run end-to-end browser QA across the boot screen, 4-act intro (including Act III with `Locomotora Cronal V-19`), title menu, active gameplay, 88 MPH twin fire trails, and console error inspection.
+1. **Static Performance Audit Init-Time Matches:**
+   Line-level regex audits across `src/` can flag init-time `new THREE.Color()` / `Vector3()` allocations in model factories, `render/palette.ts`, and rare one-shot paths such as `buildSideTrail()`.
+   - *Next step:* Optionally pool `buildSideTrail` node vectors into pre-allocated `Vector3` slots if zero-alloc compliance across non-loop functions is desired.
+
+2. **Explicit Teardown & WebGL Context Recovery:**
+   Global event listeners and the `requestAnimationFrame` loop do not yet expose a full `destroy()`/`dispose()` API or `webglcontextlost` / `webglcontextrestored` recovery flow.
+   - *Next step:* Add graceful context-loss UI and teardown hooks before embedding the engine inside host shells.
 
 ## Planned Enhancements
 
 - **Hybrid `AssetRegistry` GLB Override Slots:** Introduce an optional `GLTFLoader` `AssetRegistry` layer so artists can drop local `.glb` overrides in `public/models/` while falling back cleanly to the procedural hard-surface builders in `src/models/`.
-- **Automated Unit Tests (`vitest`):** Add unit tests for `gearFor` / 5-gear drivetrain transitions (`src/sim/drivetrain.ts`), `fmt()` token replacement (`src/ui/hudStore.ts`), `U.damp` / `U.wrap` (`src/core/math.ts`), and `LORE_CONFIG` schema completeness.
-- **Mobile & Touch Ergonomics:** Tune touch reticle offset/sensitivity and validate portrait (`W < H`) FOV (`62°`) and HUD drawer wrapping on small viewports.
-- **Accessibility Polish:** Add keyboard/ARIA focus indicators on `#eraGrid`, `#logGrid`, and modal buttons, plus a user toggle for reduced screen-shake/flash intensity independent of OS `prefers-reduced-motion`.
+- **Self-Hosted Font Fallback:** Optionally bundle local subsets of `Inter` and `JetBrains Mono` to eliminate runtime calls to `fonts.googleapis.com` in fully offline environments.
+- **Expanded Mobile Touch Playtesting:** Continue tuning portrait touch ergonomics across *Cafe 80's · Wild Gunman* and *Vuelo Libre 360°* dual-zone sticks on physical iOS/Android devices.

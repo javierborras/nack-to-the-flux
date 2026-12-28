@@ -17,6 +17,7 @@ export interface LiveParams {
   agility: number;
   riftRate: number;
   shake: number;
+  effectsReduced: boolean;
   touchSensitivity: number;
   showHitboxes: boolean;
 }
@@ -34,8 +35,19 @@ export const PARAMS: LiveParams = {
   agility: 1.0,
   riftRate: 1.0,
   shake: reducedMotion ? 0.25 : 1.0,
+  effectsReduced: Store.get<boolean>('effectsReduced', reducedMotion),
   touchSensitivity: Store.get<number>('touchSensitivity', 1.45),
   showHitboxes: false,
 };
+
+export function setEffectsReduced(next: boolean): boolean {
+  PARAMS.effectsReduced = next;
+  Store.set('effectsReduced', next);
+  return next;
+}
+
+export function toggleEffectsReduced(): boolean {
+  return setEffectsReduced(!PARAMS.effectsReduced);
+}
 
 export const THRESHOLD = 88;
