@@ -743,9 +743,24 @@ export function createWestern1885Landscape(): EraLandscape {
     b.add(cap);
 
     spires.forEach((sp) => {
-      const spire = new THREE.Mesh(new THREE.CylinderGeometry(sp.r * 0.65, sp.r, sp.h, 7), rockDarkMat);
-      spire.position.set(sp.ox, talusH + cliffH * 0.5 + sp.h * 0.35, sp.oz);
+      const peakY = talusH + cliffH * 0.5 + sp.h * 0.85;
+      const fullH = peakY + 0.5;
+      const spire = new THREE.Mesh(
+        new THREE.CylinderGeometry(sp.r * 0.65, sp.r * 1.12, fullH, 7),
+        rockDarkMat
+      );
+      spire.position.set(sp.ox, peakY * 0.5 - 0.25, sp.oz);
       b.add(spire);
+
+      if (Math.hypot(sp.ox, sp.oz) > cliffR * 0.85) {
+        const skirtH = talusH * 0.92;
+        const skirt = new THREE.Mesh(
+          new THREE.CylinderGeometry(sp.r * 0.95, sp.r * 2.35, skirtH, 8),
+          rockTalusMat
+        );
+        skirt.position.set(sp.ox, skirtH * 0.5 - 0.5, sp.oz);
+        b.add(skirt);
+      }
     });
     group.add(b);
   }

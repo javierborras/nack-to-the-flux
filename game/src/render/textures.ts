@@ -1358,12 +1358,12 @@ export function makeBackdrop(era: EraConfig): THREE.CanvasTexture {
   const L = era.landmarkType;
   if (L === 'canyon_viaduct') {
     // Sunlit warm Monument Valley distant horizon ridges + soft golden haze
-    const sun = g.createRadialGradient(1024, 360, 20, 1024, 360, 460);
+    const sun = g.createRadialGradient(1024, 376, 18, 1024, 376, 332);
     sun.addColorStop(0, 'rgba(255, 224, 170, 0.55)');
     sun.addColorStop(0.55, 'rgba(232, 152, 102, 0.28)');
     sun.addColorStop(1, 'rgba(210, 120, 76, 0)');
     g.fillStyle = sun;
-    g.fillRect(0, 140, 2048, 372);
+    g.fillRect(0, 0, 2048, 512);
 
     g.fillStyle = P.far;
     g.beginPath();
@@ -1605,6 +1605,24 @@ export function makeBackdrop(era: EraConfig): THREE.CanvasTexture {
     }
     skyline(P.near, 40, 145, 0.2);
   }
+
+  // Feather top and lateral edges so backdrop planes blend seamlessly into the sky dome
+  g.save();
+  g.globalCompositeOperation = 'destination-in';
+  const vMask = g.createLinearGradient(0, 0, 0, 64);
+  vMask.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vMask.addColorStop(1, 'rgba(0, 0, 0, 1)');
+  g.fillStyle = vMask;
+  g.fillRect(0, 0, 2048, 64);
+
+  const hMask = g.createLinearGradient(0, 0, 2048, 0);
+  hMask.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  hMask.addColorStop(0.04, 'rgba(0, 0, 0, 1)');
+  hMask.addColorStop(0.96, 'rgba(0, 0, 0, 1)');
+  hMask.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.fillStyle = hMask;
+  g.fillRect(0, 0, 2048, 512);
+  g.restore();
 
   return canvasTex(c);
 }

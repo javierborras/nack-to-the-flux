@@ -181,6 +181,24 @@ export class WildGunmanSim {
     return this.screen === 'DUEL' && this.hasTwoOutlaws;
   }
 
+  /** Read-only snapshot of active duel state and target centers in CRT pixel space. */
+  getDuelSnapshot(): {
+    anySaidFire: boolean;
+    outcome: WgRoundOutcome;
+    targets: Array<{ active: boolean; state: string; px: number; py: number }>;
+  } {
+    return {
+      anySaidFire: this.anySaidFire,
+      outcome: this.outcome,
+      targets: this.outlaws.map((o) => ({
+        active: o.active,
+        state: o.state,
+        px: (o.xPosition / WORLD_WIDTH) * WG_WIDTH,
+        py: ((o.yPosition - o.spec.height * 0.5) / WORLD_HEIGHT) * WG_HEIGHT,
+      })),
+    };
+  }
+
   setSight(px: number, py: number, visible: boolean): void {
     this.cursorX = U.clamp(px, 24, WG_WIDTH - 24);
     this.cursorY = U.clamp(py, 54, WG_HEIGHT - 24);

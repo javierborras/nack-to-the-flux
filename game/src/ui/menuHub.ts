@@ -56,9 +56,15 @@ function setMobileTab(tab: 'play' | 'rank' | 'guide'): void {
   if (card) {
     card.dataset.mobileTab = tab;
   }
-  byId('hubTabPlay')?.classList.toggle('on', tab === 'play');
-  byId('hubTabRank')?.classList.toggle('on', tab === 'rank');
-  byId('hubTabGuide')?.classList.toggle('on', tab === 'guide');
+  const playTab = byId('hubTabPlay');
+  const rankTab = byId('hubTabRank');
+  const guideTab = byId('hubTabGuide');
+  playTab?.classList.toggle('on', tab === 'play');
+  playTab?.setAttribute('aria-selected', String(tab === 'play'));
+  rankTab?.classList.toggle('on', tab === 'rank');
+  rankTab?.setAttribute('aria-selected', String(tab === 'rank'));
+  guideTab?.classList.toggle('on', tab === 'guide');
+  guideTab?.setAttribute('aria-selected', String(tab === 'guide'));
 }
 
 function setUsernameStatus(
@@ -94,8 +100,12 @@ function renderProfileAvatarPicker(): void {
   if (profile?.avatarUrl) {
     const oauthBtn = document.createElement('button');
     oauthBtn.type = 'button';
-    oauthBtn.className = `avatar-opt${draftAvatarKind === 'oauth' ? ' sel' : ''}`;
+    const isOauthSel = draftAvatarKind === 'oauth';
+    oauthBtn.className = `avatar-opt${isOauthSel ? ' sel' : ''}`;
     oauthBtn.title = copy.googlePhotoLabel;
+    oauthBtn.setAttribute('role', 'radio');
+    oauthBtn.setAttribute('aria-checked', String(isOauthSel));
+    oauthBtn.setAttribute('aria-label', copy.googlePhotoLabel);
     const iconBox = document.createElement('div');
     iconBox.className = 'avatar-opt-img';
     renderPlayerAvatar(iconBox, 'oauth', draftAvatarPresetId, profile.avatarUrl, copy.googlePhotoLabel);
@@ -117,6 +127,9 @@ function renderProfileAvatarPicker(): void {
     const isSel = draftAvatarKind === 'preset' && draftAvatarPresetId === presetId;
     btn.className = `avatar-opt${isSel ? ' sel' : ''}`;
     btn.title = copy.avatarNames[presetId];
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', String(isSel));
+    btn.setAttribute('aria-label', copy.avatarNames[presetId]);
     const iconBox = document.createElement('div');
     iconBox.className = 'avatar-opt-img';
     renderPlayerAvatar(iconBox, 'preset', presetId, null, copy.avatarNames[presetId]);
@@ -417,8 +430,12 @@ function renderLeaderboardPanel(): void {
   const copy = LORE_CONFIG.onlineHub;
   const mode: GameModeId = online.activeLeaderboardMode;
 
-  byId('lbTabFlux')?.classList.toggle('on', mode === 'flux_chase');
-  byId('lbTabArcade')?.classList.toggle('on', mode === 'wild_gunman');
+  const lbFlux = byId('lbTabFlux');
+  const lbArcade = byId('lbTabArcade');
+  lbFlux?.classList.toggle('on', mode === 'flux_chase');
+  lbFlux?.setAttribute('aria-selected', String(mode === 'flux_chase'));
+  lbArcade?.classList.toggle('on', mode === 'wild_gunman');
+  lbArcade?.setAttribute('aria-selected', String(mode === 'wild_gunman'));
 
   const notice = byId('lbLocalNotice');
   if (notice) {

@@ -1,7 +1,7 @@
 /**
  * Theme & Lore Configuration
  * Centralizes 100% of visible strings, license plates, grille badges,
- * entity labels, era definitions, and 4-act intro cues.
+ * entity labels, era definitions, and 7-act intro cues.
  */
 
 export interface EraPaletteConfig {
@@ -128,6 +128,11 @@ export interface GameLoreConfig {
     logbookTitle: string;
     eraChipTitle: string;
     muteTitle: string;
+    muteOnLabel: string;
+    muteOffLabel: string;
+    motionOnLabel: string;
+    motionReducedLabel: string;
+    motionBtnTitle: string;
     hint: string;
     hintTouch: string;
     skipIntro: string;
@@ -157,6 +162,8 @@ export interface GameLoreConfig {
     subAfter: string;
     resumeCta: string;
     restartCta: string;
+    motionOnCta: string;
+    motionReducedCta: string;
     introCta: string;
   };
   bootScreen: {
@@ -338,6 +345,7 @@ export interface OnlineHubLoreConfig {
   hubTabPlay: string;
   hubTabRanking: string;
   hubTabGuide: string;
+  hubTabsAriaLabel: string;
   primaryModeTag: string;
   secondaryVoyageTag: string;
   secondaryVoyageSub: string;
@@ -346,6 +354,7 @@ export interface OnlineHubLoreConfig {
   secondaryBestPrefix: string;
   leaderboardTitle: string;
   leaderboardRefreshTitle: string;
+  leaderboardTabsAriaLabel: string;
   lbTabFlux: string;
   lbTabArcade: string;
   lbLoading: string;
@@ -421,11 +430,14 @@ export interface VoyageLoreConfig {
   lblMode: string;
   lblSpeed: string;
   lblAlt: string;
+  altUnit: string;
   lblHeading: string;
   lblFusion: string;
   toggleFlightBtn: string;
   toggleLandBtn: string;
+  toggleChargePrefix: string;
   takeoffReady: string;
+  takeoffChargePrefix: string;
   landBtn: string;
   climbBtn: string;
   descendBtn: string;
@@ -441,6 +453,19 @@ export interface VoyageLoreConfig {
   fusionPickupMsg: string;
   ringChargeMsg: string;
   miniMapTitle: string;
+  miniMapTitleShort: string;
+  stickSpeedLabel: string;
+  stickSteerLabel: string;
+  stickFlightLabel: string;
+  stickTurboLabel: string;
+  compassLabels: readonly [string, string, string, string, string, string, string, string];
+  landmarks: {
+    C: string;
+    N: string;
+    E: string;
+    S: string;
+    W: string;
+  };
 }
 
 export interface CafeArcadeLoreConfig {
@@ -532,6 +557,11 @@ export const LORE_CONFIG: GameLoreConfig = {
     logbookTitle: 'Bitácora temporal',
     eraChipTitle: 'Coordenadas Temporales y bitácora',
     muteTitle: 'Audio [M]',
+    muteOnLabel: 'Audio',
+    muteOffLabel: 'Silenciado',
+    motionOnLabel: 'FX: Normal',
+    motionReducedLabel: 'FX: Suave',
+    motionBtnTitle: 'Alternar reducción de destellos y vibración de cámara',
     hint: 'Mantén la mira sobre el interceptor hasta cerrar el anillo de fijación — antes de que alcance las 88 MPH.',
     hintTouch:
       'Desliza el dedo como un trackpad para mover la mira y mantenlo apoyado sobre el interceptor antes de 88 MPH.',
@@ -540,7 +570,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     startCta: 'Iniciar persecución',
     retryCta: 'Reintentar',
     replayIntroCta: '↻ Intro',
-    replayIntroTitle: 'Ver la secuencia de 4 actos',
+    replayIntroTitle: 'Ver la secuencia de 7 actos',
     eraBoxTitle: 'Bitácora · toca una época desbloqueada para iniciar allí',
     lockedLabel: 'Bloqueado',
     eraBtnTitleUnlocked: 'Iniciar en {year} · {title}',
@@ -562,6 +592,8 @@ export const LORE_CONFIG: GameLoreConfig = {
     subAfter: 'para reanudar.',
     resumeCta: 'Reanudar',
     restartCta: 'Reiniciar persecución',
+    motionOnCta: 'Efectos visuales: Normal',
+    motionReducedCta: 'Efectos visuales: Suaves',
     introCta: 'Ver secuencia de intro',
   },
   bootScreen: {
@@ -1066,11 +1098,14 @@ export const LORE_CONFIG: GameLoreConfig = {
     lblMode: 'MODO',
     lblSpeed: 'VEL',
     lblAlt: 'ALT',
+    altUnit: 'M',
     lblHeading: 'RUMBO',
     lblFusion: 'MR. FUSION',
     toggleFlightBtn: 'Despegar (F)',
     toggleLandBtn: 'Aterrizar (F)',
+    toggleChargePrefix: 'Fusión {pct}%',
     takeoffReady: 'DESPEGAR',
+    takeoffChargePrefix: 'FUSIÓN {pct}%',
     landBtn: 'ATERRIZAR',
     climbBtn: '▲ SUBIR',
     descendBtn: '▼ BAJAR',
@@ -1086,6 +1121,19 @@ export const LORE_CONFIG: GameLoreConfig = {
     fusionPickupMsg: '+35% MR. FUSION',
     ringChargeMsg: '+40% MR. FUSION · ANILLO AÉREO',
     miniMapTitle: 'MAPA DEL VALLE · 600M',
+    miniMapTitleShort: 'VALLE',
+    stickSpeedLabel: 'VEL',
+    stickSteerLabel: 'GIRO',
+    stickFlightLabel: '360°',
+    stickTurboLabel: 'TURBO',
+    compassLabels: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'],
+    landmarks: {
+      C: 'Plaza',
+      N: 'Skyway',
+      E: 'Cañón',
+      S: 'Anillos',
+      W: 'Rampa',
+    },
   },
   onlineHub: {
     guestTitle: 'Piloto Invitado',
@@ -1102,6 +1150,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     hubTabPlay: 'Jugar',
     hubTabRanking: 'Ranking',
     hubTabGuide: 'Guía',
+    hubTabsAriaLabel: 'Secciones del centro de mando',
     primaryModeTag: 'MODO PRINCIPAL · RANKING GLOBAL',
     secondaryVoyageTag: 'SANDBOX LIBRE',
     secondaryVoyageSub: 'Conduce, carga Mr. Fusion y vuela 360°',
@@ -1110,6 +1159,7 @@ export const LORE_CONFIG: GameLoreConfig = {
     secondaryBestPrefix: 'Mejor',
     leaderboardTitle: 'Ranking Global',
     leaderboardRefreshTitle: 'Actualizar tabla',
+    leaderboardTabsAriaLabel: 'Modos del ranking global',
     lbTabFlux: '88 MPH',
     lbTabArcade: 'Wild Gunman',
     lbLoading: 'Sincronizando registros temporales…',

@@ -1,6 +1,35 @@
 import { LORE_CONFIG } from '../config/lore.config';
+import { PARAMS } from '../core/params';
 import { G } from '../core/state';
+import { Store } from '../core/store';
 import { $ } from './dom';
+import { fmt } from './hudStore';
+
+/** Syncs user-controlled reduced-motion toggle buttons across the hub and pause modal. */
+export function syncMotionButtonsUI(): void {
+  const reduced = PARAMS.effectsReduced;
+  const title = LORE_CONFIG.hudLabels.motionBtnTitle;
+  const homeBtn = document.getElementById('homeMotionBtn');
+  if (homeBtn) {
+    homeBtn.textContent = reduced
+      ? LORE_CONFIG.hudLabels.motionReducedLabel
+      : LORE_CONFIG.hudLabels.motionOnLabel;
+    homeBtn.title = title;
+    homeBtn.setAttribute('aria-label', title);
+    homeBtn.setAttribute('aria-pressed', String(reduced));
+    homeBtn.classList.toggle('is-reduced', reduced);
+  }
+  const pauseBtn = document.getElementById('pauseMotionBtn');
+  if (pauseBtn) {
+    pauseBtn.textContent = reduced
+      ? LORE_CONFIG.pauseModal.motionReducedCta
+      : LORE_CONFIG.pauseModal.motionOnCta;
+    pauseBtn.title = title;
+    pauseBtn.setAttribute('aria-label', title);
+    pauseBtn.setAttribute('aria-pressed', String(reduced));
+    pauseBtn.classList.toggle('is-reduced', reduced);
+  }
+}
 
 /** Syncs the on-screen hint text to the active input mode (pointer vs touch trackpad). */
 export function syncInputHint(): void {
@@ -32,8 +61,21 @@ export function hydrateUI(): void {
   $('lblRpm').textContent = LORE_CONFIG.hudLabels.rpm;
   $('cellsBox').title = LORE_CONFIG.fuelHudLabel;
   $('muteBtn').title = LORE_CONFIG.hudLabels.muteTitle;
+  $('muteBtn').setAttribute('aria-label', LORE_CONFIG.hudLabels.muteTitle);
+  const muted = Store.get<boolean>('muted', false);
   const homeMuteBtn = document.getElementById('homeMuteBtn');
-  if (homeMuteBtn) homeMuteBtn.title = LORE_CONFIG.hudLabels.muteTitle;
+  if (homeMuteBtn) {
+    homeMuteBtn.title = LORE_CONFIG.hudLabels.muteTitle;
+    homeMuteBtn.setAttribute('aria-label', LORE_CONFIG.hudLabels.muteTitle);
+    homeMuteBtn.setAttribute('aria-pressed', String(muted));
+  }
+  const homeMuteLabel = document.getElementById('homeMuteLabel');
+  if (homeMuteLabel) {
+    homeMuteLabel.textContent = muted
+      ? LORE_CONFIG.hudLabels.muteOffLabel
+      : LORE_CONFIG.hudLabels.muteOnLabel;
+  }
+  syncMotionButtonsUI();
 
   syncInputHint();
   $('paperLabel').textContent = LORE_CONFIG.hudLabels.paperLabel;
@@ -98,7 +140,7 @@ export function hydrateUI(): void {
   setOptional('lblVoyHeading', LORE_CONFIG.voyage.lblHeading);
   setOptional('lblVoyFusion', LORE_CONFIG.voyage.lblFusion);
   setOptional('voyageToggleBtn', LORE_CONFIG.voyage.toggleFlightBtn);
-  setOptional('voyTakeoffBtn', 'FUSIÓN 0%');
+  setOptional('voyTakeoffBtn', fmt(LORE_CONFIG.voyage.takeoffChargePrefix, { pct: 0 }));
   setOptional('voyageRestartBtn', LORE_CONFIG.voyage.restartBtn);
   setOptional('voyageExitBtn', LORE_CONFIG.voyage.exitBtn);
   setOptional('voyageHint', G.inputMode === 'touch' ? LORE_CONFIG.voyage.hintTouch : LORE_CONFIG.voyage.hint);
@@ -121,7 +163,14 @@ export function hydrateUI(): void {
   setOptional('lbLocalNotice', hub.lbLocalNotice);
   setOptional('claimScoreGoogleBtn', hub.syncBanner.guestClaimCta);
   const lbRef = document.getElementById('lbRefreshBtn');
-  if (lbRef) lbRef.title = hub.leaderboardRefreshTitle;
+  if (lbRef) {
+    lbRef.title = hub.leaderboardRefreshTitle;
+    lbRef.setAttribute('aria-label', hub.leaderboardRefreshTitle);
+  }
+  const hubTabs = document.querySelector('.hub-tabs');
+  if (hubTabs) hubTabs.setAttribute('aria-label', hub.hubTabsAriaLabel);
+  const lbTabs = document.querySelector('.lb-tabs');
+  if (lbTabs) lbTabs.setAttribute('aria-label', hub.leaderboardTabsAriaLabel);
 
   const pm = hub.profileModal;
   setOptional('profileBadge', pm.badge);

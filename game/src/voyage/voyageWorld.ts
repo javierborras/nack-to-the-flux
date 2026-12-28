@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LORE_CONFIG } from '../config/lore.config';
 import { U } from '../core/math';
 import { createEraSkin, createTrafficSystem } from '../models/vehicleBlueprint';
 import { scene } from '../render/renderer';
@@ -15,11 +16,11 @@ export interface VoyageLandmarkMeta {
 }
 
 export const VOYAGE_LANDMARKS: readonly VoyageLandmarkMeta[] = [
-  { id: 'C', label: 'Plaza', x: 0, z: -28, color: '#e2e8f0' },
-  { id: 'N', label: 'Skyway', x: 0, z: -165, color: '#38bdf8' },
-  { id: 'E', label: 'Cañón', x: 165, z: 0, color: '#fb923c' },
-  { id: 'S', label: 'Anillos', x: 0, z: 165, color: '#22d3ee' },
-  { id: 'W', label: 'Rampa', x: -130, z: 0, color: '#fde047' },
+  { id: 'C', label: LORE_CONFIG.voyage.landmarks.C, x: 0, z: -28, color: '#e2e8f0' },
+  { id: 'N', label: LORE_CONFIG.voyage.landmarks.N, x: 0, z: -165, color: '#38bdf8' },
+  { id: 'E', label: LORE_CONFIG.voyage.landmarks.E, x: 165, z: 0, color: '#fb923c' },
+  { id: 'S', label: LORE_CONFIG.voyage.landmarks.S, x: 0, z: 165, color: '#22d3ee' },
+  { id: 'W', label: LORE_CONFIG.voyage.landmarks.W, x: -130, z: 0, color: '#fde047' },
 ];
 
 export const VOYAGE_SANDBOX_PALETTE = {

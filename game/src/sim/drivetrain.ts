@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V3 } from '../core/math';
+import { U, V3 } from '../core/math';
 
 /** 5-gear drivetrain constants and state for the interceptor. */
 export const GEARS = [0, 260, 150, 106, 80, 64] as const;
@@ -83,3 +83,46 @@ export const gearFor = (mph: number): number => {
   }
   return 5;
 };
+
+export type DrivetrainSlice = Pick<CarState, 'mph' | 'gear' | 'rpm' | 'shift' | 'load' | 'A0' | 'vmax'>;
+
+/** Advances the 5-gear drivetrain for `sdt` seconds; returns true when an upshift occurred. */
+export function stepDrivetrain(c: DrivetrainSlice, sdt: number): boolean {
+  if (c.shift > 0) {
+    c.shift -= sdt;
+    c.load = 0.15;
+    c.mph = Math.max(0, c.mph - 2.5 * sdt);
+  } else {
+    const acc = c.A0 * GEAR_K[c.gear] * (1 - Math.pow(c.mph / c.vmax, 2));
+    c.mph += acc * sdt;
+    c.load = U.clamp(acc / (c.A0 * 1.1), 0.2, 1);
+  }
+  c.rpm = 900 + c.mph * GEARS[c.gear];
+  if (c.rpm > 6300 && c.gear < 5 && c.shift <= 0) {
+    c.gear++;
+    c.shift = 0.2;
+    c.rpm = 900 + c.mph * GEARS[c.gear];
+    return true;
+  }
+  return false;
+}
+
+/** Resets drivetrain and transient motion fields in-place (zero-GC). */
+export function resetCarDrivetrain(c: CarState = car): void {
+  c.active = false;
+  c.phase = 'idle';
+  c.vel.set(0, 0, 0);
+  c.mph = 0;
+  c.gear = 1;
+  c.rpm = 900;
+  c.shift = 0;
+  c.load = 0;
+  c.charge = 0;
+  c.step = 0;
+  c.escT = 0;
+  c.capT = 0;
+  c.matT = 0;
+  c.crackT = 0;
+  c.yawRate = 0;
+  c.bank = 0;
+}

@@ -29,7 +29,11 @@ export const titleScene: IGameScene = {
       AudioFX.toggleMute();
       return true;
     }
-    if (e.code === 'Space' || e.code === 'Enter') {
+    const onInteractiveControl =
+      e.target instanceof HTMLButtonElement ||
+      e.target instanceof HTMLAnchorElement ||
+      (e.target instanceof HTMLElement && e.target.getAttribute('role') === 'button');
+    if ((e.code === 'Space' || e.code === 'Enter') && !onInteractiveControl) {
       e.preventDefault();
       startGame(G.homeEra);
       return true;

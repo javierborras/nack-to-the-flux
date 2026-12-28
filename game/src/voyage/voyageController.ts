@@ -13,7 +13,7 @@ import { flames, flares, smoke } from '../render/vfx';
 import { backdrop, skyU, starsMat, world } from '../render/world';
 import { panOf } from '../sim/camera';
 import { clearWorldFx } from '../sim/worldCleanup';
-import { setText } from '../ui/hudStore';
+import { fmt, setText } from '../ui/hudStore';
 import { renderMenu } from '../ui/hud';
 import {
   getVoyageGroundHeight,
@@ -34,8 +34,6 @@ const _vPos = V3();
 const _vLook = V3();
 const _camTarget = V3();
 const _lookTarget = V3();
-
-const COMPASS_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'] as const;
 
 let posX = 0;
 let posY = 0;
@@ -116,7 +114,7 @@ function getHeadingLabel(): string {
   const fwdZ = -Math.cos(yaw);
   const deg = (Math.atan2(fwdX, -fwdZ) * 180) / Math.PI;
   const norm = ((deg % 360) + 360) % 360;
-  return COMPASS_LABELS[Math.round(norm / 45) % 8];
+  return LORE_CONFIG.voyage.compassLabels[Math.round(norm / 45) % 8];
 }
 
 function applySandboxPalette(dt: number, instant: boolean): void {
@@ -155,8 +153,8 @@ function syncVoyageHud(force = false): void {
   const lowWarn = mrFusionWarnT > 0 || (flightMode && mrFusionCharge < 20);
 
   setText('voyageMode', flightMode ? cfg.modeFlight : cfg.modeGround);
-  setText('voyageSpeed', `${String(Math.round(Math.abs(mph))).padStart(2, '0')} MPH`);
-  setText('voyageAlt', `${Math.max(0, Math.round(posY))} M`);
+  setText('voyageSpeed', `${String(Math.round(Math.abs(mph))).padStart(2, '0')} ${LORE_CONFIG.hudLabels.speedUnit}`);
+  setText('voyageAlt', `${Math.max(0, Math.round(posY))} ${cfg.altUnit}`);
   setText('voyageHeading', getHeadingLabel());
   setText('voyageFusion', `${pct}%`);
   setText('voyageHint', G.inputMode === 'touch' ? cfg.hintTouch : cfg.hint);
@@ -172,14 +170,14 @@ function syncVoyageHud(force = false): void {
     ? cfg.toggleLandBtn
     : ready
       ? cfg.toggleFlightBtn
-      : `Fusión ${pct}%`;
+      : fmt(cfg.toggleChargePrefix, { pct });
   setText('voyageToggleBtn', topToggleLabel);
 
   const padTakeoffLabel = flightMode
     ? cfg.landBtn
     : ready
       ? cfg.takeoffReady
-      : `FUSIÓN ${pct}%`;
+      : fmt(cfg.takeoffChargePrefix, { pct });
   setText('voyTakeoffBtn', padTakeoffLabel);
 
   const syncTakeoffClasses = (btn: HTMLElement | null): void => {
@@ -604,7 +602,7 @@ export function updateVoyage(dt: number): void {
   // 360° 3rd-Person Chase Camera aligned behind DeLorean heading
   const camDist = 11.2 + Math.min(3.5, horizSpd * 0.06);
   const camHeight = (flightMode ? 3.4 : 2.9) - pitch * 2.2;
-  const sh = G.trauma * G.trauma * PARAMS.shake;
+  const sh = G.trauma * G.trauma * PARAMS.shake * (PARAMS.effectsReduced ? 0.2 : 1);
   _camTarget.set(
     posX - fwdX * camDist + noise1(G.t * 24) * sh * 0.6,
     Math.max(1.2, posY + camHeight) + noise1(G.t * 27 + 5) * sh * 0.6,
@@ -768,7 +766,7 @@ export function drawVoyageOverlay(fxc: CanvasRenderingContext2D): void {
   fxc.font = isCompact ? '700 8px "JetBrains Mono", monospace' : '700 9.5px "JetBrains Mono", monospace';
   fxc.textAlign = 'left';
   fxc.fillStyle = '#9fe3ff';
-  fxc.fillText(isCompact ? 'VALLE' : LORE_CONFIG.voyage.miniMapTitle, mx + 10, my + 16);
+  fxc.fillText(isCompact ? LORE_CONFIG.voyage.miniMapTitleShort : LORE_CONFIG.voyage.miniMapTitle, mx + 10, my + 16);
 
   // Map box
   fxc.fillStyle = 'rgba(3, 6, 14, 0.78)';
@@ -884,7 +882,7 @@ export function drawVoyageOverlay(fxc: CanvasRenderingContext2D): void {
     fxc.textAlign = 'center';
     fxc.textBaseline = 'middle';
     fxc.fillText('▲', gx, gy - 36);
-    fxc.fillText('VEL', gx, gy);
+    fxc.fillText(LORE_CONFIG.voyage.stickSpeedLabel, gx, gy);
     fxc.fillText('▼', gx, gy + 36);
     fxc.restore();
   }
@@ -910,7 +908,7 @@ export function drawVoyageOverlay(fxc: CanvasRenderingContext2D): void {
     }
     fxc.fillText('◀', gx - 28, gy);
     fxc.fillText('▶', gx + 28, gy);
-    fxc.fillText(flightMode ? '360°' : 'GIRO', gx, gy);
+    fxc.fillText(flightMode ? LORE_CONFIG.voyage.stickFlightLabel : LORE_CONFIG.voyage.stickSteerLabel, gx, gy);
     fxc.restore();
   }
 
@@ -935,7 +933,7 @@ export function drawVoyageOverlay(fxc: CanvasRenderingContext2D): void {
       fxc.font = '800 9px "JetBrains Mono", monospace';
       fxc.textAlign = 'center';
       fxc.fillStyle = '#fde68a';
-      fxc.fillText('TURBO', leftOriginX, leftOriginY - maxR - 10);
+      fxc.fillText(LORE_CONFIG.voyage.stickTurboLabel, leftOriginX, leftOriginY - maxR - 10);
     }
     fxc.restore();
   }

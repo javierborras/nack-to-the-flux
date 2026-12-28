@@ -1,5 +1,5 @@
 import { LORE_CONFIG } from '../config/lore.config';
-import { reducedMotion, U, V3 } from '../core/math';
+import { U, V3 } from '../core/math';
 import { PARAMS, THRESHOLD } from '../core/params';
 import { ERAS, G, MODE } from '../core/state';
 import { cosmos } from '../render/cosmos';
@@ -911,7 +911,7 @@ export function drawGameOverlay(fxc: CanvasRenderingContext2D): void {
     fxc.globalAlpha = 1;
   }
 
-  if (G.mode === MODE.INTRO && G.intro.warp > 0.01 && !reducedMotion) {
+  if (G.mode === MODE.INTRO && G.intro.warp > 0.01 && !PARAMS.effectsReduced) {
     const warp = G.intro.warp;
     const dir = G.intro.warpDir;
     fxc.save();
