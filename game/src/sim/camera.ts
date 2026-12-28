@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { noise1, reducedMotion, U, V3 } from '../core/math';
+import { noise1, U, V3 } from '../core/math';
 import { PARAMS } from '../core/params';
 import { ERAS, G } from '../core/state';
 import { CAM_BASE, camera, camLook, gameCam, LOOK_BASE, viewport } from '../render/renderer';
@@ -70,12 +70,12 @@ export const panOf = (pos: THREE.Vector3): number => {
 };
 
 export const addTrauma = (a: number): void => {
-  G.trauma = U.clamp(G.trauma + a * PARAMS.shake, 0, 1);
+  G.trauma = U.clamp(G.trauma + a * PARAMS.shake * (PARAMS.effectsReduced ? 0.35 : 1), 0, 1);
 };
 
 export const flash = (col: string, a: number): void => {
   G.flashCol = col;
-  G.flashA = Math.max(G.flashA, reducedMotion ? a * 0.4 : a);
+  G.flashA = Math.max(G.flashA, PARAMS.effectsReduced ? a * 0.22 : a);
 };
 
 export function popup(pos: THREE.Vector3, text: string, color = '#eef2f7', size = 18, dy = 0): void {
@@ -84,13 +84,14 @@ export function popup(pos: THREE.Vector3, text: string, color = '#eef2f7', size 
 
 export function updatePlayCamera(dt: number): void {
   const t = G.t;
-  const sh = G.trauma * G.trauma * PARAMS.shake;
+  const motionScale = PARAMS.effectsReduced ? 0.2 : 1;
+  const sh = G.trauma * G.trauma * PARAMS.shake * motionScale;
   const base = viewport.W < viewport.H ? 62 : 50;
 
   if (G.trainBonus.active) {
     const B = G.trainBonus;
     const boost = Math.max(0, B.speedMult - 1);
-    const rumble = Math.min(0.28, boost * 0.12);
+    const rumble = Math.min(0.28, boost * 0.12) * motionScale;
     camTmp.set(B.pos.x * 0.58, B.pos.y + 4.2, B.pos.z + 18.5 + Math.min(4.2, boost * 2.0));
     camera.position.x =
       U.damp(camera.position.x, camTmp.x, 6, dt) + noise1(t * 25) * (sh * 0.9 + rumble);

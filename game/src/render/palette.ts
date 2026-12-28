@@ -93,7 +93,7 @@ let skyFlash = 0;
 let cosmicBlend = 0;
 
 export function setSkyFlash(v: number): void {
-  skyFlash = v;
+  skyFlash = PARAMS.effectsReduced ? v * 0.25 : v;
 }
 
 export function resetCosmicPalette(): void {

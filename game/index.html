@@ -37,7 +37,7 @@
         <div class="sep hide-sm"></div>
         <div class="stat hide-sm"><span id="lblCombo" class="lbl"></span><span id="combo" class="val mono accent">×1</span></div>
         <div class="sep"></div>
-        <button id="eraBtn" class="chip" type="button">
+        <button id="eraBtn" class="chip" type="button" aria-expanded="false" aria-controls="drawer">
           <span class="dot"></span><span id="eraYear" class="mono">2026</span><span id="eraArrow" style="font-size:10px;color:#8a96a8">▾</span>
         </button>
       </div>
@@ -47,7 +47,7 @@
         <div class="nav-row"><span id="lblNavOrig" class="lbl c-orig"></span><span id="navOrig" class="mono c-orig">—</span></div>
         <div class="nav-row"><span id="lblNavLast" class="lbl c-last"></span><span id="navLast" class="mono c-last">—</span></div>
         <div class="sub-head"><span id="lblLogbook" class="lbl"></span><span id="logCount" class="mono accent" style="font-size:11px">1/6</span></div>
-        <div id="logGrid" class="log-grid"></div>
+        <div id="logGrid" class="log-grid" role="list" aria-labelledby="lblLogbook"></div>
       </div>
     </div>
 
@@ -96,7 +96,7 @@
   </div>
 
   <!-- ================= Menu (title / game over Command Hub) ================= -->
-  <div id="menu" class="modal hidden">
+  <div id="menu" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
     <div id="hubCard" class="card hub-card" data-mobile-tab="play">
       <div class="hub-topbar">
         <div class="pilot-chip">
@@ -117,9 +117,10 @@
         </div>
         <div class="hub-top-actions">
           <button id="introBtn" class="hub-btn" type="button"></button>
-          <button id="homeMuteBtn" class="glass home-mute-btn" type="button" aria-label="Audio">
+          <button id="homeMotionBtn" class="hub-btn motion-btn" type="button" aria-pressed="false"></button>
+          <button id="homeMuteBtn" class="glass home-mute-btn" type="button" aria-pressed="false">
             <svg id="homeMuteIcon" viewBox="0 0 24 24"></svg>
-            <span id="homeMuteLabel">Audio</span>
+            <span id="homeMuteLabel"></span>
           </button>
         </div>
       </div>
@@ -163,7 +164,7 @@
 
           <div class="era-box">
             <div class="sub-head"><span id="lblEraBoxTitle" class="lbl"></span><span id="menuLogCount" class="mono accent" style="font-size:11px">1 / 6</span></div>
-            <div id="eraGrid" class="era-grid"></div>
+            <div id="eraGrid" class="era-grid" role="group" aria-labelledby="lblEraBoxTitle"></div>
           </div>
 
           <div class="hub-modes">
@@ -189,11 +190,11 @@
           <div class="lb-panel">
             <div class="lb-head">
               <span id="lblLeaderboardTitle" class="drawer-title lb-title"></span>
-              <button id="lbRefreshBtn" class="hub-btn lb-refresh" type="button" aria-label="Refresh">↻</button>
+              <button id="lbRefreshBtn" class="hub-btn lb-refresh" type="button">↻</button>
             </div>
-            <div class="lb-tabs">
-              <button id="lbTabFlux" class="lb-tab on" type="button"></button>
-              <button id="lbTabArcade" class="lb-tab" type="button"></button>
+            <div class="lb-tabs" role="tablist">
+              <button id="lbTabFlux" class="lb-tab on" type="button" role="tab" aria-selected="true"></button>
+              <button id="lbTabArcade" class="lb-tab" type="button" role="tab" aria-selected="false"></button>
             </div>
             <div id="lbLocalNotice" class="lb-notice hidden"></div>
             <div id="leaderboardList" class="lb-list"></div>
@@ -213,7 +214,7 @@
   </div>
 
   <!-- ================= Pilot Profile Editor Modal ================= -->
-  <div id="profileModal" class="modal hidden">
+  <div id="profileModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
     <div class="card profile-card">
       <div id="profileBadge" class="badge"></div>
       <h2 id="profileTitle" class="profile-title"></h2>
@@ -236,7 +237,7 @@
 
       <div class="profile-avatar-section">
         <span id="lblAvatarGrid" class="lbl"></span>
-        <div id="avatarGrid" class="avatar-grid"></div>
+        <div id="avatarGrid" class="avatar-grid" role="radiogroup" aria-labelledby="lblAvatarGrid"></div>
       </div>
 
       <div id="profileError" class="profile-error hidden"></div>
@@ -250,7 +251,7 @@
   </div>
 
   <!-- ================= Pause ================= -->
-  <div id="pause" class="modal hidden">
+  <div id="pause" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
     <div class="card" style="max-width:380px">
       <div id="pauseBadge" class="badge"></div>
       <h1 id="pauseTitle" style="font-size:28px"></h1>
@@ -258,6 +259,7 @@
       <div class="col">
         <button id="resumeBtn" class="cta" type="button"></button>
         <button id="restartBtn" class="ghost" type="button"></button>
+        <button id="pauseMotionBtn" class="ghost motion-btn" type="button" aria-pressed="false"></button>
         <button id="pauseIntroBtn" class="ghost" type="button"></button>
       </div>
     </div>

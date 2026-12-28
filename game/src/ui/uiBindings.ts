@@ -1,5 +1,6 @@
 import { enterCafeArcade } from '../arcade/cafeArcadeController';
 import { AudioFX } from '../audio/engine';
+import { toggleEffectsReduced } from '../core/params';
 import { G } from '../core/state';
 import { resumeGame, startGame } from '../sim/gameCycle';
 import {
@@ -10,6 +11,7 @@ import {
 } from '../voyage/voyageController';
 import { $, byId } from './dom';
 import { renderLogbook, setOnEraSelect } from './hud';
+import { syncMotionButtonsUI } from './hydrate';
 import { endIntro, startIntro } from './intro';
 import { initShowcaseUI } from './showcase';
 
@@ -21,6 +23,7 @@ export function bindUIControls(): void {
   $('eraBtn').addEventListener('click', () => {
     G.drawerOpen = !G.drawerOpen;
     $('drawer').classList.toggle('open', G.drawerOpen);
+    $('eraBtn').setAttribute('aria-expanded', String(G.drawerOpen));
     $('eraArrow').textContent = G.drawerOpen ? '▴' : '▾';
     renderLogbook();
   });
@@ -32,6 +35,14 @@ export function bindUIControls(): void {
     AudioFX.init();
     AudioFX.toggleMute();
   });
+  const onToggleMotion = (): void => {
+    AudioFX.init();
+    AudioFX.ui();
+    toggleEffectsReduced();
+    syncMotionButtonsUI();
+  };
+  byId('homeMotionBtn')?.addEventListener('click', onToggleMotion);
+  byId('pauseMotionBtn')?.addEventListener('click', onToggleMotion);
   $('skipBtn').addEventListener('click', () => endIntro());
   $('startBtn').addEventListener('click', () => {
     AudioFX.ui();

@@ -27,7 +27,7 @@ import {
   S1,
   toScreen,
 } from '../camera';
-import { car, GEAR_K, gearFor, GEARS, worldSpeed } from '../drivetrain';
+import { car, gearFor, GEARS, stepDrivetrain, worldSpeed } from '../drivetrain';
 import { newWaypoint, orientCar, relocateReticleOpposite } from '../spatial';
 import { spawnPowerup } from './CollectibleSystem';
 
@@ -254,20 +254,7 @@ export function updateCar(dt: number, ts: number): void {
   const sdt = dt * ts;
 
   if (c.phase === 'run') {
-    if (c.shift > 0) {
-      c.shift -= sdt;
-      c.load = 0.15;
-      c.mph = Math.max(0, c.mph - 2.5 * sdt);
-    } else {
-      const acc = c.A0 * GEAR_K[c.gear] * (1 - Math.pow(c.mph / c.vmax, 2));
-      c.mph += acc * sdt;
-      c.load = U.clamp(acc / (c.A0 * 1.1), 0.2, 1);
-    }
-    c.rpm = 900 + c.mph * GEARS[c.gear];
-    if (c.rpm > 6300 && c.gear < 5 && c.shift <= 0) {
-      c.gear++;
-      c.shift = 0.2;
-      c.rpm = 900 + c.mph * GEARS[c.gear];
+    if (stepDrivetrain(c, sdt)) {
       AudioFX.shift(panOf(c.pos));
     }
 
